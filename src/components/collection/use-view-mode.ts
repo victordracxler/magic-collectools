@@ -2,40 +2,45 @@
 
 import { useSyncExternalStore } from "react";
 
-export type ViewMode = "list" | "grid";
+/** Uma escolha de como ver a coleção, guardada neste aparelho. A primeira opção é a padrão. */
+function devicePreference<Option extends string>(key: string, options: [Option, ...Option[]]) {
+  const listeners = new Set<() => void>();
+  // Vale enquanto a página está aberta, caso o navegador recuse o armazenamento.
+  let current: Option | undefined;
 
-const KEY = "colecao-visao";
-const listeners = new Set<() => void>();
-// Vale enquanto a página está aberta, caso o navegador recuse o armazenamento.
-let current: ViewMode | undefined;
-
-function read(): ViewMode {
-  if (current) return current;
-  try {
-    current = localStorage.getItem(KEY) === "grid" ? "grid" : "list";
-  } catch {
-    current = "list";
+  function read(): Option {
+    if (current) return current;
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(key);
+    } catch {
+      // Sem armazenamento, fica a opção padrão.
+    }
+    current = options.find((option) => option === saved) ?? options[0];
+    return current;
   }
-  return current;
-}
 
-function setMode(mode: ViewMode) {
-  current = mode;
-  try {
-    localStorage.setItem(KEY, mode);
-  } catch {
-    // A escolha só não fica guardada para a próxima visita.
+  function set(option: Option) {
+    current = option;
+    try {
+      localStorage.setItem(key, option);
+    } catch {
+      // A escolha só não fica guardada para a próxima visita.
+    }
+    listeners.forEach((notify) => notify());
   }
-  listeners.forEach((notify) => notify());
+
+  function subscribe(onChange: () => void) {
+    listeners.add(onChange);
+    return () => void listeners.delete(onChange);
+  }
+
+  return function useDevicePreference() {
+    const option = useSyncExternalStore<Option>(subscribe, read, () => options[0]);
+    return [option, set] as const;
+  };
 }
 
-function subscribe(onChange: () => void) {
-  listeners.add(onChange);
-  return () => void listeners.delete(onChange);
-}
-
-/** Lista ou grade, como a pessoa deixou neste aparelho. */
-export function useViewMode() {
-  const mode = useSyncExternalStore<ViewMode>(subscribe, read, () => "list");
-  return [mode, setMode] as const;
-}
+export const useViewMode = devicePreference("colecao-visao", ["list", "grid"]);
+/** Cada item em separado ou as edições da mesma carta juntas. */
+export const useGrouping = devicePreference("colecao-agrupar", ["item", "card"]);

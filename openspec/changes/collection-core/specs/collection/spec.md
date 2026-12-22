@@ -163,6 +163,29 @@ disponíveis, na visão escolhida por último.
 - **Quando** ele abre o app sem internet
 - **Então** vê a coleção em grade, com as imagens guardadas no aparelho
 
+### Requirement: Agrupar edições da mesma carta [MVP]
+
+O sistema SHALL oferecer uma opção para agrupar a coleção por carta, na lista e na grade, também sem
+internet. WHILE a opção está ligada, cada carta SHALL aparecer uma vez, com o total de cópias e o número
+de edições entre os itens que atendem aos filtros. WHEN o usuário abre uma carta com mais de um item,
+THEN vê os itens dela e pode abrir cada um. WHEN ordena por quantidade, THEN vale o total da carta. A
+escolha SHALL ficar guardada no aparelho.
+
+- **ID:** REQ-COL-15
+- **Rastreabilidade:** HU-COL-02
+
+#### Scenario: Duas edições da mesma carta
+
+- **Dadas** 4 cópias de "Lightning Bolt" em uma edição e 2 em outra
+- **Quando** o usuário liga o agrupamento
+- **Então** vê a carta uma vez, com 2 edições e 6 cópias
+
+#### Scenario: Abrir uma carta agrupada
+
+- **Dada** uma carta agrupada com duas edições
+- **Quando** o usuário a abre e escolhe uma das edições
+- **Então** vê o detalhe daquele item e, ao fechá-lo, volta às edições da carta
+
 ### Requirement: Texto da carta em inglês no detalhe [MVP]
 
 O sistema SHALL mostrar, no detalhe da carta, o texto dela em inglês, seja qual for o idioma da cópia,

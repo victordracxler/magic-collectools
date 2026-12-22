@@ -170,6 +170,10 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Arquivos: alterar `src/components/collection/card-info.tsx`, `src/messages/pt-BR.json`, `tests/e2e/collection.spec.ts` e `tests/e2e/offline.spec.ts`.
   - Teste que falha primeiro: tocar na foto abre a face à mostra em tamanho maior; fechar volta ao detalhe, que continua aberto; carta sem imagem não oferece ampliar; sem internet, usa a imagem guardada.
   - Verificar: `npm run test:e2e` passa, em desktop e celular.
+- [x] 5.14 **Agrupar edições da mesma carta (REQ-COL-15).**
+  - Arquivos: criar `src/components/collection/group-dialog.tsx`; alterar `src/lib/collection-view.ts` e o teste dele, `use-view-mode.ts`, `view-mode-toggle.tsx`, `collection-browser.tsx`, `collection-table.tsx`, `collection-grid.tsx`, `offline-collection.tsx`, `src/messages/pt-BR.json`, `tests/e2e/collection.spec.ts` e `tests/e2e/offline.spec.ts`.
+  - Teste que falha primeiro: duas edições viram uma carta com o total de cópias; a ordem por quantidade usa o total; abrir o grupo leva a cada item e volta; a escolha sobrevive a recarregar e vale sem internet.
+  - Verificar: `npm test` e `npm run test:e2e` passam, em desktop e celular.
 - [x] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
 
 ## Workflow follow-up

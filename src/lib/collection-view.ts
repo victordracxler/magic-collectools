@@ -101,3 +101,34 @@ export function applyView(cards: OfflineCard[], view: CollectionView): OfflineCa
     )
     .sort((a, b) => sign * order(a, b) || byName(a, b) || bySet(a, b) || compare(a.id, b.id));
 }
+
+/** Os itens de uma mesma carta, na ordem em que apareceriam sozinhos. */
+export type CardGroup = {
+  items: [OfflineCard, ...OfflineCard[]];
+  copies: number;
+  editions: number;
+};
+
+const toGroup = (items: CardGroup["items"]): CardGroup => ({
+  items,
+  copies: items.reduce((sum, { quantity }) => sum + quantity, 0),
+  editions: new Set(items.map((card) => `${card.setCode} ${card.collectorNumber}`)).size,
+});
+
+/** Cada item como uma carta à parte, para a tela tratar os dois casos do mesmo jeito. */
+export const asGroups = (cards: OfflineCard[]) => cards.map((card) => toGroup([card]));
+
+/** Junta os itens da mesma carta. Recebe o resultado de `applyView`, já filtrado e em ordem. */
+export function groupCards(cards: OfflineCard[], view: CollectionView): CardGroup[] {
+  const byCard = new Map<string, CardGroup["items"]>();
+  for (const card of cards) {
+    const items = byCard.get(card.oracleId);
+    if (items) items.push(card);
+    else byCard.set(card.oracleId, [card]);
+  }
+  const groups = [...byCard.values()].map(toGroup);
+  // Nas outras ordens, a carta fica no lugar do primeiro item dela.
+  if (view.sort !== "quantidade") return groups;
+  const sign = view.direction === "desc" ? -1 : 1;
+  return groups.sort((a, b) => sign * (a.copies - b.copies) || byName(a.items[0], b.items[0]));
+}

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyView,
   DEFAULT_VIEW,
+  groupCards,
   NO_LOCATION,
   viewFromParams,
   viewToParams,
@@ -112,6 +113,60 @@ describe("applyView: ordem", () => {
     applyView(cards, DEFAULT_VIEW);
 
     expect(cards.map(({ id }) => id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("groupCards", () => {
+  const bolt = (id: string, changes: Partial<OfflineCard> = {}) =>
+    card(id, { oracleId: "bolt", name: "Lightning Bolt", ...changes });
+  const clue = { setCode: "clu", setName: "Ravnica: Clue Edition" };
+  const group = (cards: OfflineCard[], view: Partial<CollectionView> = {}) => {
+    const full = { ...DEFAULT_VIEW, ...view };
+    return groupCards(applyView(cards, full), full).map(({ items, copies, editions }) => ({
+      ids: items.map(({ id }) => id),
+      copies,
+      editions,
+    }));
+  };
+
+  it("junta os itens da mesma carta, com o total de cópias e de edições (REQ-COL-15)", () => {
+    const cards = [
+      bolt("clue", { ...clue, quantity: 2 }),
+      card("anel", { name: "Sol Ring" }),
+      bolt("2x2", { quantity: 4 }),
+      // Mesma edição, em outra condição.
+      bolt("2x2-sp", { condition: "SP" }),
+    ];
+
+    expect(group(cards)).toEqual([
+      { ids: ["2x2", "2x2-sp", "clue"], copies: 7, editions: 2 },
+      { ids: ["anel"], copies: 1, editions: 1 },
+    ]);
+  });
+
+  it("não junta cartas diferentes de mesmo nome", () => {
+    const cards = [card("a", { name: "Angel" }), card("b", { name: "Angel" })];
+
+    expect(group(cards)).toHaveLength(2);
+  });
+
+  it("conta só os itens que passaram pelos filtros", () => {
+    const cards = [bolt("2x2", { quantity: 4 }), bolt("clue", { ...clue, quantity: 2 })];
+
+    expect(group(cards, { set: "clu" })).toEqual([{ ids: ["clue"], copies: 2, editions: 1 }]);
+  });
+
+  it("na ordem por quantidade, vale o total da carta", () => {
+    const cards = [
+      card("anel", { name: "Sol Ring", quantity: 5 }),
+      bolt("2x2", { quantity: 4 }),
+      bolt("clue", { ...clue, quantity: 3 }),
+      card("floresta", { name: "Forest", quantity: 5 }),
+    ];
+    const first = (view: Partial<CollectionView>) => group(cards, view).map(({ ids }) => ids[0]);
+
+    expect(first({ sort: "quantidade", direction: "desc" })).toEqual(["2x2", "floresta", "anel"]);
+    expect(first({ sort: "quantidade" })).toEqual(["floresta", "anel", "clue"]);
   });
 });
 

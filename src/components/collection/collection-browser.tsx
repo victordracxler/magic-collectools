@@ -6,15 +6,23 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { StorageLocation } from "@/lib/collection-client";
-import { applyView, viewFromParams, viewToParams } from "@/lib/collection-view";
+import {
+  applyView,
+  asGroups,
+  groupCards,
+  viewFromParams,
+  viewToParams,
+  type CardGroup,
+} from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 
 import { CollectionFilters } from "./collection-filters";
 import { CollectionGrid } from "./collection-grid";
 import { CollectionTable } from "./collection-table";
+import { GroupDialog } from "./group-dialog";
 import { ItemDialog } from "./item-detail";
 import { Message, mutedClass, primaryClass } from "./ui";
-import { useViewMode } from "./use-view-mode";
+import { useGrouping, useViewMode } from "./use-view-mode";
 import { ViewModeToggle } from "./view-mode-toggle";
 
 /** Avisos da última gravação e o item a que se referem, se ele ainda existir. */
@@ -32,11 +40,18 @@ export function CollectionBrowser({
   const params = useSearchParams();
   const [view, setView] = useState(() => viewFromParams(new URLSearchParams(params)));
   const [mode] = useViewMode();
+  const grouped = useGrouping()[0] === "card";
+  /** Carta agrupada cujos itens estão à mostra. */
+  const [openCard, setOpenCard] = useState<string>();
   const [selectedId, setSelectedId] = useState<string>();
   // Vale também para a página: se a janela fechar antes da resposta, o aviso não se perde.
   const [notices, setNotices] = useState<Notices>();
   const selected = cards.find((card) => card.id === selectedId);
-  const shown = useMemo(() => applyView(cards, view), [cards, view]);
+  const groups = useMemo(() => {
+    const shown = applyView(cards, view);
+    return grouped ? groupCards(shown, view) : asGroups(shown);
+  }, [cards, view, grouped]);
+  const openGroup = grouped && groups.find(({ items }) => items[0].oracleId === openCard);
 
   // O endereço também muda por fora, como no menu. As mudanças feitas aqui voltam em `params` com
   // atraso e não podem desfazer o que a pessoa digitou nesse meio-tempo.
@@ -92,7 +107,13 @@ export function CollectionBrowser({
     setSelectedId(id);
   }
 
-  const copies = shown.reduce((sum, card) => sum + card.quantity, 0);
+  function openGroupOrItem({ items }: CardGroup) {
+    if (items.length === 1) return open(items[0].id);
+    setNotices(undefined);
+    setOpenCard(items[0].oracleId);
+  }
+
+  const copies = groups.reduce((sum, group) => sum + group.copies, 0);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -103,16 +124,23 @@ export function CollectionBrowser({
       <CollectionFilters cards={cards} locations={locations} view={view} onChange={setView} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p role="status" className={mutedClass}>
-          {shown.length > 0 ? t("summary", { items: shown.length, copies }) : t("filters.none")}
+          {groups.length === 0 && t("filters.none")}
+          {groups.length > 0 &&
+            (grouped
+              ? t("group.total", { cards: groups.length, copies })
+              : t("summary", { items: groups.length, copies }))}
         </p>
         <ViewModeToggle />
       </div>
-      {shown.length > 0 &&
+      {groups.length > 0 &&
         (mode === "grid" ? (
-          <CollectionGrid label={t("title")} cards={shown} onOpen={open} />
+          <CollectionGrid label={t("title")} groups={groups} onOpen={openGroupOrItem} />
         ) : (
-          <CollectionTable label={t("title")} cards={shown} onOpen={open} />
+          <CollectionTable label={t("title")} groups={groups} onOpen={openGroupOrItem} />
         ))}
+      {openGroup && (
+        <GroupDialog group={openGroup} onOpen={open} onClose={() => setOpenCard(undefined)} />
+      )}
       {selected && (
         <ItemDialog
           card={selected}
