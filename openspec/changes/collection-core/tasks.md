@@ -174,6 +174,10 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Arquivos: criar `src/components/collection/group-dialog.tsx`; alterar `src/lib/collection-view.ts` e o teste dele, `use-view-mode.ts`, `view-mode-toggle.tsx`, `collection-browser.tsx`, `collection-table.tsx`, `collection-grid.tsx`, `offline-collection.tsx`, `src/messages/pt-BR.json`, `tests/e2e/collection.spec.ts` e `tests/e2e/offline.spec.ts`.
   - Teste que falha primeiro: duas edições viram uma carta com o total de cópias; a ordem por quantidade usa o total; abrir o grupo leva a cada item e volta; a escolha sobrevive a recarregar e vale sem internet.
   - Verificar: `npm test` e `npm run test:e2e` passam, em desktop e celular.
+- [x] 5.15 **Foto da carta nos resultados da busca (REQ-COL-01).**
+  - Arquivos: alterar `src/server/cards/search.ts`, `src/lib/card-image.ts` e o teste dele, `src/components/collection/add-card.tsx`, `tests/integration/cards.test.ts` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: o resultado traz a imagem mais nova no idioma do nome mostrado, ou a do outro idioma se faltar; nunca a de um terceiro idioma nem a de registro substituído; carta sem imagem continua no resultado; depois de Esc, tocar na busca reabre a lista.
+  - Verificar: `npm run test:integration` e `npm run test:e2e` passam, e a busca com 3 letras continua em até 200 ms com a base real.
 - [x] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
 
 ## Workflow follow-up

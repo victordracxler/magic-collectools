@@ -287,7 +287,9 @@ describe("busca de cartas por nome", () => {
     const { oracleId } = await save("Lightning Strike", "Golpe de Relâmpago");
     await save("Lightning Strike", null, { oracleId });
     await save("Giant Growth", "Crescimento Gigante");
-    const expected = [{ oracleId, name: "Lightning Strike", printedName: "Golpe de Relâmpago" }];
+    const expected = [
+      { oracleId, name: "Lightning Strike", printedName: "Golpe de Relâmpago", imageUrl: null },
+    ];
 
     expect(await searchCards("relamp")).toEqual(expected);
     expect(await searchCards("LIGHTNING  str")).toEqual(expected);
@@ -299,12 +301,36 @@ describe("busca de cartas por nome", () => {
     await save("Lightning Helix", null, { oracleId });
 
     expect(await searchCards("rayos")).toEqual([
-      { oracleId, name: "Lightning Helix", printedName: null },
+      { oracleId, name: "Lightning Helix", printedName: null, imageUrl: null },
     ]);
     // Em português ou em inglês, os dois nomes aparecem.
-    const both = [{ oracleId, name: "Lightning Helix", printedName: "Hélice de Raios" }];
+    const both = [
+      { oracleId, name: "Lightning Helix", printedName: "Hélice de Raios", imageUrl: null },
+    ];
     expect(await searchCards("raios")).toEqual(both);
     expect(await searchCards("helix")).toEqual(both);
+  });
+
+  it("traz a imagem mais nova, no idioma do nome mostrado", async () => {
+    const { oracleId } = await save("Lightning Helix", "Hélice de Raios", { imageUrl: "pt" });
+    const newer = { oracleId, releasedAt: new Date("2030-01-01") };
+    await save("Lightning Helix", null, { oracleId, imageUrl: "en" });
+    await save("Lightning Helix", null, { ...newer, imageUrl: "en-nova" });
+    await save("Lightning Helix", null, { ...newer, imageUrl: "trocada", replaced: true });
+    await save("Lightning Helix", "Hélice de Rayos", { ...newer, lang: "es", imageUrl: "es" });
+
+    expect(await searchCards("helix")).toMatchObject([{ imageUrl: "pt" }]);
+    // Achada em espanhol, a carta aparece em inglês, e a imagem também.
+    expect(await searchCards("rayos")).toMatchObject([{ imageUrl: "en-nova" }]);
+  });
+
+  it("sem imagem no idioma do nome, usa a do outro", async () => {
+    const { oracleId } = await save("Lightning Helix", "Hélice de Raios");
+    await save("Lightning Helix", null, { oracleId, imageUrl: "en" });
+
+    expect(await searchCards("raios")).toMatchObject([
+      { printedName: "Hélice de Raios", imageUrl: "en" },
+    ]);
   });
 
   it("traz antes as cartas achadas em português ou inglês (P12)", async () => {
@@ -436,7 +462,7 @@ describe("rotas de cartas", () => {
 
     expect(await answer(await cards("raio"))).toEqual([
       200,
-      [{ oracleId, name: "Lightning Bolt", printedName: "Raio" }],
+      [{ oracleId, name: "Lightning Bolt", printedName: "Raio", imageUrl: null }],
     ]);
     expect(await answer(await printings(oracleId))).toMatchObject([200, [{ cardId: id }]]);
   });

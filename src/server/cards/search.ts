@@ -10,7 +10,13 @@ const MAX_RESULTS = 20;
 /** Idiomas em que a busca mostra o nome da carta (P12). */
 const SHOWN_LANGUAGES = ["pt", "en"];
 
-export type CardMatch = { oracleId: string; name: string; printedName: string | null };
+export type CardMatch = {
+  oracleId: string;
+  name: string;
+  printedName: string | null;
+  imageUrl: string | null;
+};
+type FoundCard = Omit<CardMatch, "imageUrl">;
 
 export type Printing = {
   /** A impressão de base: a carta em inglês ou, se não houver, a de outro idioma. */
@@ -42,7 +48,29 @@ export async function searchCards(name: string): Promise<CardMatch[]> {
   const text = toSearchText(name).replace(/[\\%_]/g, "\\$&");
   // Procurar no meio do nome é mais lento em textos curtos. Só vale a pena se faltarem resultados.
   const matches = await findCards(text, [`${text}%`, `%\n${text}%`], SHOWN_LANGUAGES);
-  return matches.length === MAX_RESULTS ? matches : findCards(text, [`%${text}%`]);
+  return addImages(matches.length === MAX_RESULTS ? matches : await findCards(text, [`%${text}%`]));
+}
+
+/** A imagem da edição mais nova, no idioma do nome mostrado; se não houver, a do outro. */
+async function addImages(found: FoundCard[]): Promise<CardMatch[]> {
+  if (found.length === 0) return [];
+  const images = await getDb().$queryRaw<{ oracleId: string; lang: string; imageUrl: string }[]>`
+    SELECT DISTINCT ON ("oracleId", "lang") "oracleId", "lang", "imageUrl"
+    FROM "card"
+    WHERE "oracleId" = ANY (${found.map(({ oracleId }) => oracleId)}::uuid[])
+      AND "lang" = ANY (${SHOWN_LANGUAGES})
+      AND "imageUrl" IS NOT NULL
+      AND NOT "replaced"
+    ORDER BY "oracleId", "lang", "releasedAt" DESC`;
+  const byCard = new Map(
+    images.map((image) => [`${image.oracleId} ${image.lang}`, image.imageUrl]),
+  );
+
+  return found.map((card) => {
+    const [first, second] = card.printedName ? ["pt", "en"] : ["en", "pt"];
+    const image = (lang: string) => byCard.get(`${card.oracleId} ${lang}`);
+    return { ...card, imageUrl: image(first!) ?? image(second!) ?? null };
+  });
 }
 
 /** `text` já vem com os curingas do LIKE escapados. */
@@ -58,7 +86,7 @@ function findCards(text: string, patterns: string[], languages?: string[]) {
     bool_or("search" LIKE ANY (${names}))
   )`;
 
-  return getDb().$queryRaw<CardMatch[]>`
+  return getDb().$queryRaw<FoundCard[]>`
     SELECT
       "oracleId",
       min("name") AS "name",

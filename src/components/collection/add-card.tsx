@@ -7,6 +7,7 @@ import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction
 
 import { RequiresConnection } from "@/components/offline/connection-status";
 import { addItem, listPrintings, searchCards, type StorageLocation } from "@/lib/collection-client";
+import { smallImage } from "@/lib/card-image";
 import { displayName } from "@/lib/collection-view";
 import type { CardMatch, Printing } from "@/server/cards/search";
 
@@ -187,7 +188,8 @@ function CardSearch({
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !floating) return;
         event.preventDefault();
-        setUsing(false);
+        // Fecha a lista por `onBlur`; com o foco no campo, tocar nele não a abriria de novo.
+        (event.target as HTMLElement).blur();
       }}
       className="relative space-y-4 outline-none"
     >
@@ -236,10 +238,21 @@ function CardSearch({
                   type="button"
                   onClick={() => void onChoose(match).then(() => setUsing(false))}
                   disabled={disabled}
-                  className="block min-h-14 w-full py-2 text-left"
+                  className="flex min-h-14 w-full items-center gap-4 py-2 text-left"
                 >
-                  <span className="block font-medium">{displayName(match)}</span>
-                  {match.printedName && <span className={mutedClass}>{match.name}</span>}
+                  <span className="w-16 shrink-0">
+                    <CardImage
+                      key={match.imageUrl}
+                      sources={[match.imageUrl && smallImage(match.imageUrl)]}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-[488/680] w-full rounded bg-zinc-200 dark:bg-zinc-800"
+                    />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-medium">{displayName(match)}</span>
+                    {match.printedName && <span className={mutedClass}>{match.name}</span>}
+                  </span>
                 </button>
               </li>
             ))}

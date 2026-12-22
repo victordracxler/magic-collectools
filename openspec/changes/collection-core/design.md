@@ -157,7 +157,7 @@ responde como inexistente (404), sem revelar que existe.
 
 | Rota | Uso |
 |---|---|
-| `GET /api/cartas?nome=` | Até 20 cartas, por nome em inglês ou impresso, com o nome em inglês e em português (P12) |
+| `GET /api/cartas?nome=` | Até 20 cartas, por nome em inglês ou impresso, com o nome em inglês e em português (P12) e uma imagem |
 | `GET /api/cartas/[oracleId]/impressoes` | Edições de uma carta, com idiomas e acabamentos |
 | `GET /api/colecao` | Coleção inteira; é também o snapshot offline |
 | `POST /api/colecao/itens` | Adicionar |
@@ -362,6 +362,10 @@ em que aquela impressão exista.
 **Decisão do dono do projeto em 22/12/2026, depois do teste das telas.** O resultado da busca mostra só os nomes em português e em
 inglês. Quem digita o nome em outro idioma ainda encontra a carta, mas ela aparece só em inglês. Como o resultado
 para em 20 cartas, as achadas pelo nome em português ou em inglês vêm primeiro.
+
+Cada resultado mostra a foto da carta (decisão do dono do projeto em 22/12/2026, durante o aceite no celular). É a
+da edição mais nova, no idioma do nome mostrado ou, sem ela, no outro. A tela usa o tamanho `small` do Scryfall,
+para uma busca não baixar 20 imagens grandes.
 
 O idioma da cópia não muda: uma carta em japonês continua podendo ser cadastrada e aparece na coleção com o nome
 impresso nela (REQ-COL-07).
