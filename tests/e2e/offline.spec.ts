@@ -385,3 +385,74 @@ test("remover a última cópia apaga do aparelho a imagem que ninguém mais usa"
   await expect.poll(storedImages).toEqual(["aberracao.jpg", "investigador.jpg"]);
   expect(await itemsOf(email)).toMatchObject([{ cardId: CARDS.delver.id }]);
 });
+
+test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados dela", async ({
+  page,
+  context,
+  images,
+}) => {
+  await useRealCards(context, images.url);
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [
+    {
+      card: "bolt",
+      quantity: 3,
+      finish: "foil",
+      condition: "SP",
+      location: "Pasta azul",
+      decks: { "World Shaper": 2 },
+    },
+    { card: "delver", language: "en" },
+    { card: "outpost", language: "en" },
+  ]);
+  await page.reload();
+  await expect(page.getByText(imagesReady(3, 3))).toBeVisible();
+  await appInstalled(page);
+  await context.setOffline(true);
+  await page.goto("/colecao");
+
+  const dialog = page.getByRole("dialog");
+  const items = page.getByRole("listitem");
+  await expect(items).toHaveCount(3);
+  for (const name of ["LIGHTNING", "ráio"]) {
+    await page.getByLabel(Offline.search).fill(name);
+    await expect(items).toHaveCount(1);
+    await expect(items).toContainText("Raio");
+  }
+  await items.getByRole("button").click();
+  for (const text of [
+    "Lightning Bolt",
+    "Double Masters 2022",
+    "2X2 #117",
+    Collection.finishes.foil,
+    Collection.conditions.SP,
+    Collection.languages.pt,
+    "World Shaper: 2 cópias",
+    "Pasta azul",
+  ]) {
+    await expect(dialog).toContainText(text);
+  }
+  const loaded = (name: string) =>
+    expect
+      .poll(() =>
+        dialog
+          .getByRole("img", { name, exact: true })
+          .evaluate((element: HTMLImageElement) => element.naturalWidth),
+      )
+      .toBeGreaterThan(0);
+  await loaded("Raio");
+  await expect(dialog.getByRole("button")).toHaveText([Offline.close]);
+  await dialog.getByRole("button", { name: Offline.close }).click();
+
+  const delver = "Delver of Secrets // Insectile Aberration";
+  await page.getByLabel(Offline.search).fill("delver");
+  await items.getByRole("button").click();
+  await loaded(delver);
+  await dialog.getByRole("button", { name: Collection.detail.showBack }).click();
+  await loaded(`Verso de ${delver}`);
+  await dialog.getByRole("button", { name: Offline.close }).click();
+
+  await page.getByLabel(Offline.search).fill("outpost");
+  await items.getByRole("button").click();
+  await expect(dialog).toContainText(Offline.noImage);
+});

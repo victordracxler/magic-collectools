@@ -1,10 +1,9 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { RequiresConnection } from "@/components/offline/connection-status";
-import { largeImage } from "@/lib/card-image";
 import {
   listPrintings,
   removeItem,
@@ -14,6 +13,7 @@ import {
 import { displayName } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 
+import { CardFaces, CardFacts, CardHeading } from "./card-info";
 import {
   ItemFields,
   parseQuantity,
@@ -23,12 +23,9 @@ import {
 } from "./item-fields";
 import {
   buttonClass,
-  CardImage,
   Message,
-  mutedClass,
   primaryClass,
   StepPanel,
-  useCardLabels,
   useErrorText,
   useSave,
 } from "./ui";
@@ -88,11 +85,9 @@ export function ItemDetail({
 }: DetailProps & { save: Save }) {
   const t = useTranslations("Collection");
   const format = useFormatter();
-  const labels = useCardLabels();
   const [step, setStep] = useState<"view" | "edit" | "remove">("view");
   // Fica aqui para continuar na lista mesmo que a edição seja cancelada.
   const [created, setCreated] = useState<StorageLocation[]>([]);
-  const name = displayName(card);
 
   function goTo(next: typeof step) {
     onStart();
@@ -103,30 +98,15 @@ export function ItemDetail({
 
   return (
     <div className="grid gap-6 sm:grid-cols-[14rem_1fr]">
-      <CardFaces key={`${card.imageUrl}|${card.imageBackUrl}`} card={card} />
+      <CardFaces key={`${card.imageUrl}|${card.imageBackUrl}`} card={card} large />
       <StepPanel step={step} className="min-w-0 space-y-4">
-        <div>
-          <h2 className="text-xl font-semibold">{name}</h2>
-          {card.printedName && <p className={mutedClass}>{card.name}</p>}
-          <p className={mutedClass}>
-            {card.setName}{" "}
-            {t("printing", { set: card.setCode.toUpperCase(), number: card.collectorNumber })}
-          </p>
-        </div>
+        <CardHeading card={card} />
         <Message role="status">
           {notices.length > 0 && notices.map((notice) => <p key={notice}>{notice}</p>)}
         </Message>
         {step === "view" && (
           <>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-              <Attribute label={t("columns.quantity")}>{card.quantity}</Attribute>
-              <Attribute label={t("columns.finish")}>{labels.finish(card.finish)}</Attribute>
-              <Attribute label={t("columns.condition")}>
-                {labels.condition(card.condition)}
-              </Attribute>
-              <Attribute label={t("columns.language")}>{labels.language(card.language)}</Attribute>
-            </dl>
-            <Places card={card} />
+            <CardFacts card={card} />
             <RequiresConnection>
               <div className="flex gap-2">
                 <button
@@ -181,57 +161,6 @@ export function ItemDetail({
           <RemoveForm card={card} save={save} onCancel={() => goTo("view")} onGone={gone} />
         )}
       </StepPanel>
-    </div>
-  );
-}
-
-function Attribute({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className={mutedClass}>{label}</dt>
-      <dd>{children}</dd>
-    </>
-  );
-}
-
-function CardFaces({ card }: { card: OfflineCard }) {
-  const t = useTranslations("Collection");
-  const [back, setBack] = useState(false);
-  const name = displayName(card);
-  const url = back ? card.imageBackUrl : card.imageUrl;
-
-  return (
-    <div className="mx-auto w-56 space-y-2 sm:w-full">
-      <CardImage
-        key={url}
-        sources={[url && largeImage(url), url]}
-        alt={back ? t("detail.backOf", { name }) : name}
-      >
-        <span className="font-medium">{name}</span>
-        <span className={mutedClass}>{card.setName}</span>
-      </CardImage>
-      {card.imageBackUrl && (
-        <button type="button" onClick={() => setBack(!back)} className={`${buttonClass} w-full`}>
-          {t(back ? "detail.showFront" : "detail.showBack")}
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** Os decks vêm primeiro; "Sem local" só aparece quando não há nem deck nem local (CA-COL-02). */
-function Places({ card: { decks, location } }: { card: OfflineCard }) {
-  const t = useTranslations("Collection");
-  return (
-    <div className="space-y-1">
-      <h3 className="font-medium">{t("detail.where")}</h3>
-      <ul aria-label={t("detail.where")}>
-        {decks.map(({ name, quantity }, index) => (
-          <li key={index}>{t("detail.inDeck", { deck: name, quantity })}</li>
-        ))}
-        {location && <li>{location.name}</li>}
-        {!location && decks.length === 0 && <li>{t("noLocation")}</li>}
-      </ul>
     </div>
   );
 }

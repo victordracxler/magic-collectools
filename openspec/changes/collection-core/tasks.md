@@ -128,7 +128,7 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - O componente escuta `colecao-alterada`; se já houver uma sincronização em curso, faz outra em seguida. As imagens de frente e verso são baixadas.
   - Teste que falha primeiro: adicionar uma carta e ficar sem rede logo após a sincronização mostra a carta em `/offline`; duas alterações seguidas deixam a cópia com a última; remover um item apaga a imagem que ninguém mais usa.
   - Verificar: `npm run test:e2e` passa.
-- [ ] 5.2 **Consulta offline completa (REQ-PLA-04 e 05).**
+- [x] 5.2 **Consulta offline completa (REQ-PLA-04 e 05).**
   - Arquivos: alterar `src/components/offline/offline-collection.tsx`, `tests/e2e/offline.spec.ts` e `src/messages/pt-BR.json`.
   - Usa `applyView()` na busca e mostra nome impresso, edição, acabamento, condição, idioma, local, decks e verso, sem nenhuma ação de edição.
   - Teste que falha primeiro: sem rede, buscar pelo nome em português e pelo nome em inglês acha a mesma carta, e o detalhe mostra o local e a imagem.
