@@ -230,7 +230,8 @@ aceita o `import.meta` do formato padrão. O app não muda.
   mínimo de decks.
 - **Delta de `collection`:** passa a ter só o que muda. REQ-COL-01, 02, 04 e 06 ganham as decisões P2, P4,
   P6 e P7. REQ-COL-09 (ver, filtrar e ordenar) e REQ-COL-10 (editar) são novos: HU-COL-02 e HU-COL-03
-  estão no PDF, mas não tinham requisito. Os demais já estão na spec permanente, sem mudança.
+  estão no PDF, mas não tinham requisito. REQ-COL-14 (texto em inglês no detalhe) veio do teste das telas; 11 a 13
+  são da `collection-management-ui`. Os demais já estão na spec permanente, sem mudança.
 - **`tasks.md`:** refeito após a aprovação, seguindo P9.
 - **`decks-allocation`:** aproveita `Deck` e `Allocation`, e confere na tela os avisos que aqui só têm
   teste.

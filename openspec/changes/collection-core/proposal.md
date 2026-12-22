@@ -27,7 +27,7 @@ que operar. Esta change entrega o CRUD completo da coleção no PC e no celular.
 
 ## Impact
 
-- Specs alteradas: `collection` (REQ-COL-01, 02, 04 e 06 modificados; REQ-COL-09 e 10 novos).
+- Specs alteradas: `collection` (REQ-COL-01, 02, 04 e 06 modificados; REQ-COL-09, 10 e 14 novos).
 - Requisitos entregues como já estão nas specs permanentes: REQ-COL-03, 05, 07 e 08, REQ-INF-05,
   REQ-NF-01 e, com dados reais, REQ-PLA-04 e 05 (CA-PLA-01).
 - Origem: PDF cap. 5 · HU-COL-01..04 · RN-COL-01..08 · CA-COL-01..03; cap. 16 · RN-INF-05.

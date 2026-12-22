@@ -162,7 +162,7 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Arquivos: alterar `src/lib/collection-view.ts`, `src/lib/collection-view.test.ts`, `src/messages/pt-BR.json` e `tests/e2e/collection.spec.ts`.
   - Teste que falha primeiro: cópias em português seguem a ordem do nome em inglês, na ordem por nome e no desempate das outras.
   - Verificar: `npm test` e `npm run test:e2e` passam.
-- [ ] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
+- [x] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
 
 ## Workflow follow-up
 
