@@ -42,7 +42,7 @@ describe("applyView: filtros", () => {
       card("anel", { name: "Sol Ring", printedName: "Anel Solar" }),
     ];
 
-    expect(ids(cards, { name: "LIGHTNING" })).toEqual(["relampago", "raio"]);
+    expect(ids(cards, { name: "LIGHTNING" })).toEqual(["raio", "relampago"]);
     expect(ids(cards, { name: " relamp" })).toEqual(["relampago"]);
     expect(ids(cards, { name: "xyz" })).toEqual([]);
   });
@@ -73,16 +73,18 @@ describe("applyView: filtros", () => {
 });
 
 describe("applyView: ordem", () => {
-  it("ordena pelo nome que aparece na tela, com acentos no lugar certo", () => {
+  it("ordena pelo nome em inglês, seja qual for o impresso, com acentos no lugar certo", () => {
     const cards = [
-      card("z", { printedName: "Zumbi" }),
-      card("e", { name: "Zzz", printedName: "Élfico" }),
-      card("f", { name: "Forest" }),
-      card("a", { printedName: "anel" }),
+      card("anel", { name: "Sol Ring", printedName: "Anel Solar" }),
+      card("raio", { name: "Lightning Bolt", printedName: "Raio" }),
+      card("floresta", { name: "Forest" }),
+      card("eowyn", { name: "Éowyn, Fearless Knight", printedName: "Éowyn, Dama Destemida" }),
     ];
 
-    expect(ids(cards)).toEqual(["a", "e", "f", "z"]);
-    expect(ids(cards, { direction: "desc" })).toEqual(["z", "f", "e", "a"]);
+    expect(ids(cards)).toEqual(["eowyn", "floresta", "raio", "anel"]);
+    expect(ids(cards, { direction: "desc" })).toEqual(["anel", "raio", "floresta", "eowyn"]);
+    // Também no desempate: todas têm a mesma quantidade.
+    expect(ids(cards, { sort: "quantidade" })).toEqual(["eowyn", "floresta", "raio", "anel"]);
   });
 
   it("na mesma edição, segue o número do colecionador: 2, 12, 12a, 100", () => {

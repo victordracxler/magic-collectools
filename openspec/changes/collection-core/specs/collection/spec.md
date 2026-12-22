@@ -108,7 +108,8 @@ THEN o deck é o local exibido com prioridade no detalhe da carta.
 O sistema SHALL exibir a coleção em tabela ou lista e em grade de imagens, com um botão para
 alternar, no PC e no celular. WHEN o usuário filtra por nome, edição, acabamento, condição,
 idioma ou local, THEN vê apenas os itens que atendem a todos os filtros. WHEN escolhe uma ordem,
-THEN os itens seguem nome, edição, quantidade ou data de inclusão. Na grade, o nome em inglês SHALL
+THEN os itens seguem nome, edição, quantidade ou data de inclusão. A ordem por nome SHALL usar o nome em
+inglês, seja qual for o idioma da cópia, e é a ordem inicial, também sem internet. Na grade, o nome em inglês SHALL
 aparecer abaixo de cada carta. WHEN a coleção é consultada sem internet, THEN lista e grade continuam
 disponíveis, na visão escolhida por último.
 
@@ -120,6 +121,12 @@ disponíveis, na visão escolhida por último.
 - **Dada** uma coleção com cartas em vários locais e idiomas
 - **Quando** o usuário filtra por um local e por português
 - **Então** vê apenas as cartas em português guardadas nesse local
+
+#### Scenario: Ordem pelo nome em inglês
+
+- **Dadas** as cópias em português "Anel Solar" (Sol Ring) e "Raio" (Lightning Bolt)
+- **Quando** o usuário ordena a coleção por nome
+- **Então** "Raio" vem antes de "Anel Solar"
 
 #### Scenario: Alternar entre tabela e grade
 

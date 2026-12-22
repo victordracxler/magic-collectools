@@ -61,7 +61,7 @@
       "none": "Nenhuma carta atende a esses filtros."
     },
     "sorts": {
-      "nome": "Nome",
+      "nome": "Nome em inglês",
       "edicao": "Edição e número",
       "quantidade": "Quantidade",
       "inclusao": "Data de inclusão"

@@ -173,7 +173,8 @@ padroniza autorização e erros nas rotas, e o scan precisará delas.
 - **`/colecao`:** tabela no PC, lista compacta no celular e, nos dois, um botão para a grade de imagens
   (P3). A escolha fica guardada no aparelho.
 - **Filtros:** nome, edição, acabamento, condição, idioma e local. **Ordem:** nome, edição, quantidade e
-  data de inclusão. Filtros e ordem ficam no endereço da página, para voltar ao mesmo ponto.
+  data de inclusão. A ordem por nome usa o nome em inglês (decisão do dono do projeto em 22/12/2026), que também
+  desempata as outras. Filtros e ordem ficam no endereço da página, para voltar ao mesmo ponto.
 - **Tudo é filtrado no navegador,** sobre a coleção inteira. Com centenas de itens isso responde na hora
   e usa o mesmo código da consulta offline. Linhas fora da tela não são desenhadas, e as imagens só
   carregam ao aparecer.

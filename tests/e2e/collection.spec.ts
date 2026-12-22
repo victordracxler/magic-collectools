@@ -237,8 +237,9 @@ test.describe("adicionar cartas", () => {
 
     await page.getByRole("link", { name: addCard.back }).click();
     await expect(rows(page)).toHaveCount(2);
-    await expect(rows(page).last()).toContainText("Raio");
-    await expect(rows(page).last()).toContainText("Pasta azul");
+    // A ordem é a do nome em inglês: Lightning Bolt antes de Sol Ring.
+    await expect(rows(page).first()).toContainText("Raio");
+    await expect(rows(page).first()).toContainText("Pasta azul");
     expect(await itemsOf(person.email)).toMatchObject([
       { quantity: 3, finish: "foil", condition: "SP", language: "pt" },
       { quantity: 1, finish: "nonfoil", condition: "SP", language: "pt" },

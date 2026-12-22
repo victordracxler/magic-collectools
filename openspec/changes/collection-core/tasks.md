@@ -158,6 +158,10 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Arquivos: alterar `src/server/collection/items.ts`, `src/lib/offline/snapshot.ts`, `src/components/collection/card-info.tsx`, `item-detail.tsx`, `offline-collection.tsx`, `src/messages/pt-BR.json` e os testes da coleção e do modo sem internet.
   - Teste que falha primeiro: cópia em português traz o texto em inglês; carta de duas faces traz o de cada uma; sem a impressão em inglês, vale a edição em inglês mais nova; sem internet, o texto também aparece.
   - Verificar: `npm run test:integration` e `npm run test:e2e` passam, e a coleção continua respondendo em até 300 ms.
+- [x] 5.11 **Ordenar pelo nome em inglês (REQ-COL-09).**
+  - Arquivos: alterar `src/lib/collection-view.ts`, `src/lib/collection-view.test.ts`, `src/messages/pt-BR.json` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: cópias em português seguem a ordem do nome em inglês, na ordem por nome e no desempate das outras.
+  - Verificar: `npm test` e `npm run test:e2e` passam.
 - [ ] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
 
 ## Workflow follow-up

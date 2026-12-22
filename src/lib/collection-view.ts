@@ -70,7 +70,7 @@ export const displayName = (card: Pick<OfflineCard, "name" | "printedName">) =>
 // `numeric` põe os números de colecionador na ordem 2, 12, 12a, 100.
 const { compare } = new Intl.Collator("pt-BR", { numeric: true });
 
-const byName = (a: OfflineCard, b: OfflineCard) => compare(displayName(a), displayName(b));
+const byName = (a: OfflineCard, b: OfflineCard) => compare(a.name, b.name);
 const bySet = (a: OfflineCard, b: OfflineCard) =>
   compare(a.setName, b.setName) || compare(a.collectorNumber, b.collectorNumber);
 
