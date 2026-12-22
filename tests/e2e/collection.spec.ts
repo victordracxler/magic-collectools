@@ -245,6 +245,39 @@ test.describe("adicionar cartas", () => {
     ]);
   });
 
+  test("a busca continua na tela para trocar de carta a qualquer momento", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    const results = page.getByRole("list", { name: addCard.results });
+    const search = page.getByLabel(addCard.search);
+    await choose(page, "raio", "Raio", "Double Masters 2022");
+    await page.getByLabel(fields.quantity).fill("3");
+    await page.getByLabel(fields.condition).selectOption("SP");
+    await expect(results).toBeHidden();
+
+    // Tocar na busca reabre os resultados, e voltar ao formulário não perde nada.
+    await search.click();
+    await expect(results).toBeVisible();
+    await page.getByLabel(fields.quantity).click();
+    await expect(results).toBeHidden();
+    await expect(page.getByLabel(fields.quantity)).toHaveValue("3");
+
+    // O texto anterior fica selecionado: digitar já o substitui.
+    await search.click();
+    await page.keyboard.type("anel");
+    await expect(search).toHaveValue("anel");
+    await results.getByRole("button", { name: "Anel Solar" }).click();
+    await expect(page.getByRole("heading", { name: "Anel Solar" })).toBeVisible();
+    await expect(results).toBeHidden();
+    await expect(page.getByLabel(fields.quantity)).toHaveValue("1");
+    await expect(page.getByLabel(fields.condition)).toHaveValue("SP");
+
+    await submit(page).click();
+    await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue("");
+  });
+
   test("nome em outro idioma acha a carta, mostrada só em inglês (P12)", async ({ page }) => {
     await enterAsNewPerson(page);
     await page.goto("/colecao/adicionar");

@@ -178,7 +178,8 @@ padroniza autorização e erros nas rotas, e o scan precisará delas.
   carregam ao aparecer.
 - **Adicionar:** digitar o nome, escolher a edição e preencher quantidade, acabamento, condição, idioma e
   local. Só aparecem os acabamentos que a impressão tem. Depois de salvar, o formulário volta à busca com
-  condição, idioma e local mantidos, para cadastrar várias em sequência.
+  condição, idioma e local mantidos, para cadastrar várias em sequência. A busca fica sempre na tela, para trocar
+  de carta a qualquer momento (decisão do dono do projeto em 22/12/2026, depois do teste das telas).
 - **Detalhe:** imagem, atributos, edição, remoção e onde a carta está. Com alocação, os decks aparecem
   primeiro; sem ela, o local ou "Sem local" (CA-COL-02).
 - **Locais:** criar durante o cadastro, e renomear ou excluir em uma tela própria.

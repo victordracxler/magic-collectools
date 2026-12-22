@@ -150,6 +150,10 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Arquivos: criar `src/components/collection/printing-picker.tsx`; alterar `add-card.tsx`, `item-detail.tsx`, `item-fields.tsx` e `tests/e2e/collection.spec.ts`.
   - Teste que falha primeiro: trocar a edição grava a nova e ajusta o acabamento que ela não tem; cancelar a escolha não muda nada; carta de uma só edição não oferece a troca.
   - Verificar: `npm run test:e2e` passa, em desktop e celular.
+- [x] 5.9 **Busca sempre visível na tela de adicionar,** no lugar do botão "Trocar de carta".
+  - Arquivos: alterar `src/components/collection/add-card.tsx`, `src/messages/pt-BR.json` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: com uma carta escolhida, tocar na busca reabre os resultados sem perder o que foi preenchido; digitar substitui o texto anterior; escolher outra carta troca a atual.
+  - Verificar: `npm run test:e2e` passa, em desktop e celular.
 - [ ] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
 
 ## Workflow follow-up

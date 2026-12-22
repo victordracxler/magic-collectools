@@ -20,7 +20,6 @@ import {
 } from "./item-fields";
 import { PrintingPicker } from "./printing-picker";
 import {
-  buttonClass,
   CardImage,
   Message,
   mutedClass,
@@ -53,6 +52,8 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
     newLocation: null,
   });
   const [pending, run] = useAction();
+  // Muda a cada carta salva, para a busca recomeçar vazia e com o foco.
+  const [round, setRound] = useState(0);
 
   async function chooseCard(match: CardMatch) {
     setDone(undefined);
@@ -61,6 +62,7 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
     if (!result) return;
     if (!result.ok) return setError(errorText(result.code));
     setCard(match);
+    setPrinting(undefined);
     setPrintings(result.data);
     if (result.data.length === 1) choosePrinting(result.data[0]!);
   }
@@ -74,12 +76,6 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
     }));
   }
 
-  function restart() {
-    setCard(undefined);
-    setPrinting(undefined);
-    setError(undefined);
-  }
-
   return (
     <div className="space-y-6">
       <Link href="/colecao" className="inline-flex min-h-11 items-center underline">
@@ -88,18 +84,15 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
       <h1 className="text-3xl font-semibold tracking-tight">{t("addCard.title")}</h1>
       <Message role="status">{done}</Message>
       <Message role="alert">{error}</Message>
-      <StepPanel step={!card ? "card" : !printing ? "printing" : "copy"} className="space-y-6">
-        {!card && (
-          <CardSearch disabled={pending} onChoose={chooseCard} onType={() => setDone(undefined)} />
-        )}
-        {card && (
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h2 className="text-xl font-semibold">{displayName(card)}</h2>
-            <button type="button" onClick={restart} disabled={pending} className={buttonClass}>
-              {t("addCard.otherCard")}
-            </button>
-          </div>
-        )}
+      <StepPanel step={`${card?.oracleId} ${printing ? "copy" : "printing"}`} className="space-y-6">
+        <CardSearch
+          key={round}
+          floating={Boolean(card)}
+          disabled={pending}
+          onChoose={chooseCard}
+          onType={() => setDone(undefined)}
+        />
+        {card && <h2 className="text-xl font-semibold">{displayName(card)}</h2>}
         {card && !printing && (
           <PrintingPicker
             name={displayName(card)}
@@ -109,6 +102,7 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
         )}
         {card && printing && (
           <CopyForm
+            key={printing.cardId}
             name={displayName(card)}
             printing={printing}
             pending={pending}
@@ -122,7 +116,9 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
               setDone(t("addCard.done", { name: displayName(card), quantity }));
               // O acabamento é de cada carta: não faz sentido repetir o da anterior.
               setValues((current) => ({ ...current, finish: "nonfoil" }));
-              restart();
+              setCard(undefined);
+              setPrinting(undefined);
+              setRound((current) => current + 1);
             }}
           />
         )}
@@ -136,11 +132,18 @@ type SearchState =
   | { kind: "found"; matches: CardMatch[] }
   | { kind: "failed"; code: string };
 
+/** Fica sempre na tela: com uma carta escolhida, serve para trocá-la por outra. */
 function CardSearch({
+  floating,
   disabled,
   onChoose,
   onType,
 }: {
+  /**
+   * Com uma carta escolhida, os resultados só abrem durante o uso da busca, e por cima do formulário:
+   * se o empurrassem, ele se moveria sob o clique ao fecharem.
+   */
+  floating: boolean;
   /** Enquanto uma carta abre, escolher outra misturaria as duas. */
   disabled: boolean;
   onChoose: (match: CardMatch) => Promise<void>;
@@ -150,6 +153,8 @@ function CardSearch({
   const errorText = useErrorText();
   const [text, setText] = useState("");
   const [state, setState] = useState<SearchState>({ kind: "idle" });
+  const [using, setUsing] = useState(false);
+  const open = !floating || using;
   const short = [...text.trim()].length < MIN_LETTERS;
 
   useEffect(() => {
@@ -171,44 +176,75 @@ function CardSearch({
   }, [text, short]);
 
   return (
-    <div className="space-y-4">
+    <div
+      // O Safari não dá foco a botões. Com isto, o foco vai para cá, e o toque em um resultado não
+      // parece uma saída da busca.
+      tabIndex={-1}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setUsing(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !floating) return;
+        event.preventDefault();
+        setUsing(false);
+      }}
+      className="relative space-y-4 outline-none"
+    >
       <TextField
         type="search"
         label={t("addCard.search")}
         value={text}
         autoFocus
         autoComplete="off"
+        onFocus={(event) => {
+          setUsing(true);
+          // Digitar já substitui o nome anterior.
+          if (floating) event.currentTarget.select();
+        }}
         onChange={(event) => {
           setText(event.target.value);
+          setUsing(true);
           onType();
         }}
       />
-      <p role="status" className={mutedClass}>
-        {short && t("addCard.hint")}
-        {!short && state.kind === "searching" && t("addCard.searching")}
-        {!short && state.kind === "failed" && errorText(state.code)}
-        {!short && state.kind === "found" && state.matches.length === 0 && t("addCard.none")}
-      </p>
-      {!short && state.kind === "found" && state.matches.length > 0 && (
-        <ul
-          aria-label={t("addCard.results")}
-          className="divide-y divide-zinc-200 dark:divide-zinc-800"
-        >
-          {state.matches.map((match) => (
-            <li key={match.oracleId}>
-              <button
-                type="button"
-                onClick={() => onChoose(match)}
-                disabled={disabled}
-                className="block min-h-14 w-full py-2 text-left"
-              >
-                <span className="block font-medium">{displayName(match)}</span>
-                {match.printedName && <span className={mutedClass}>{match.name}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div
+        className={
+          floating && open
+            ? "absolute inset-x-0 top-full z-10 mt-1 max-h-[60vh] space-y-2 overflow-y-auto rounded-md border border-zinc-300 bg-white p-3 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+            : "space-y-4"
+        }
+      >
+        <p role="status" className={mutedClass}>
+          {open && short && t("addCard.hint")}
+          {open && !short && state.kind === "searching" && t("addCard.searching")}
+          {open && !short && state.kind === "failed" && errorText(state.code)}
+          {open &&
+            !short &&
+            state.kind === "found" &&
+            state.matches.length === 0 &&
+            t("addCard.none")}
+        </p>
+        {open && !short && state.kind === "found" && state.matches.length > 0 && (
+          <ul
+            aria-label={t("addCard.results")}
+            className="divide-y divide-zinc-200 dark:divide-zinc-800"
+          >
+            {state.matches.map((match) => (
+              <li key={match.oracleId}>
+                <button
+                  type="button"
+                  onClick={() => void onChoose(match).then(() => setUsing(false))}
+                  disabled={disabled}
+                  className="block min-h-14 w-full py-2 text-left"
+                >
+                  <span className="block font-medium">{displayName(match)}</span>
+                  {match.printedName && <span className={mutedClass}>{match.name}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
