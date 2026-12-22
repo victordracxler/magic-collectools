@@ -116,6 +116,7 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
               setDone(t("addCard.done", { name: displayName(card), quantity }));
               // O acabamento é de cada carta: não faz sentido repetir o da anterior.
               setValues((current) => ({ ...current, finish: "nonfoil" }));
+              setError(undefined);
               setCard(undefined);
               setPrinting(undefined);
               setRound((current) => current + 1);

@@ -279,6 +279,22 @@ test.describe("adicionar cartas", () => {
     await expect(search).toHaveValue("");
   });
 
+  test("o erro ao trocar de carta some depois de salvar a atual", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    await choose(page, "anel", "Anel Solar");
+    await expect(submit(page)).toBeEnabled();
+    await page.route("**/impressoes", (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.getByLabel(addCard.search).fill("raio");
+    await page.getByRole("button", { name: "Raio" }).click();
+    const alert = page.getByRole("main").getByRole("alert").filter({ hasText: /./ });
+    await expect(alert).toHaveCount(1);
+
+    await submit(page).click();
+    await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
+    await expect(alert).toHaveCount(0);
+  });
+
   test("nome em outro idioma acha a carta, mostrada só em inglês (P12)", async ({ page }) => {
     await enterAsNewPerson(page);
     await page.goto("/colecao/adicionar");
