@@ -1,25 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
+import type { StorageLocation } from "@/lib/collection-client";
 import { applyView, viewFromParams, viewToParams } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 
 import { CollectionFilters } from "./collection-filters";
 import { CollectionGrid } from "./collection-grid";
 import { CollectionTable } from "./collection-table";
-import { mutedClass, primaryClass } from "./ui";
+import { ItemDialog } from "./item-detail";
+import { Message, mutedClass, primaryClass } from "./ui";
 import { useViewMode } from "./use-view-mode";
 
 /** A coleção inteira vem do servidor; filtrar e ordenar acontece aqui. */
-export function CollectionBrowser({ cards }: { cards: OfflineCard[] }) {
+export function CollectionBrowser({
+  cards,
+  locations,
+}: {
+  cards: OfflineCard[];
+  locations: StorageLocation[];
+}) {
   const t = useTranslations("Collection");
   const params = useSearchParams();
   const [view, setView] = useState(() => viewFromParams(new URLSearchParams(params)));
   const [mode, setMode] = useViewMode();
+  const router = useRouter();
+  const [selectedId, setSelectedId] = useState<string>();
+  const [message, setMessage] = useState<string>();
+  const selected = cards.find((card) => card.id === selectedId);
   const shown = useMemo(() => applyView(cards, view), [cards, view]);
 
   useEffect(() => {
@@ -48,11 +60,17 @@ export function CollectionBrowser({ cards }: { cards: OfflineCard[] }) {
     return (
       <div className="space-y-4">
         <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+        <Message role="status">{message}</Message>
         <p>{t("empty")}</p>
         <p className="text-zinc-600 dark:text-zinc-400">{t("next")}</p>
         {add}
       </div>
     );
+  }
+
+  function open(id: string) {
+    setMessage(undefined);
+    setSelectedId(id);
   }
 
   const copies = shown.reduce((sum, card) => sum + card.quantity, 0);
@@ -62,6 +80,7 @@ export function CollectionBrowser({ cards }: { cards: OfflineCard[] }) {
         <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
         {add}
       </div>
+      <Message role="status">{message}</Message>
       <CollectionFilters cards={cards} view={view} onChange={setView} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p role="status" className={mutedClass}>
@@ -83,10 +102,23 @@ export function CollectionBrowser({ cards }: { cards: OfflineCard[] }) {
       </div>
       {shown.length > 0 &&
         (mode === "grid" ? (
-          <CollectionGrid label={t("title")} cards={shown} />
+          <CollectionGrid label={t("title")} cards={shown} onOpen={open} />
         ) : (
-          <CollectionTable label={t("title")} cards={shown} />
+          <CollectionTable label={t("title")} cards={shown} onOpen={open} />
         ))}
+      {selected && (
+        <ItemDialog
+          card={selected}
+          locations={locations}
+          onClose={() => setSelectedId(undefined)}
+          onMerged={setSelectedId}
+          onGone={(reason) => {
+            setSelectedId(undefined);
+            setMessage(reason);
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
 }

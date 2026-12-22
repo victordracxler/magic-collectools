@@ -7,7 +7,15 @@ import type { OfflineCard } from "@/lib/offline/snapshot";
 
 import { CardImage, mutedClass } from "./ui";
 
-export function CollectionGrid({ label, cards }: { label: string; cards: OfflineCard[] }) {
+export function CollectionGrid({
+  label,
+  cards,
+  onOpen,
+}: {
+  label: string;
+  cards: OfflineCard[];
+  onOpen: (id: string) => void;
+}) {
   const t = useTranslations("Collection");
 
   return (
@@ -16,22 +24,21 @@ export function CollectionGrid({ label, cards }: { label: string; cards: Offline
       className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
     >
       {cards.map((card) => (
-        <li
-          key={card.id}
-          className="relative [contain-intrinsic-size:auto_20rem] [content-visibility:auto]"
-        >
-          <CardImage
-            key={card.imageUrl}
-            sources={[card.imageUrl]}
-            alt={displayName(card)}
-            loading="lazy"
-          >
-            <span className="font-medium">{displayName(card)}</span>
-            <span className={mutedClass}>{card.setName}</span>
-          </CardImage>
-          <span className={`mt-1 block ${mutedClass}`}>
-            {t("copies", { quantity: card.quantity })}
-          </span>
+        <li key={card.id} className="[contain-intrinsic-size:auto_20rem] [content-visibility:auto]">
+          <button type="button" onClick={() => onOpen(card.id)} className="block w-full text-left">
+            <CardImage
+              key={card.imageUrl}
+              sources={[card.imageUrl]}
+              alt={displayName(card)}
+              loading="lazy"
+            >
+              <span className="font-medium">{displayName(card)}</span>
+              <span className={mutedClass}>{card.setName}</span>
+            </CardImage>
+            <span className={`mt-1 block ${mutedClass}`}>
+              {t("copies", { quantity: card.quantity })}
+            </span>
+          </button>
         </li>
       ))}
     </ul>

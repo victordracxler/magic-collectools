@@ -3,10 +3,11 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { RequiresConnection } from "@/components/offline/connection-status";
 import { CONDITIONS, FINISHES, LANGUAGES, type Condition, type Finish } from "@/lib/cards";
 import { createLocation, type StorageLocation } from "@/lib/collection-client";
 
-import { buttonClass, SelectField, TextField, useCardLabels, useErrorText } from "./ui";
+import { buttonClass, SelectField, TextField, useAction, useCardLabels, useErrorText } from "./ui";
 
 export type ItemValues = {
   /** Texto do campo, que pode estar vazio enquanto a pessoa digita. */
@@ -54,8 +55,9 @@ export function ItemFields({
   const known: readonly string[] = LANGUAGES;
   const languages = [...known, ...printing.languages.filter((code) => !known.includes(code))];
   const step = (change: number) => {
-    const quantity = (parseQuantity(values.quantity, 0) ?? 0) + change;
-    onChange({ ...values, quantity: String(Math.min(9999, Math.max(0, quantity))) });
+    // Um item que já passa de 9999, pela soma de dois, não pode cair para zero aqui.
+    const quantity = Number.parseInt(values.quantity, 10) || 0;
+    onChange({ ...values, quantity: String(Math.max(0, quantity + change)) });
   };
 
   return (
@@ -127,16 +129,14 @@ function LocationField({
   const t = useTranslations("Collection");
   const errorText = useErrorText();
   const [creating, setCreating] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [saving, run] = useAction();
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
 
   async function create() {
-    if (saving) return;
-    setSaving(true);
     setError(undefined);
-    const result = await createLocation(name);
-    setSaving(false);
+    const result = await run(() => createLocation(name));
+    if (!result) return;
     if (!result.ok) {
       setError(errorText(result.code === "INVALID_INPUT" ? "LOCATION_NAME" : result.code));
       return;
@@ -185,9 +185,11 @@ function LocationField({
             }}
           />
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={create} disabled={saving} className={buttonClass}>
-              {t("fields.createLocation")}
-            </button>
+            <RequiresConnection>
+              <button type="button" onClick={create} disabled={saving} className={buttonClass}>
+                {t("fields.createLocation")}
+              </button>
+            </RequiresConnection>
             <button type="button" onClick={close} className="min-h-11 px-2 underline">
               {t("fields.cancelLocation")}
             </button>

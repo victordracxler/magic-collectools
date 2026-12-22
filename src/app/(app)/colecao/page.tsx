@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 import { CollectionBrowser } from "@/components/collection/collection-browser";
 import { listItems } from "@/server/collection/items";
+import { listLocations } from "@/server/collection/locations";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,5 +15,7 @@ export default async function CollectionPage() {
   // Cada página confere a sessão: o layout não roda de novo ao navegar.
   const user = await requireUser();
 
-  return <CollectionBrowser cards={await listItems(user.id)} />;
+  const [cards, locations] = await Promise.all([listItems(user.id), listLocations(user.id)]);
+
+  return <CollectionBrowser cards={cards} locations={locations} />;
 }

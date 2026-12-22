@@ -178,3 +178,10 @@ export const itemsOf = (email: string) =>
 
 /** Apaga um item por fora, como outra aba faria. */
 export const deleteItem = (id: string) => db().collectionItem.delete({ where: { id } });
+
+/** Aloca uma cópia a um deck por fora, como outra aba faria. */
+export async function allocate(itemId: string, name: string) {
+  const { userId } = await db().collectionItem.findUniqueOrThrow({ where: { id: itemId } });
+  const deck = await db().deck.create({ data: { userId, name, format: "commander" } });
+  await db().allocation.create({ data: { deckId: deck.id, itemId, quantity: 1 } });
+}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { RequiresConnection } from "@/components/offline/connection-status";
 import { addItem, listPrintings, searchCards, type StorageLocation } from "@/lib/collection-client";
@@ -20,6 +20,7 @@ import {
   mutedClass,
   primaryClass,
   TextField,
+  useAction,
   useErrorText,
 } from "./ui";
 
@@ -277,29 +278,21 @@ function CopyForm({
   const t = useTranslations("Collection");
   const errorText = useErrorText();
   const router = useRouter();
-  // Uma referência, e não só o estado, porque dois toques podem vir antes de a tela se atualizar.
-  const sending = useRef(false);
-  const [pending, setPending] = useState(false);
+  const [pending, run] = useAction();
   const [error, setError] = useState<string>();
   const [quantityError, setQuantityError] = useState<string>();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (sending.current) return;
     const quantity = parseQuantity(values.quantity, 1);
     setQuantityError(quantity === null ? t("fields.quantityError") : undefined);
     if (quantity === null) return;
 
-    sending.current = true;
-    setPending(true);
     setError(undefined);
-    const result = await addItem({
-      cardId: printing.cardId,
-      quantity,
-      ...toItemAttributes(values),
-    });
-    sending.current = false;
-    setPending(false);
+    const result = await run(() =>
+      addItem({ cardId: printing.cardId, quantity, ...toItemAttributes(values) }),
+    );
+    if (!result) return;
     if (!result.ok) return setError(errorText(result.code));
     router.refresh();
     onSaved(result.data.quantity);

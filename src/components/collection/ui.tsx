@@ -143,3 +143,25 @@ export function useErrorText() {
   return (code: string) =>
     t.has(code as "INVALID_INPUT") ? t(code as "INVALID_INPUT") : generic("generic");
 }
+
+/**
+ * Roda uma gravação por vez. Usa uma referência, e não só o estado, porque dois toques podem vir
+ * antes de a tela se atualizar; o segundo é ignorado e devolve `undefined`.
+ */
+export function useAction() {
+  const running = useRef(false);
+  const [pending, setPending] = useState(false);
+
+  async function run<T>(action: () => Promise<T>) {
+    if (running.current) return undefined;
+    running.current = true;
+    setPending(true);
+    try {
+      return await action();
+    } finally {
+      running.current = false;
+      setPending(false);
+    }
+  }
+  return [pending, run] as const;
+}

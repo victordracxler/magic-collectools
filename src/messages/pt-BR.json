@@ -135,12 +135,31 @@
       "LANGUAGE_UNAVAILABLE": "Esta edição não existe nesse idioma.",
       "CARD_NOT_FOUND": "Esta carta não foi encontrada na base.",
       "ITEM_NOT_FOUND": "Esta carta não está mais na sua coleção.",
-      "LOCATION_NOT_FOUND": "Este local não existe mais. Escolha outro.",
+      "LOCATION_NOT_FOUND": "Este local não existe mais.",
       "LOCATION_EXISTS": "Você já tem um local com esse nome.",
       "LOCATION_NAME": "Use um nome de 1 a 60 caracteres.",
       "UNAUTHORIZED": "Sua sessão terminou. Entre de novo para continuar."
     },
-    "printingYear": "{set} #{number} · {year}"
+    "printingYear": "{set} #{number} · {year}",
+    "detail": {
+      "where": "Onde está",
+      "inDeck": "{deck}: {quantity, plural, one {# cópia} other {# cópias}}",
+      "showBack": "Ver o verso",
+      "showFront": "Ver a frente",
+      "backOf": "Verso de {name}",
+      "edit": "Editar",
+      "remove": "Remover",
+      "close": "Fechar",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "merged": "Você já tinha uma carta igual a esta. As duas foram somadas.",
+      "overAllocated": "Alteração salva. Agora há mais cópias em decks do que na coleção. Confira: {decks}.",
+      "removeTitle": "Remover da coleção?",
+      "removeText": "{quantity, plural, one {A única cópia de {name} vai sair} other {As # cópias de {name} vão sair}} da sua coleção.",
+      "removeDecks": "As cópias desta carta também vão sair destes decks: {decks}.",
+      "confirmRemove": "Remover da coleção",
+      "removed": "{name} saiu da sua coleção."
+    }
   },
   "Account": {
     "fields": {

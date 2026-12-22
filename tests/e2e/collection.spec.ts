@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 
 import messages from "../../src/messages/pt-BR.json" with { type: "json" };
-import { giveItems, IMAGE_HOST, itemsOf } from "../support/cards";
+import { allocate, deleteItem, giveItems, IMAGE_HOST, itemsOf } from "../support/cards";
 
 import { enterAsNewPerson, heading } from "./account-steps";
 import { expect, test } from "./fixtures";
@@ -265,5 +265,190 @@ test.describe("adicionar cartas", () => {
     await expect(
       page.getByRole("main").getByText(messages.Offline.requiresConnection),
     ).toBeVisible();
+  });
+});
+
+test.describe("detalhe da carta", () => {
+  const { detail, fields } = Collection;
+  const dialog = (page: Page) => page.getByRole("dialog");
+  const press = (page: Page, name: string) =>
+    dialog(page).getByRole("button", { name, exact: true }).click();
+  const open = (page: Page, name: string) =>
+    rows(page).getByRole("button", { name, exact: true }).click();
+
+  test("CA-COL-02: mostra o deck como local e, sem alocação, a pasta ou caixa", async ({
+    page,
+  }) => {
+    await enterWithItems(page, [
+      { card: "bolt", quantity: 3, location: "Caixa", decks: { "World Shaper": 2 } },
+      { card: "solRing", location: "Pasta azul" },
+      { card: "delver", language: "en" },
+    ]);
+
+    await open(page, "Raio");
+    const places = dialog(page).getByRole("list", { name: detail.where }).getByRole("listitem");
+    await expect(places).toHaveText([/World Shaper/, /Caixa/]);
+    await press(page, detail.close);
+    await open(page, "Anel Solar");
+    await expect(places).toHaveText([/Pasta azul/]);
+    await press(page, detail.close);
+    await open(page, "Delver of Secrets // Insectile Aberration");
+    await expect(places).toHaveText([Collection.noLocation]);
+  });
+
+  test("CA-COL-01: reduzir abaixo do alocado salva e avisa quais decks", async ({ page }) => {
+    const person = await enterWithItems(page, [
+      { card: "bolt", quantity: 3, decks: { "World Shaper": 2 } },
+    ]);
+    await open(page, "Raio");
+    await press(page, detail.edit);
+    await dialog(page).getByLabel(fields.quantity).fill("1");
+    await press(page, detail.save);
+
+    await expect(dialog(page).getByRole("status")).toContainText("World Shaper");
+    expect(await itemsOf(person.email)).toMatchObject([
+      { quantity: 1, allocations: [{ quantity: 2 }] },
+    ]);
+    await press(page, detail.close);
+    await expect(rows(page).getByRole("cell").last()).toHaveText("1");
+  });
+
+  test("de 1 para 0 pergunta antes; cancelar mantém 1 e confirmar remove", async ({ page }) => {
+    const person = await enterWithItems(page, [{ card: "bolt" }]);
+    await open(page, "Raio");
+    const reduceToZero = async () => {
+      await press(page, detail.edit);
+      await press(page, fields.less);
+      await press(page, detail.save);
+      await expect(dialog(page).getByRole("heading", { name: detail.removeTitle })).toBeVisible();
+    };
+
+    await reduceToZero();
+    await press(page, detail.cancel);
+    expect(await itemsOf(person.email)).toMatchObject([{ quantity: 1 }]);
+
+    await reduceToZero();
+    await press(page, detail.confirmRemove);
+    await expect(dialog(page)).toBeHidden();
+    await expect(page.getByText(Collection.empty)).toBeVisible();
+    expect(await itemsOf(person.email)).toEqual([]);
+  });
+
+  test("remover carta alocada cita os decks antes de confirmar", async ({ page }) => {
+    const person = await enterWithItems(page, [
+      { card: "bolt", quantity: 4, decks: { "World Shaper": 2, Burn: 1 } },
+      { card: "solRing" },
+    ]);
+    await open(page, "Raio");
+    await press(page, detail.remove);
+    await expect(dialog(page)).toContainText("Burn e World Shaper");
+    expect(await itemsOf(person.email)).toHaveLength(2);
+
+    await press(page, detail.confirmRemove);
+    await expect(rows(page)).toHaveCount(1);
+    await expect(page.getByRole("status").filter({ hasText: "Raio" })).toBeVisible();
+    expect(await itemsOf(person.email)).toHaveLength(1);
+  });
+
+  test("carta alocada em outra aba depois de abrir também cita o deck", async ({ page }) => {
+    const person = await enterWithItems(page, [{ card: "bolt" }]);
+    await open(page, "Raio");
+    await allocate((await itemsOf(person.email))[0]!.id, "World Shaper");
+    await press(page, detail.remove);
+    await press(page, detail.confirmRemove);
+
+    await expect(dialog(page)).toContainText("World Shaper");
+    expect(await itemsOf(person.email)).toHaveLength(1);
+    await press(page, detail.confirmRemove);
+    await expect(page.getByText(Collection.empty)).toBeVisible();
+  });
+
+  test("editar manda só o que mudou, e ficar igual a outra carta junta as duas", async ({
+    page,
+  }) => {
+    const person = await enterWithItems(page, [
+      { card: "bolt", quantity: 12000, condition: "NM" },
+      { card: "bolt", quantity: 2, condition: "SP" },
+    ]);
+    const sent: unknown[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "PATCH") sent.push(request.postDataJSON());
+    });
+
+    await rows(page).filter({ hasText: "12000" }).getByRole("button").click();
+    await press(page, detail.edit);
+    await dialog(page).getByLabel(fields.condition).selectOption("SP");
+    await press(page, detail.save);
+
+    await expect(dialog(page).getByRole("status")).toContainText(detail.merged);
+    await press(page, detail.close);
+    await expect(rows(page)).toHaveCount(1);
+    expect(sent).toEqual([{ condition: "SP" }]);
+    expect(await itemsOf(person.email)).toMatchObject([{ quantity: 12002, condition: "SP" }]);
+  });
+
+  test("edita acabamento, idioma e um local criado na hora", async ({ page }) => {
+    const person = await enterWithItems(page, [{ card: "solRing" }]);
+    await open(page, "Anel Solar");
+    await press(page, detail.edit);
+    await dialog(page).getByLabel(fields.finish).selectOption("etched");
+    await dialog(page).getByLabel(fields.language).selectOption("en");
+    await dialog(page).getByLabel(fields.location).selectOption({ label: fields.newLocation });
+    await dialog(page).getByLabel(fields.newLocationName).fill("Caixa");
+    await dialog(page).getByLabel(fields.newLocationName).press("Enter");
+    await expect(dialog(page).getByLabel(fields.newLocationName)).toBeHidden();
+    await press(page, detail.save);
+
+    await expect(dialog(page).getByRole("heading", { name: "Sol Ring" })).toBeVisible();
+    await expect(dialog(page)).toContainText("Caixa");
+    expect(await itemsOf(person.email)).toMatchObject([
+      { finish: "etched", language: "en", location: { name: "Caixa" } },
+    ]);
+  });
+
+  test("mostra a imagem grande, volta à normal se ela falhar e vira a de duas faces", async ({
+    page,
+  }) => {
+    await enterWithItems(page, [{ card: "bolt" }, { card: "delver", language: "en" }]);
+    // Sem imagem em português, vale a em inglês, com o nome em português (REQ-COL-07).
+    await open(page, "Raio");
+    const image = dialog(page).getByRole("img");
+    await expect(image).toHaveAttribute("src", `${IMAGE_HOST}/large/raio.jpg`);
+    await expect(dialog(page).getByRole("button", { name: detail.showBack })).toHaveCount(0);
+    await press(page, detail.close);
+
+    await page.route(`${IMAGE_HOST}/large/**`, (route) => route.abort());
+    await open(page, "Delver of Secrets // Insectile Aberration");
+    await expect(image).toHaveAttribute("src", `${IMAGE_HOST}/normal/investigador.jpg`);
+    await press(page, detail.showBack);
+    await expect(image).toHaveAttribute("src", `${IMAGE_HOST}/normal/aberracao.jpg`);
+    await press(page, detail.showFront);
+    await expect(image).toHaveAttribute("src", `${IMAGE_HOST}/normal/investigador.jpg`);
+  });
+
+  test("carta removida em outra aba gera aviso e atualiza a lista", async ({ page }) => {
+    const person = await enterWithItems(page, [{ card: "bolt" }, { card: "solRing" }]);
+    await open(page, "Raio");
+    await deleteItem((await itemsOf(person.email))[0]!.id);
+    await press(page, detail.edit);
+    await dialog(page).getByLabel(fields.quantity).fill("2");
+    await press(page, detail.save);
+
+    await expect(page.getByText(Collection.errors.ITEM_NOT_FOUND)).toBeVisible();
+    await expect(dialog(page)).toBeHidden();
+    await expect(rows(page)).toHaveCount(1);
+  });
+
+  test("sem conexão, mostra a carta, mas não deixa salvar nem remover", async ({
+    page,
+    context,
+  }) => {
+    await enterWithItems(page, [{ card: "bolt" }]);
+    await context.setOffline(true);
+    await open(page, "Raio");
+
+    await expect(dialog(page).getByRole("button", { name: detail.edit })).toBeDisabled();
+    await expect(dialog(page).getByRole("button", { name: detail.remove })).toBeDisabled();
+    await expect(dialog(page).getByText(messages.Offline.requiresConnection)).toBeVisible();
   });
 });

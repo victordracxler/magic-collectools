@@ -110,7 +110,7 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Interface: `item-fields.tsx` tem os campos usados também na edição, inclusive criar um local na hora; `collection-client.ts` chama as rotas, devolve o código de erro e emite o evento `colecao-alterada` após cada alteração.
   - Teste que falha primeiro: buscar em português, escolher a edição, criar um local e salvar mostra a carta na coleção; condição, idioma e local continuam preenchidos para a próxima; só aparecem os acabamentos da impressão; dois toques seguidos em "Adicionar" gravam uma vez; `CARDS_NOT_READY` mostra "Preparando a base de cartas"; sem conexão, o botão fica desabilitado com "Requer conexão".
   - Verificar: `npm run test:e2e` passa, em desktop e celular.
-- [ ] 4.4 **Detalhe, edição e remoção (REQ-COL-04, 05, 06, 07 e 10) [P4].**
+- [x] 4.4 **Detalhe, edição e remoção (REQ-COL-04, 05, 06, 07 e 10) [P4].**
   - Arquivos: criar `src/components/collection/item-detail.tsx`; alterar `collection-browser.tsx`, `tests/e2e/collection.spec.ts` e `src/messages/pt-BR.json`.
   - A edição envia só os campos alterados: a soma pode passar de 9999, que é o limite por envio.
   - A imagem usa `largeImage()` e volta à `normal`, já guardada no aparelho, se não carregar.
