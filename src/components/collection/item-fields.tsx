@@ -1,0 +1,217 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useState, type Dispatch, type SetStateAction } from "react";
+
+import { RequiresConnection } from "@/components/offline/connection-status";
+import { CONDITIONS, FINISHES, LANGUAGES, type Condition, type Finish } from "@/lib/cards";
+import { createLocation, type StorageLocation } from "@/lib/collection-client";
+
+import { buttonClass, SelectField, TextField, useAction, useCardLabels, useErrorText } from "./ui";
+
+export type ItemValues = {
+  /** Texto do campo, que pode estar vazio enquanto a pessoa digita. */
+  quantity: string;
+  finish: string;
+  condition: string;
+  language: string;
+  locationId: string | null;
+  /** Nome digitado de um local ainda não criado; `null` quando não há um em criação. */
+  newLocation: string | null;
+};
+
+/** O número digitado ou `null`, se não for inteiro ou passar do que a API aceita. */
+export function parseQuantity(text: string, min: number) {
+  const quantity = /^\d{1,4}$/.test(text.trim()) ? Number(text) : -1;
+  return quantity >= min ? quantity : null;
+}
+
+export type ItemErrors = { quantity?: string; location?: string };
+
+/** Os valores vêm de listas com estes mesmos códigos. */
+export const toItemAttributes = ({ finish, condition, language, locationId }: ItemValues) => ({
+  finish: finish as Finish,
+  condition: condition as Condition,
+  language,
+  locationId,
+});
+
+/** Atributos da cópia, iguais ao adicionar e ao editar. */
+export function ItemFields({
+  values,
+  onChange,
+  printing,
+  locations,
+  onLocationCreated,
+  errors,
+}: {
+  values: ItemValues;
+  /** Muda sempre a partir do valor atual: criar um local demora, e o resto pode mudar enquanto isso. */
+  onChange: Dispatch<SetStateAction<ItemValues>>;
+  /** Só aparecem os acabamentos da impressão, e os idiomas raros em que ela existe. */
+  printing: { finishes: string[]; languages: string[] };
+  locations: StorageLocation[];
+  onLocationCreated: (location: StorageLocation) => void;
+  errors: ItemErrors;
+}) {
+  const t = useTranslations("Collection");
+  const labels = useCardLabels();
+  const finishes = FINISHES.filter((code) => printing.finishes.includes(code));
+  const known: readonly string[] = LANGUAGES;
+  const languages = [...known, ...printing.languages.filter((code) => !known.includes(code))];
+  const set = (changes: Partial<ItemValues>) => onChange((current) => ({ ...current, ...changes }));
+  const step = (change: number) =>
+    onChange((current) => {
+      // Um item que já passa de 9999, pela soma de dois, não pode cair para zero aqui.
+      const quantity = Number.parseInt(current.quantity, 10) || 0;
+      return { ...current, quantity: String(Math.max(0, quantity + change)) };
+    });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start gap-2">
+        <div className="flex-1">
+          <TextField
+            label={t("fields.quantity")}
+            inputMode="numeric"
+            autoComplete="off"
+            value={values.quantity}
+            error={errors.quantity}
+            onChange={(event) => set({ quantity: event.target.value })}
+          />
+        </div>
+        {([-1, 1] as const).map((change) => (
+          <button
+            key={change}
+            type="button"
+            aria-label={t(change < 0 ? "fields.less" : "fields.more")}
+            onClick={() => step(change)}
+            className={`${buttonClass} mt-[1.625rem] text-lg`}
+          >
+            {change < 0 ? "−" : "+"}
+          </button>
+        ))}
+      </div>
+      <SelectField
+        label={t("fields.finish")}
+        value={values.finish}
+        options={finishes.map((code) => ({ value: code, label: labels.finish(code) }))}
+        onValue={(finish) => set({ finish })}
+      />
+      <SelectField
+        label={t("fields.condition")}
+        value={values.condition}
+        options={CONDITIONS.map((code) => ({ value: code, label: labels.condition(code) }))}
+        onValue={(condition) => set({ condition })}
+      />
+      <SelectField
+        label={t("fields.language")}
+        value={values.language}
+        options={languages.map((code) => ({ value: code, label: labels.language(code) }))}
+        onValue={(language) => set({ language })}
+      />
+      <LocationField
+        value={values.locationId}
+        locations={locations}
+        onValue={(locationId) => set({ locationId, newLocation: null })}
+        name={values.newLocation}
+        onName={(newLocation) => set({ newLocation })}
+        pendingError={errors.location}
+        onCreated={onLocationCreated}
+      />
+    </div>
+  );
+}
+
+const NEW = "novo";
+
+function LocationField({
+  value,
+  name,
+  locations,
+  onValue,
+  onName,
+  onCreated,
+  pendingError,
+}: {
+  value: string | null;
+  locations: StorageLocation[];
+  /** Escolhe um local e encerra a criação de outro. */
+  onValue: (id: string | null) => void;
+  name: string | null;
+  onName: (name: string | null) => void;
+  pendingError?: string;
+  onCreated: (location: StorageLocation) => void;
+}) {
+  const t = useTranslations("Collection");
+  const errorText = useErrorText();
+  const [saving, run] = useAction();
+  const [error, setError] = useState<string>();
+
+  async function create() {
+    setError(undefined);
+    const result = await run(() => createLocation(name ?? ""));
+    if (!result) return;
+    if (!result.ok) {
+      setError(errorText(result.code === "INVALID_INPUT" ? "LOCATION_NAME" : result.code));
+      return;
+    }
+    onCreated(result.data);
+    onValue(result.data.id);
+  }
+
+  return (
+    <div className="space-y-3">
+      <SelectField
+        label={t("fields.location")}
+        value={name !== null ? NEW : (value ?? "")}
+        options={[
+          { value: "", label: t("noLocation") },
+          ...locations.map((location) => ({ value: location.id, label: location.name })),
+          { value: NEW, label: t("fields.newLocation") },
+        ]}
+        onValue={(chosen) => {
+          setError(undefined);
+          if (chosen === NEW) onName("");
+          else onValue(chosen || null);
+        }}
+      />
+      {name !== null && (
+        <div className="space-y-3 rounded-md border border-zinc-300 p-3 dark:border-zinc-700">
+          <TextField
+            label={t("fields.newLocationName")}
+            value={name}
+            error={error ?? pendingError}
+            autoFocus
+            autoComplete="off"
+            onChange={(event) => onName(event.target.value)}
+            onKeyDown={(event) => {
+              // Enter aqui cria o local; sem isto, enviaria a carta.
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              void create();
+            }}
+          />
+          <div className="flex flex-wrap gap-2">
+            <RequiresConnection>
+              <button type="button" onClick={create} disabled={saving} className={buttonClass}>
+                {t("fields.createLocation")}
+              </button>
+            </RequiresConnection>
+            <button
+              type="button"
+              onClick={() => {
+                setError(undefined);
+                onName(null);
+              }}
+              disabled={saving}
+              className="min-h-11 px-2 underline"
+            >
+              {t("fields.cancelLocation")}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

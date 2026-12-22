@@ -94,29 +94,29 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
 
 ## 4. PR 4: telas
 
-- [ ] 4.1 **Filtrar e ordenar no navegador (REQ-COL-09).**
+- [x] 4.1 **Filtrar e ordenar no navegador (REQ-COL-09).**
   - Arquivos: criar `src/lib/collection-view.ts` e `src/lib/collection-view.test.ts`.
   - Interface: `type CollectionView = { name; set; finish; condition; language; locationId; sort: "nome" | "edicao" | "quantidade" | "inclusao"; direction: "asc" | "desc" }`; `applyView(cards: OfflineCard[], view: CollectionView): OfflineCard[]`; `viewFromParams(params: URLSearchParams)` e `viewToParams(view)`.
   - Teste que falha primeiro: filtros combinados atendem a todos; o nome procura no inglês e no impresso, sem acento; "Sem local" é um filtro; na mesma edição, os números ficam 2, 12, 12a, 100; parâmetro desconhecido no endereço é ignorado; 642 itens são filtrados em até 100 ms.
   - Verificar: `npm test` passa.
-- [ ] 4.2 **Mostrar a coleção em tabela, lista e grade (REQ-COL-09) [P3].**
+- [x] 4.2 **Mostrar a coleção em tabela, lista e grade (REQ-COL-09) [P3].**
   - Arquivos: criar `src/components/collection/collection-browser.tsx`, `collection-table.tsx`, `collection-grid.tsx` e `collection-filters.tsx`, `tests/support/cards.ts` e `tests/e2e/collection.spec.ts`; alterar `src/app/(app)/colecao/page.tsx`, `playwright.config.ts` e `src/messages/pt-BR.json`.
   - `tests/support/cards.ts` grava as cartas de exemplo e o registro de carga no banco `_e2e` antes dos testes, pelo cliente do Prisma, e cria itens e decks para uma conta.
   - Linhas fora da tela usam `content-visibility`, e as imagens da grade, `loading="lazy"`.
   - Teste que falha primeiro, em desktop e celular: a coleção abre em tabela no PC e em lista no celular; alternar para a grade mantém o filtro; recarregar mantém a escolha e os filtros; carta sem imagem mostra nome e edição na grade; coleção vazia convida a adicionar.
   - Verificar: `npm run build && npm run test:e2e` passa, e capturas das três visões vão no PR.
-- [ ] 4.3 **Adicionar cartas pela tela (REQ-COL-01).**
+- [x] 4.3 **Adicionar cartas pela tela (REQ-COL-01).**
   - Arquivos: criar `src/app/(app)/colecao/adicionar/page.tsx`, `src/components/collection/add-card.tsx`, `src/components/collection/item-fields.tsx` e `src/lib/collection-client.ts`; alterar `tests/e2e/collection.spec.ts` e `src/messages/pt-BR.json`.
   - Interface: `item-fields.tsx` tem os campos usados também na edição, inclusive criar um local na hora; `collection-client.ts` chama as rotas, devolve o código de erro e emite o evento `colecao-alterada` após cada alteração.
   - Teste que falha primeiro: buscar em português, escolher a edição, criar um local e salvar mostra a carta na coleção; condição, idioma e local continuam preenchidos para a próxima; só aparecem os acabamentos da impressão; dois toques seguidos em "Adicionar" gravam uma vez; `CARDS_NOT_READY` mostra "Preparando a base de cartas"; sem conexão, o botão fica desabilitado com "Requer conexão".
   - Verificar: `npm run test:e2e` passa, em desktop e celular.
-- [ ] 4.4 **Detalhe, edição e remoção (REQ-COL-04, 05, 06, 07 e 10) [P4].**
+- [x] 4.4 **Detalhe, edição e remoção (REQ-COL-04, 05, 06, 07 e 10) [P4].**
   - Arquivos: criar `src/components/collection/item-detail.tsx`; alterar `collection-browser.tsx`, `tests/e2e/collection.spec.ts` e `src/messages/pt-BR.json`.
   - A edição envia só os campos alterados: a soma pode passar de 9999, que é o limite por envio.
   - A imagem usa `largeImage()` e volta à `normal`, já guardada no aparelho, se não carregar.
   - Teste que falha primeiro: carta alocada mostra o deck como local e, sem alocação, a pasta ou caixa (**CA-COL-02**); reduzir abaixo do alocado salva e avisa o deck (**CA-COL-01**); de 1 para 0 pergunta, e cancelar mantém 1; remover item alocado cita os decks antes de confirmar; edição que junta itens avisa; carta de duas faces mostra o verso; item removido em outra aba gera aviso e atualiza a lista.
   - Verificar: `npm run test:e2e` passa, com CA-COL-01 e CA-COL-02 citados nos nomes dos testes.
-- [ ] 4.5 **Tela de locais [P2].**
+- [x] 4.5 **Tela de locais [P2].**
   - Arquivos: criar `src/app/(app)/locais/page.tsx` e `src/components/collection/locations.tsx`; alterar `src/app/(app)/layout.tsx`, `tests/e2e/collection.spec.ts` e `src/messages/pt-BR.json`.
   - Teste que falha primeiro: renomear um local aparece na coleção; excluir pede confirmação, diz quantos itens ficam sem local e os mantém na coleção; nome repetido mostra erro no campo.
   - Verificar: `npm run test:e2e` passa, em desktop e celular.

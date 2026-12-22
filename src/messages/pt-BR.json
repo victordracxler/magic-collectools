@@ -15,12 +15,168 @@
     "backHome": "Voltar ao início"
   },
   "Header": {
-    "signOut": "Sair"
+    "signOut": "Sair",
+    "nav": "Páginas",
+    "collection": "Coleção",
+    "locations": "Locais"
   },
   "Collection": {
     "title": "Sua coleção",
     "empty": "Sua coleção está vazia.",
-    "next": "Em breve você poderá importar suas cartas ou escaneá-las com a câmera."
+    "next": "Adicione a primeira carta pelo nome, em português ou em inglês.",
+    "add": "Adicionar carta",
+    "summary": "{items, plural, one {# item} other {# itens}}, {copies, plural, one {# cópia} other {# cópias}}",
+    "copies": "{quantity, plural, one {# cópia} other {# cópias}}",
+    "noLocation": "Sem local",
+    "modes": {
+      "label": "Ver como",
+      "list": "Lista",
+      "grid": "Grade"
+    },
+    "columns": {
+      "name": "Carta",
+      "set": "Edição",
+      "finish": "Acabamento",
+      "condition": "Condição",
+      "language": "Idioma",
+      "location": "Local",
+      "quantity": "Quantidade",
+      "quantityShort": "Qtd."
+    },
+    "filters": {
+      "toggle": "Filtros e ordem",
+      "name": "Buscar pelo nome",
+      "set": "Edição",
+      "finish": "Acabamento",
+      "condition": "Condição",
+      "language": "Idioma",
+      "location": "Local",
+      "all": "Todos",
+      "allFeminine": "Todas",
+      "sort": "Ordenar por",
+      "direction": "Sentido",
+      "asc": "Crescente",
+      "desc": "Decrescente",
+      "clear": "Limpar filtros",
+      "none": "Nenhuma carta atende a esses filtros."
+    },
+    "sorts": {
+      "nome": "Nome",
+      "edicao": "Edição e número",
+      "quantidade": "Quantidade",
+      "inclusao": "Data de inclusão"
+    },
+    "finishes": {
+      "nonfoil": "Normal",
+      "foil": "Foil",
+      "etched": "Foil etched"
+    },
+    "conditions": {
+      "M": "Mint (M)",
+      "NM": "Near Mint (NM)",
+      "SP": "Slightly Played (SP)",
+      "MP": "Moderately Played (MP)",
+      "HP": "Heavily Played (HP)",
+      "D": "Damaged (D)"
+    },
+    "languages": {
+      "pt": "Português",
+      "en": "Inglês",
+      "es": "Espanhol",
+      "fr": "Francês",
+      "de": "Alemão",
+      "it": "Italiano",
+      "ja": "Japonês",
+      "ko": "Coreano",
+      "ru": "Russo",
+      "zhs": "Chinês simplificado",
+      "zht": "Chinês tradicional",
+      "ph": "Phyrexiano",
+      "la": "Latim",
+      "grc": "Grego antigo",
+      "he": "Hebraico",
+      "ar": "Árabe",
+      "sa": "Sânscrito",
+      "qya": "Quenya",
+      "tlh": "Klingon"
+    },
+    "printing": "{set} #{number}",
+    "fields": {
+      "quantity": "Quantidade",
+      "quantityError": "Informe uma quantidade de 1 a 9999.",
+      "less": "Uma cópia a menos",
+      "more": "Uma cópia a mais",
+      "finish": "Acabamento",
+      "condition": "Condição",
+      "language": "Idioma",
+      "location": "Local de guarda",
+      "newLocation": "Novo local…",
+      "newLocationName": "Nome do novo local",
+      "createLocation": "Criar local",
+      "cancelLocation": "Desistir do novo local",
+      "pendingLocation": "Toque em “Criar local” ou desista dele antes de continuar."
+    },
+    "addCard": {
+      "title": "Adicionar carta",
+      "back": "Voltar à coleção",
+      "search": "Nome da carta",
+      "hint": "Digite ao menos 3 letras do nome, em português ou em inglês.",
+      "searching": "Buscando…",
+      "none": "Nenhuma carta com esse nome.",
+      "results": "Cartas encontradas",
+      "choosePrinting": "Escolha a edição",
+      "filterPrintings": "Filtrar edições",
+      "noPrintings": "Nenhuma edição com esse nome.",
+      "otherCard": "Trocar de carta",
+      "otherPrinting": "Trocar de edição",
+      "submit": "Adicionar",
+      "saving": "Salvando…",
+      "done": "{name} adicionada: {quantity, plural, one {agora há # cópia igual} other {agora há # cópias iguais}} na sua coleção."
+    },
+    "errors": {
+      "CARDS_NOT_READY": "Preparando a base de cartas. Isso pode levar alguns minutos na primeira vez; tente de novo em seguida.",
+      "INVALID_INPUT": "Confira os dados da carta e tente de novo.",
+      "FINISH_UNAVAILABLE": "Esta edição não existe nesse acabamento.",
+      "LANGUAGE_UNAVAILABLE": "Esta edição não existe nesse idioma.",
+      "CARD_NOT_FOUND": "Esta carta não foi encontrada na base.",
+      "ITEM_NOT_FOUND": "Esta carta não está mais na sua coleção.",
+      "LOCATION_NOT_FOUND": "Este local não existe mais.",
+      "LOCATION_EXISTS": "Você já tem um local com esse nome.",
+      "LOCATION_NAME": "Use um nome de 1 a 60 caracteres.",
+      "UNAUTHORIZED": "Sua sessão terminou. Entre de novo para continuar."
+    },
+    "printingYear": "{set} #{number} · {year}",
+    "detail": {
+      "where": "Onde está",
+      "inDeck": "{deck}: {quantity, plural, one {# cópia} other {# cópias}}",
+      "showBack": "Ver o verso",
+      "showFront": "Ver a frente",
+      "backOf": "Verso de {name}",
+      "edit": "Editar",
+      "remove": "Remover",
+      "close": "Fechar",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "merged": "Você já tinha uma carta igual a esta. As duas foram somadas.",
+      "overAllocated": "Alteração salva. Agora há mais cópias em decks do que na coleção. Confira: {decks}.",
+      "removeTitle": "Remover da coleção?",
+      "removeText": "{quantity, plural, one {A única cópia de {name} vai sair} other {As # cópias de {name} vão sair}} da sua coleção.",
+      "removeDecks": "As cópias desta carta também vão sair destes decks: {decks}.",
+      "confirmRemove": "Remover da coleção",
+      "removed": "{name} saiu da sua coleção."
+    }
+  },
+  "Locations": {
+    "title": "Locais de guarda",
+    "empty": "Você ainda não tem locais. Crie o primeiro ao adicionar uma carta.",
+    "items": "{count, plural, =0 {Nenhum item} one {# item} other {# itens}}",
+    "name": "Nome do local",
+    "rename": "Renomear",
+    "remove": "Excluir",
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "removeText": "{count, plural, =0 {Nenhum item está neste local.} one {# item fica sem local, mas continua na sua coleção.} other {# itens ficam sem local, mas continuam na sua coleção.}}",
+    "confirmRemove": "Excluir local"
   },
   "Account": {
     "fields": {

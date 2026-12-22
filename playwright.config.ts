@@ -7,6 +7,7 @@ const baseURL = env.BETTER_AUTH_URL;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalSetup: "./tests/support/cards.ts",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

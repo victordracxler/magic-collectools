@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
+import { CollectionBrowser } from "@/components/collection/collection-browser";
+import { listItems } from "@/server/collection/items";
+import { listLocations } from "@/server/collection/locations";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -10,14 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CollectionPage() {
   // Cada página confere a sessão: o layout não roda de novo ao navegar.
-  await requireUser();
-  const t = await getTranslations("Collection");
+  const user = await requireUser();
 
-  return (
-    <div className="space-y-4">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
-      <p>{t("empty")}</p>
-      <p className="text-zinc-600 dark:text-zinc-400">{t("next")}</p>
-    </div>
-  );
+  const [cards, locations] = await Promise.all([listItems(user.id), listLocations(user.id)]);
+
+  return <CollectionBrowser cards={cards} locations={locations} />;
 }
