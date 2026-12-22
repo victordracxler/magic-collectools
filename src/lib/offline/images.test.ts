@@ -15,11 +15,13 @@ const urls = (count: number) =>
   Array.from({ length: count }, (_, index) => `https://imagens.example.com/${index}.jpg`);
 const image = () => new Response("x", { headers: { "content-type": "image/jpeg" } });
 
-function run(wanted: string[], canStore = async () => true) {
+function run(wanted: string[], canStore = async () => true, signal?: AbortSignal) {
   const updates: ImageProgress[] = [];
-  return syncImages(wanted, { canStore, onProgress: (update) => updates.push(update) }).then(
-    (result) => ({ result, updates }),
-  );
+  return syncImages(wanted, {
+    canStore,
+    signal,
+    onProgress: (update) => updates.push(update),
+  }).then((result) => ({ result, updates }));
 }
 
 beforeEach(() => stored.clear());
@@ -66,6 +68,21 @@ describe("syncImages", () => {
     await run(urls(1));
 
     expect([...stored.keys()]).toEqual(urls(1));
+  });
+
+  it("para de baixar quando é interrompida e mantém o que já guardou", async () => {
+    const controller = new AbortController();
+    const fetchImage = vi.fn(async (url: string, { signal }: RequestInit) => {
+      if (url.endsWith("/19.jpg")) return image();
+      controller.abort();
+      signal!.throwIfAborted();
+      return image();
+    });
+    vi.stubGlobal("fetch", fetchImage);
+    await run(urls(20), async () => true, controller.signal);
+
+    expect([...stored.keys()]).toEqual([urls(20).at(-1)]);
+    expect(fetchImage.mock.calls.length).toBeLessThanOrEqual(6);
   });
 
   it("não guarda nada se a pessoa saiu da conta durante o download", async () => {

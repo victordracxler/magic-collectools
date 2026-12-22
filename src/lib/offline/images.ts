@@ -13,6 +13,8 @@ export async function syncImages(
   options: {
     /** Conferido antes de cada gravação, para parar se a pessoa sair da conta. */
     canStore: () => Promise<boolean>;
+    /** Interrompe os downloads; as imagens que faltarem ficam para a próxima chamada. */
+    signal?: AbortSignal;
     onProgress: (progress: ImageProgress) => void;
   },
 ): Promise<ImageProgress> {
@@ -28,9 +30,15 @@ export async function syncImages(
   options.onProgress({ ...progress });
 
   async function download() {
-    for (let url = pending.pop(); url; url = pending.pop()) {
+    while (!options.signal?.aborted) {
+      const url = pending.pop();
+      if (!url) return;
       try {
-        const response = await fetch(url, { mode: "cors", credentials: "omit" });
+        const response = await fetch(url, {
+          mode: "cors",
+          credentials: "omit",
+          signal: options.signal,
+        });
         const isImage = response.headers.get("content-type")?.startsWith("image/");
         if (!response.ok || !isImage) continue;
         if (!(await options.canStore())) return;
@@ -38,7 +46,7 @@ export async function syncImages(
         progress.missing--;
         options.onProgress({ ...progress });
       } catch {
-        // Sem rede ou sem espaço: a imagem continua contada como faltando.
+        // Interrompida, sem rede ou sem espaço: a imagem continua contada como faltando.
       }
     }
   }

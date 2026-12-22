@@ -123,7 +123,7 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
 
 ## 5. PR 5: offline com dados reais e aceite
 
-- [ ] 5.1 **Atualizar a cópia do aparelho após cada alteração.**
+- [x] 5.1 **Atualizar a cópia do aparelho após cada alteração.**
   - Arquivos: alterar `src/components/offline/collection-sync.tsx`, `src/lib/offline/sync.ts` e `tests/e2e/offline.spec.ts`.
   - O componente escuta `colecao-alterada`; se já houver uma sincronização em curso, faz outra em seguida. As imagens de frente e verso são baixadas.
   - Teste que falha primeiro: adicionar uma carta e ficar sem rede logo após a sincronização mostra a carta em `/offline`; duas alterações seguidas deixam a cópia com a última; remover um item apaga a imagem que ninguém mais usa.
