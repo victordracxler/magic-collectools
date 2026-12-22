@@ -29,13 +29,15 @@ export function CollectionGrid({
             <CardImage
               key={card.imageUrl}
               sources={[card.imageUrl]}
-              alt={displayName(card)}
+              alt={card.printedName ?? ""}
               loading="lazy"
             >
               <span className="font-medium">{displayName(card)}</span>
               <span className={mutedClass}>{card.setName}</span>
             </CardImage>
-            <span className={`mt-1 block ${mutedClass}`}>
+            {/* Também quando a cópia é de outro idioma: a imagem mostra o nome impresso. */}
+            <span className="mt-1 block text-sm font-medium">{card.name}</span>
+            <span className={`block ${mutedClass}`}>
               {t("copies", { quantity: card.quantity })}
             </span>
           </button>
