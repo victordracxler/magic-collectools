@@ -29,7 +29,6 @@ export function CollectionFilters({
   const labels = useCardLabels();
   const [open, setOpen] = useState(false);
 
-  const all = { value: "", label: t("filters.all") };
   const present = (field: "finish" | "condition", codes: readonly string[]) =>
     codes
       .filter((code) => view[field] === code || cards.some((card) => card[field] === code))
@@ -59,7 +58,16 @@ export function CollectionFilters({
     <SelectField
       label={label}
       value={view[field]}
-      options={[all, ...chosen(view[field], options[field])]}
+      options={[
+        // Edição e condição são femininas; os outros filtros, masculinos.
+        {
+          value: "",
+          label: t(
+            field === "set" || field === "condition" ? "filters.allFeminine" : "filters.all",
+          ),
+        },
+        ...chosen(view[field], options[field]),
+      ]}
       onValue={(value) => onChange({ ...view, [field]: value })}
     />
   );

@@ -9,7 +9,7 @@ import type { OfflineCard } from "@/lib/offline/snapshot";
 import { mutedClass, useCardLabels } from "./ui";
 
 const COLUMNS =
-  "md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_6rem_4rem_6rem_minmax(0,1.5fr)_3rem] md:gap-x-4";
+  "md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_6rem_5rem_6rem_minmax(0,1.5fr)_3rem] md:gap-x-4";
 
 /** Tabela no PC e lista compacta no celular, com o mesmo conteúdo. */
 export function CollectionTable({

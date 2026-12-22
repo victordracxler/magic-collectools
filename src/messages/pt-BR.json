@@ -52,6 +52,7 @@
       "language": "Idioma",
       "location": "Local",
       "all": "Todos",
+      "allFeminine": "Todas",
       "sort": "Ordenar por",
       "direction": "Sentido",
       "asc": "Crescente",
