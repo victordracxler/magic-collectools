@@ -162,6 +162,14 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Arquivos: alterar `src/lib/collection-view.ts`, `src/lib/collection-view.test.ts`, `src/messages/pt-BR.json` e `tests/e2e/collection.spec.ts`.
   - Teste que falha primeiro: cópias em português seguem a ordem do nome em inglês, na ordem por nome e no desempate das outras.
   - Verificar: `npm test` e `npm run test:e2e` passam.
+- [x] 5.12 **Detalhe da carta: fechar sempre visível e fundo parado.**
+  - Arquivos: alterar `src/app/globals.css`, `src/components/collection/ui.tsx`, `item-detail.tsx`, `card-info.tsx`, `offline-collection.tsx`, `tests/e2e/collection.spec.ts` e `tests/e2e/offline.spec.ts`.
+  - Teste que falha primeiro: com o detalhe aberto, deslizar não rola a lista de trás; o botão de fechar tem até 44 px e continua visível ao rolar o detalhe até o fim.
+  - Verificar: `npm run test:e2e` passa, em desktop e celular.
+- [x] 5.13 **Ampliar a imagem no detalhe (REQ-COL-07).**
+  - Arquivos: alterar `src/components/collection/card-info.tsx`, `src/messages/pt-BR.json`, `tests/e2e/collection.spec.ts` e `tests/e2e/offline.spec.ts`.
+  - Teste que falha primeiro: tocar na foto abre a face à mostra em tamanho maior; fechar volta ao detalhe, que continua aberto; carta sem imagem não oferece ampliar; sem internet, usa a imagem guardada.
+  - Verificar: `npm run test:e2e` passa, em desktop e celular.
 - [x] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
 
 ## Workflow follow-up

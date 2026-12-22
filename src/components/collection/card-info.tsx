@@ -1,20 +1,20 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { largeImage } from "@/lib/card-image";
 import { displayName } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 
-import { buttonClass, CardImage, mutedClass, useCardLabels } from "./ui";
+import { buttonClass, CardImage, CloseButton, mutedClass, useCardLabels } from "./ui";
 
 // Dados de uma carta da coleção, só para leitura: servem ao detalhe e à consulta sem internet.
 
 export function CardHeading({ card }: { card: OfflineCard }) {
   const t = useTranslations("Collection");
   return (
-    <div>
+    <div className="sm:pr-8">
       <h2 className="text-xl font-semibold">{displayName(card)}</h2>
       {card.printedName && <p className={mutedClass}>{card.name}</p>}
       <p className={mutedClass}>
@@ -82,26 +82,82 @@ export function CardFaces({
 }) {
   const t = useTranslations("Collection");
   const [back, setBack] = useState(false);
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const [enlarged, setEnlarged] = useState(false);
   const name = displayName(card);
   const url = back ? card.imageBackUrl : card.imageUrl;
+  const image = {
+    sources: [large && url ? largeImage(url) : null, url],
+    alt: back ? t("detail.backOf", { name }) : name,
+  };
 
   return (
     <div className="mx-auto w-56 space-y-2 sm:w-full">
-      <CardImage
-        key={url}
-        sources={[large && url ? largeImage(url) : null, url]}
-        alt={back ? t("detail.backOf", { name }) : name}
-      >
-        <span className="font-medium">{name}</span>
-        <span className={mutedClass}>{card.setName}</span>
-        {missing && <span className={mutedClass}>{missing}</span>}
-      </CardImage>
+      <div className="relative">
+        <CardImage key={url} {...image} onLoad={() => setLoadedUrl(url)}>
+          <span className="font-medium">{name}</span>
+          <span className={mutedClass}>{card.setName}</span>
+          {missing && <span className={mutedClass}>{missing}</span>}
+        </CardImage>
+        {url && loadedUrl === url && (
+          <button
+            type="button"
+            aria-label={t("detail.enlarge")}
+            onClick={() => setEnlarged(true)}
+            className="absolute inset-0 cursor-zoom-in rounded-xl"
+          />
+        )}
+      </div>
+      {enlarged && <EnlargedImage {...image} onClose={() => setEnlarged(false)} />}
       {card.imageBackUrl && (
         <button type="button" onClick={() => setBack(!back)} className={`${buttonClass} w-full`}>
           {t(back ? "detail.showFront" : "detail.showBack")}
         </button>
       )}
     </div>
+  );
+}
+
+/** A imagem no maior tamanho que cabe na tela. Tocar em qualquer lugar fecha. */
+function EnlargedImage({
+  onClose,
+  ...image
+}: {
+  sources: (string | null)[];
+  alt: string;
+  onClose: () => void;
+}) {
+  const t = useTranslations("Collection");
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={t("detail.enlarged")}
+      // No React, estes eventos sobem até a janela do detalhe, que se fecharia junto.
+      onCancel={(event) => event.stopPropagation()}
+      onClose={(event) => {
+        event.stopPropagation();
+        onClose();
+      }}
+      onClick={() => dialog.current?.close()}
+      className="h-full max-h-none w-full max-w-none cursor-zoom-out bg-transparent p-4 backdrop:bg-black/85"
+    >
+      {/* O clique sobe até a janela, que fecha. */}
+      <CloseButton label={t("detail.close")} />
+      <div className="flex h-full items-center justify-center">
+        <div className="w-[min(100%,42rem,calc((100dvh-2rem)*488/680))]">
+          {/* Cantos na proporção da carta: os da imagem do Scryfall são brancos. */}
+          <CardImage {...image} className="aspect-[488/680] w-full rounded-[5%/3.6%]">
+            <span className="font-medium text-white">{image.alt}</span>
+          </CardImage>
+        </div>
+      </div>
+    </dialog>
   );
 }
 

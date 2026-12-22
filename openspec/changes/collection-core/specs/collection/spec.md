@@ -101,6 +101,29 @@ THEN o deck é o local exibido com prioridade no detalhe da carta.
 - **Quando** o usuário confirma a exclusão do local
 - **Então** os itens continuam na coleção, sem local
 
+### Requirement: Imagem oficial em alta qualidade, com fallback de idioma [MVP]
+
+O sistema SHALL exibir toda carta com a imagem oficial em alta qualidade obtida
+de fonte externa (Scryfall, ou Moxfield como alternativa), referenciada pelo `scryfall_id`.
+WHEN não houver imagem no idioma da cópia, THEN exibe-se a imagem em inglês da mesma
+impressão, mantendo o nome e os dados no idioma registrado. WHEN o usuário toca na imagem no
+detalhe da carta, THEN ela abre em tamanho maior, também sem internet.
+
+- **ID:** REQ-COL-07
+- **Rastreabilidade:** RN-COL-07
+
+#### Scenario: Imagem em português indisponível
+
+- **Dada** uma cópia em português sem imagem nesse idioma
+- **Quando** o usuário abre o detalhe da carta
+- **Então** vê a imagem em inglês da mesma impressão, com nome e dados em português
+
+#### Scenario: Ampliar a imagem
+
+- **Dado** o detalhe de uma carta com imagem
+- **Quando** o usuário toca na imagem
+- **Então** vê a face que estava à mostra em tamanho maior e, ao fechá-la, volta ao detalhe
+
 ## ADDED Requirements
 
 ### Requirement: Ver, filtrar e ordenar a coleção [MVP]

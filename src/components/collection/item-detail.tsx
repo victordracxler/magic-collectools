@@ -24,7 +24,15 @@ import {
   type ItemValues,
 } from "./item-fields";
 import { PrintingPicker } from "./printing-picker";
-import { buttonClass, Message, primaryClass, StepPanel, useErrorText, useSave } from "./ui";
+import {
+  buttonClass,
+  CloseButton,
+  Message,
+  primaryClass,
+  StepPanel,
+  useErrorText,
+  useSave,
+} from "./ui";
 
 type DetailProps = {
   card: OfflineCard;
@@ -57,15 +65,12 @@ export function ItemDialog({ onClose, ...detail }: DetailProps & { onClose: () =
       onClose={onClose}
       className="m-auto w-[min(44rem,calc(100vw-2rem))] rounded-lg bg-white p-4 text-zinc-900 backdrop:bg-black/60 sm:p-6 dark:bg-zinc-900 dark:text-zinc-50"
     >
-      <ItemDetail {...detail} save={save} />
-      <button
-        type="button"
+      <CloseButton
+        label={t("detail.close")}
         onClick={() => dialog.current?.close()}
         disabled={save.busy}
-        className={`${buttonClass} mt-4 w-full`}
-      >
-        {t("detail.close")}
-      </button>
+      />
+      <ItemDetail {...detail} save={save} />
     </dialog>
   );
 }

@@ -20,6 +20,35 @@ export const primaryClass =
   "inline-flex min-h-11 items-center justify-center rounded-md bg-zinc-900 px-4 font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900";
 export const mutedClass = "text-sm text-zinc-600 dark:text-zinc-400";
 
+/**
+ * Fecha uma janela. Deve ser o primeiro elemento dela: fica no canto de cima, sem ocupar espaço, e
+ * acompanha a rolagem. A área de toque é maior que o círculo.
+ */
+export function CloseButton({ label, ...button }: { label: string } & ComponentProps<"button">) {
+  return (
+    <div className="sticky top-0 z-10 -mt-2 -mr-2 mb-2 flex h-0 justify-end sm:-mt-4 sm:-mr-4 sm:mb-4">
+      <button
+        type="button"
+        aria-label={label}
+        {...button}
+        className="group flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-60"
+      >
+        <span className="flex size-8 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 shadow-sm ring-1 ring-zinc-300 group-hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-600 dark:group-hover:bg-zinc-700">
+          <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4">
+            <path
+              d="M4 4l8 8M12 4l-8 8"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+            />
+          </svg>
+        </span>
+      </button>
+    </div>
+  );
+}
+
 type LabelProps = { label: string; error?: string };
 
 export function TextField({ label, error, ...input }: LabelProps & ComponentProps<"input">) {

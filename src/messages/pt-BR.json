@@ -149,6 +149,8 @@
       "where": "Onde está",
       "englishText": "Texto em inglês",
       "inDeck": "{deck}: {quantity, plural, one {# cópia} other {# cópias}}",
+      "enlarge": "Ampliar a imagem",
+      "enlarged": "Imagem ampliada",
       "showBack": "Ver o verso",
       "showFront": "Ver a frente",
       "backOf": "Verso de {name}",

@@ -184,6 +184,9 @@ padroniza autorização e erros nas rotas, e o scan precisará delas.
   de carta a qualquer momento (decisão do dono do projeto em 22/12/2026, depois do teste das telas).
 - **Detalhe:** imagem, atributos, edição, remoção e onde a carta está. Com alocação, os decks aparecem
   primeiro; sem ela, o local ou "Sem local" (CA-COL-02).
+  O botão de fechar é um "×" pequeno, sempre visível no canto da janela, e a lista de trás não rola enquanto o
+  detalhe está aberto. Tocar na foto a abre no maior tamanho que cabe na tela (decisões do dono do projeto em
+  22/12/2026, depois do teste das telas).
 - **Locais:** criar durante o cadastro, e renomear ou excluir em uma tela própria.
 
 Na implementação, a tabela virou uma grade com papéis ARIA, porque `content-visibility` não vale em linhas
@@ -230,7 +233,8 @@ aceita o `import.meta` do formato padrão. O app não muda.
   mínimo de decks.
 - **Delta de `collection`:** passa a ter só o que muda. REQ-COL-01, 02, 04 e 06 ganham as decisões P2, P4,
   P6 e P7. REQ-COL-09 (ver, filtrar e ordenar) e REQ-COL-10 (editar) são novos: HU-COL-02 e HU-COL-03
-  estão no PDF, mas não tinham requisito. REQ-COL-14 (texto em inglês no detalhe) veio do teste das telas; 11 a 13
+  estão no PDF, mas não tinham requisito. Do teste das telas vieram
+  REQ-COL-14 (texto em inglês no detalhe) e a imagem ampliada em REQ-COL-07; 11 a 13
   são da `collection-management-ui`. Os demais já estão na spec permanente, sem mudança.
 - **`tasks.md`:** refeito após a aprovação, seguindo P9.
 - **`decks-allocation`:** aproveita `Deck` e `Allocation`, e confere na tela os avisos que aqui só têm
