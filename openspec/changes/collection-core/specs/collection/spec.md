@@ -9,7 +9,8 @@
 O sistema SHALL permitir adicionar uma carta informando quantidade, edição,
 acabamento, condição, idioma e onde ela está guardada. WHEN o usuário adiciona a carta, THEN o
 item registra: carta (impressão), quantidade, acabamento (normal, foil ou foil etched), condição,
-idioma e local de guarda.
+idioma e local de guarda. WHEN o usuário busca a carta pelo nome, THEN o resultado mostra o nome só em
+português e em inglês; se o nome digitado for de outro idioma, a carta aparece só em inglês.
 
 - **ID:** REQ-COL-01
 - **Rastreabilidade:** HU-COL-01 · RN-COL-01
@@ -19,6 +20,12 @@ idioma e local de guarda.
 - **Dado** um usuário na tela de adição
 - **Quando** ele informa quantidade, edição, acabamento, condição, idioma e local de guarda
 - **Então** o item é criado com todos esses atributos registrados
+
+#### Scenario: Busca por nome em outro idioma
+
+- **Dada** uma carta que existe em inglês, português e espanhol
+- **Quando** o usuário digita o nome em espanhol na tela de adição
+- **Então** a carta aparece no resultado só com o nome em inglês
 
 ### Requirement: Condição padrão Near Mint; itens distintos por atributo [MVP]
 
@@ -101,7 +108,9 @@ THEN o deck é o local exibido com prioridade no detalhe da carta.
 O sistema SHALL exibir a coleção em tabela ou lista e em grade de imagens, com um botão para
 alternar, no PC e no celular. WHEN o usuário filtra por nome, edição, acabamento, condição,
 idioma ou local, THEN vê apenas os itens que atendem a todos os filtros. WHEN escolhe uma ordem,
-THEN os itens seguem nome, edição, quantidade ou data de inclusão.
+THEN os itens seguem nome, edição, quantidade ou data de inclusão. Na grade, o nome em inglês SHALL
+aparecer abaixo de cada carta. WHEN a coleção é consultada sem internet, THEN lista e grade continuam
+disponíveis, na visão escolhida por último.
 
 - **ID:** REQ-COL-09
 - **Rastreabilidade:** HU-COL-02
@@ -116,7 +125,13 @@ THEN os itens seguem nome, edição, quantidade ou data de inclusão.
 
 - **Dada** a coleção em tabela, com um filtro aplicado
 - **Quando** o usuário escolhe a grade
-- **Então** vê as imagens dos mesmos itens, com o filtro mantido
+- **Então** vê as imagens dos mesmos itens, com o nome em inglês abaixo de cada uma e o filtro mantido
+
+#### Scenario: Grade sem internet
+
+- **Dado** um usuário que deixou a coleção em grade
+- **Quando** ele abre o app sem internet
+- **Então** vê a coleção em grade, com as imagens guardadas no aparelho
 
 ### Requirement: Editar qualquer atributo de um item [MVP]
 

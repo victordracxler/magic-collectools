@@ -2,7 +2,6 @@
 
 import { useTranslations } from "next-intl";
 
-import { displayName } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 
 import { CardImage, mutedClass } from "./ui";
@@ -32,7 +31,7 @@ export function CollectionGrid({
               alt={card.printedName ?? ""}
               loading="lazy"
             >
-              <span className="font-medium">{displayName(card)}</span>
+              {card.printedName && <span className="font-medium">{card.printedName}</span>}
               <span className={mutedClass}>{card.setName}</span>
             </CardImage>
             {/* Também quando a cópia é de outro idioma: a imagem mostra o nome impresso. */}

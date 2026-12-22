@@ -1,7 +1,8 @@
 # Design: collection-core
 
 > **Status: aprovado pelo dono do projeto em 22/12/2026,** com a opção A em P5 a P8 e os cinco PRs de P9.
-> P10, para preparar a comparação de cartas, e P11, sobre idiomas raros, foram acrescentadas por ele no mesmo dia
+> P10, para preparar a comparação de cartas, P11, sobre idiomas raros, e P12, sobre os idiomas da busca, foram
+> acrescentadas por ele no mesmo dia, assim como o nome em inglês na grade e a grade sem internet
 > (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)).
 
 ## Context
@@ -341,7 +342,7 @@ em que aquela impressão exista.
 
 ### P12. Idiomas no resultado da busca
 
-**Decisão em 22/12/2026, depois do teste das telas.** O resultado da busca mostra só os nomes em português e em
+**Decisão do dono do projeto em 22/12/2026, depois do teste das telas.** O resultado da busca mostra só os nomes em português e em
 inglês. Quem digita o nome em outro idioma ainda encontra a carta, mas ela aparece só em inglês. Como o resultado
 para em 20 cartas, as achadas pelo nome em português ou em inglês vêm primeiro.
 

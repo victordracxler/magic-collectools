@@ -167,9 +167,11 @@ test.describe("ver a coleção", () => {
     await enterWithItems(page, [{ card: "outpost", language: "en" }]);
     await page.getByRole("button", { name: Collection.modes.grid }).click();
 
-    await expect(gridItems(page)).toContainText("Abandoned Outpost");
-    await expect(gridItems(page)).toContainText("Odyssey");
-    await expect(gridItems(page).getByRole("img")).toHaveCount(0);
+    // A edição no quadro da imagem, e o nome abaixo dele, uma vez só.
+    await expect(gridItems(page).getByRole("button")).toHaveAccessibleName(
+      "Odyssey Abandoned Outpost 1 cópia",
+    );
+    await expect(gridItems(page).locator("img")).toHaveCount(0);
   });
 
   test("coleção vazia convida a adicionar", async ({ page }) => {
