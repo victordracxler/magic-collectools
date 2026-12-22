@@ -99,7 +99,7 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Interface: `type CollectionView = { name; set; finish; condition; language; locationId; sort: "nome" | "edicao" | "quantidade" | "inclusao"; direction: "asc" | "desc" }`; `applyView(cards: OfflineCard[], view: CollectionView): OfflineCard[]`; `viewFromParams(params: URLSearchParams)` e `viewToParams(view)`.
   - Teste que falha primeiro: filtros combinados atendem a todos; o nome procura no inglês e no impresso, sem acento; "Sem local" é um filtro; na mesma edição, os números ficam 2, 12, 12a, 100; parâmetro desconhecido no endereço é ignorado; 642 itens são filtrados em até 100 ms.
   - Verificar: `npm test` passa.
-- [ ] 4.2 **Mostrar a coleção em tabela, lista e grade (REQ-COL-09) [P3].**
+- [x] 4.2 **Mostrar a coleção em tabela, lista e grade (REQ-COL-09) [P3].**
   - Arquivos: criar `src/components/collection/collection-browser.tsx`, `collection-table.tsx`, `collection-grid.tsx` e `collection-filters.tsx`, `tests/support/cards.ts` e `tests/e2e/collection.spec.ts`; alterar `src/app/(app)/colecao/page.tsx`, `playwright.config.ts` e `src/messages/pt-BR.json`.
   - `tests/support/cards.ts` grava as cartas de exemplo e o registro de carga no banco `_e2e` antes dos testes, pelo cliente do Prisma, e cria itens e decks para uma conta.
   - Linhas fora da tela usam `content-visibility`, e as imagens da grade, `loading="lazy"`.

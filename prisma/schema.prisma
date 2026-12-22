@@ -1,6 +1,8 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  // O Playwright carrega os testes como CommonJS e não aceita o `import.meta` do formato padrão.
+  moduleFormat = "cjs"
 }
 
 datasource db {

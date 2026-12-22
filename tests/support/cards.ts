@@ -1,0 +1,180 @@
+import { PrismaPg } from "@prisma/adapter-pg";
+
+import { PrismaClient } from "../../src/generated/prisma/client";
+
+import { testEnv } from "./env";
+
+/** Endereço de mentira: os testes respondem às imagens sem acessar a internet. */
+export const IMAGE_HOST = "https://imagens.example.com";
+const image = (name: string) => `${IMAGE_HOST}/normal/${name}.jpg`;
+
+const card = (number: number, changes: object) => ({
+  id: `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`,
+  lang: "en",
+  printedName: null as string | null,
+  rarity: "common",
+  finishes: ["nonfoil", "foil"],
+  imageStatus: "highres_scan",
+  imageUrl: null as string | null,
+  imageBackUrl: null as string | null,
+  ...changes,
+});
+const oracle = (number: number) => `00000000-0000-4000-9000-${String(number).padStart(12, "0")}`;
+
+const bolt = {
+  oracleId: oracle(1),
+  name: "Lightning Bolt",
+  setCode: "2x2",
+  setName: "Double Masters 2022",
+  collectorNumber: "117",
+  releasedAt: new Date("2022-07-08"),
+};
+const solRing = {
+  oracleId: oracle(2),
+  name: "Sol Ring",
+  setCode: "c21",
+  setName: "Commander 2021",
+  collectorNumber: "263",
+  releasedAt: new Date("2021-04-23"),
+};
+const delver = {
+  oracleId: oracle(3),
+  name: "Delver of Secrets // Insectile Aberration",
+  setCode: "isd",
+  setName: "Innistrad",
+  collectorNumber: "51",
+  releasedAt: new Date("2011-09-30"),
+};
+
+/** Cartas de exemplo; os itens apontam para a impressão em inglês. */
+export const CARDS = {
+  /** Em português não tem imagem própria. */
+  bolt: card(1, { ...bolt, imageUrl: image("raio") }),
+  boltPt: card(2, { ...bolt, lang: "pt", printedName: "Raio" }),
+  /** Outra edição, só em inglês e sem foil. */
+  boltClue: card(3, {
+    ...bolt,
+    setCode: "clu",
+    setName: "Ravnica: Clue Edition",
+    collectorNumber: "141",
+    releasedAt: new Date("2024-02-23"),
+    finishes: ["nonfoil"],
+    imageUrl: image("raio-clue"),
+  }),
+  solRing: card(4, {
+    ...solRing,
+    finishes: ["nonfoil", "foil", "etched"],
+    imageUrl: image("anel"),
+  }),
+  solRingPt: card(5, {
+    ...solRing,
+    lang: "pt",
+    printedName: "Anel Solar",
+    imageUrl: image("anel-pt"),
+  }),
+  /** Dupla face. */
+  delver: card(6, {
+    ...delver,
+    imageUrl: image("investigador"),
+    imageBackUrl: image("aberracao"),
+  }),
+  /** Sem nenhuma imagem. */
+  outpost: card(7, {
+    oracleId: oracle(4),
+    name: "Abandoned Outpost",
+    setCode: "ody",
+    setName: "Odyssey",
+    collectorNumber: "312",
+    releasedAt: new Date("2001-10-01"),
+    imageStatus: "missing",
+  }),
+} as const;
+
+let client: PrismaClient | undefined;
+const db = () =>
+  (client ??= new PrismaClient({
+    adapter: new PrismaPg({ connectionString: testEnv("_e2e").DATABASE_URL }),
+  }));
+
+/** Roda uma vez, antes de todos os testes, com o servidor já no ar e o banco migrado. */
+export default async function seedCards() {
+  await db().collectionItem.deleteMany();
+  await db().card.deleteMany();
+  await db().card.createMany({
+    data: Object.values(CARDS).map((one) => {
+      const row = one as unknown as typeof one & { name: string };
+      const search = [row.name, row.printedName ?? ""]
+        .map((text) =>
+          text
+            .normalize("NFD")
+            .replace(/\p{Diacritic}/gu, "")
+            .toLowerCase(),
+        )
+        .filter(Boolean)
+        .join("\n");
+      return { ...row, search } as never;
+    }),
+  });
+  const loaded = { loadedAt: new Date(), fieldsVersion: 1 };
+  await db().cardSync.upsert({ where: { id: 1 }, create: loaded, update: loaded });
+  await db().$disconnect();
+  client = undefined;
+}
+
+type SampleItem = {
+  card: "bolt" | "boltClue" | "solRing" | "delver" | "outpost";
+  quantity?: number;
+  finish?: string;
+  condition?: string;
+  language?: string;
+  location?: string;
+  /** Cópias por deck, pelo nome. Ainda não há tela para criar decks. */
+  decks?: Record<string, number>;
+};
+
+/** Põe itens direto na coleção de uma conta. */
+export async function giveItems(email: string, items: SampleItem[]) {
+  const { id: userId } = await db().user.findUniqueOrThrow({ where: { email } });
+  const findDeck = async (name: string) =>
+    (await db().deck.findFirst({ where: { userId, name } })) ??
+    (await db().deck.create({ data: { userId, name, format: "commander" } }));
+
+  for (const { card: key, location, decks = {}, ...attributes } of items) {
+    const nameKey = location?.toLowerCase();
+    const place =
+      location && nameKey
+        ? await db().location.upsert({
+            where: { userId_nameKey: { userId, nameKey } },
+            create: { userId, name: location, nameKey },
+            update: {},
+          })
+        : null;
+    const item = await db().collectionItem.create({
+      data: {
+        userId,
+        cardId: CARDS[key].id,
+        locationId: place?.id,
+        quantity: 1,
+        finish: "nonfoil",
+        condition: "NM",
+        language: "pt",
+        ...attributes,
+      },
+    });
+    for (const [name, quantity] of Object.entries(decks)) {
+      const { id: deckId } = await findDeck(name);
+      await db().allocation.create({ data: { deckId, itemId: item.id, quantity } });
+    }
+  }
+}
+
+/** O que está no banco, para conferir o que a tela gravou. */
+export const itemsOf = (email: string) =>
+  db().collectionItem.findMany({
+    where: { user: { email } },
+    include: { location: true, allocations: true },
+    orderBy: { createdAt: "asc" },
+  });
+
+/** Apaga um item por fora, como outra aba faria. */
+export const deleteItem = (id: string) => db().collectionItem.delete({ where: { id } });

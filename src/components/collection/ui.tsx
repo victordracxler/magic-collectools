@@ -1,0 +1,137 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+
+export const inputClass =
+  "block min-h-11 w-full rounded-md border border-zinc-400 bg-transparent px-3 text-base aria-invalid:border-red-600 disabled:opacity-60 dark:border-zinc-600 dark:aria-invalid:border-red-400";
+export const buttonClass =
+  "inline-flex min-h-11 items-center justify-center rounded-md border border-zinc-400 px-4 font-medium disabled:opacity-60 dark:border-zinc-600";
+export const primaryClass =
+  "inline-flex min-h-11 items-center justify-center rounded-md bg-zinc-900 px-4 font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900";
+export const mutedClass = "text-sm text-zinc-600 dark:text-zinc-400";
+
+type LabelProps = { label: string; error?: string };
+
+export function TextField({ label, error, ...input }: LabelProps & ComponentProps<"input">) {
+  const id = useId();
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label}
+      </label>
+      <input
+        id={id}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error && `${id}-error`}
+        className={inputClass}
+        {...input}
+      />
+      {error && (
+        <p id={`${id}-error`} className="text-sm text-red-700 dark:text-red-400">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export type Option = { value: string; label: string };
+
+type SelectProps = Omit<ComponentProps<"select">, "onChange"> & {
+  label: string;
+  options: Option[];
+  onValue: (value: string) => void;
+};
+
+export function SelectField({ label, options, onValue, ...select }: SelectProps) {
+  const id = useId();
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label}
+      </label>
+      <select
+        id={id}
+        onChange={(event) => onValue(event.target.value)}
+        className={`${inputClass} bg-white dark:bg-zinc-950`}
+        {...select}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** Fica sempre na página para o leitor de tela anunciar a mudança. */
+export function Message({ role, children }: { role: "status" | "alert"; children?: ReactNode }) {
+  return (
+    <div role={role}>
+      {children && (
+        <div className="rounded-md border border-zinc-300 bg-zinc-50 p-3 text-sm dark:border-zinc-700 dark:bg-zinc-900">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Imagem oficial da carta. Tenta os endereços em ordem e, se nenhum abrir, mostra o que vier em
+ * `children`.
+ */
+export function CardImage({
+  sources,
+  alt,
+  children,
+  ...image
+}: { sources: (string | null)[]; alt: string } & ComponentProps<"img">) {
+  const ref = useRef<HTMLImageElement>(null);
+  const [failed, setFailed] = useState(0);
+  const src = sources.filter((source) => source !== null)[failed];
+
+  useEffect(() => {
+    // A falha pode acontecer antes de o React assumir a página, e aí `onError` não dispara.
+    const element = ref.current;
+    if (element?.complete && element.naturalWidth === 0 && element.currentSrc) {
+      setFailed((count) => count + 1);
+    }
+  }, [src]);
+
+  if (!src) {
+    return (
+      <span className="flex aspect-[488/680] w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-zinc-400 p-3 text-center dark:border-zinc-600">
+        {children}
+      </span>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- o otimizador do Next exige rede
+    <img
+      ref={ref}
+      src={src}
+      alt={alt}
+      onError={() => setFailed((count) => count + 1)}
+      className="aspect-[488/680] w-full rounded-xl bg-zinc-200 dark:bg-zinc-800"
+      {...image}
+    />
+  );
+}
+
+/** Nomes dos atributos na tela. Um idioma fora do catálogo aparece com o código do Scryfall. */
+export function useCardLabels() {
+  const t = useTranslations("Collection");
+  const label = (group: "finishes" | "conditions" | "languages", code: string) => {
+    const key = `${group}.${code}` as Parameters<typeof t.has>[0];
+    return t.has(key) ? t(key as "finishes.foil") : code.toUpperCase();
+  };
+  return {
+    finish: (code: string) => label("finishes", code),
+    condition: (code: string) => label("conditions", code),
+    language: (code: string) => label("languages", code),
+  };
+}
