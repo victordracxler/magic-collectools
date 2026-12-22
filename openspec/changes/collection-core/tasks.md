@@ -94,7 +94,7 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
 
 ## 4. PR 4: telas
 
-- [ ] 4.1 **Filtrar e ordenar no navegador (REQ-COL-09).**
+- [x] 4.1 **Filtrar e ordenar no navegador (REQ-COL-09).**
   - Arquivos: criar `src/lib/collection-view.ts` e `src/lib/collection-view.test.ts`.
   - Interface: `type CollectionView = { name; set; finish; condition; language; locationId; sort: "nome" | "edicao" | "quantidade" | "inclusao"; direction: "asc" | "desc" }`; `applyView(cards: OfflineCard[], view: CollectionView): OfflineCard[]`; `viewFromParams(params: URLSearchParams)` e `viewToParams(view)`.
   - Teste que falha primeiro: filtros combinados atendem a todos; o nome procura no inglês e no impresso, sem acento; "Sem local" é um filtro; na mesma edição, os números ficam 2, 12, 12a, 100; parâmetro desconhecido no endereço é ignorado; 642 itens são filtrados em até 100 ms.

@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  applyView,
+  DEFAULT_VIEW,
+  NO_LOCATION,
+  viewFromParams,
+  viewToParams,
+  type CollectionView,
+} from "./collection-view";
+import type { OfflineCard } from "./offline/snapshot";
+
+const card = (id: string, changes: Partial<OfflineCard> = {}): OfflineCard => ({
+  id,
+  scryfallId: id,
+  oracleId: id,
+  name: `Card ${id}`,
+  printedName: null,
+  setCode: "2x2",
+  setName: "Double Masters 2022",
+  collectorNumber: "1",
+  quantity: 1,
+  finish: "nonfoil",
+  condition: "NM",
+  language: "pt",
+  location: null,
+  decks: [],
+  imageUrl: null,
+  imageBackUrl: null,
+  addedAt: "2026-12-21T12:00:00.000Z",
+  ...changes,
+});
+const ids = (cards: OfflineCard[], view: Partial<CollectionView> = {}) =>
+  applyView(cards, { ...DEFAULT_VIEW, ...view }).map(({ id }) => id);
+
+describe("applyView: filtros", () => {
+  it("procura no nome em inglês e no impresso, sem diferenciar acento e maiúscula", () => {
+    const cards = [
+      card("raio", { name: "Lightning Bolt", printedName: "Raio" }),
+      card("relampago", { name: "Lightning Strike", printedName: "Golpe de Relâmpago" }),
+      card("anel", { name: "Sol Ring", printedName: "Anel Solar" }),
+    ];
+
+    expect(ids(cards, { name: "LIGHTNING" })).toEqual(["relampago", "raio"]);
+    expect(ids(cards, { name: " relamp" })).toEqual(["relampago"]);
+    expect(ids(cards, { name: "xyz" })).toEqual([]);
+  });
+
+  it("mostra só o que atende a todos os filtros (REQ-COL-09)", () => {
+    const box = { id: "caixa", name: "Caixa" };
+    const cards = [
+      card("1", { location: box }),
+      card("2", { location: box, language: "en" }),
+      card("3"),
+      card("4", { location: box, finish: "foil" }),
+      card("5", { location: box, condition: "SP" }),
+      card("6", { location: box, setCode: "clu" }),
+    ];
+
+    expect(ids(cards, { locationId: "caixa", language: "pt" })).toEqual(["1", "4", "5", "6"]);
+    expect(
+      ids(cards, {
+        locationId: "caixa",
+        language: "pt",
+        finish: "nonfoil",
+        condition: "NM",
+        set: "2x2",
+      }),
+    ).toEqual(["1"]);
+    expect(ids(cards, { locationId: NO_LOCATION })).toEqual(["3"]);
+  });
+});
+
+describe("applyView: ordem", () => {
+  it("ordena pelo nome que aparece na tela, com acentos no lugar certo", () => {
+    const cards = [
+      card("z", { printedName: "Zumbi" }),
+      card("e", { name: "Zzz", printedName: "Élfico" }),
+      card("f", { name: "Forest" }),
+      card("a", { printedName: "anel" }),
+    ];
+
+    expect(ids(cards)).toEqual(["a", "e", "f", "z"]);
+    expect(ids(cards, { direction: "desc" })).toEqual(["z", "f", "e", "a"]);
+  });
+
+  it("na mesma edição, segue o número do colecionador: 2, 12, 12a, 100", () => {
+    const cards = ["100", "12a", "2", "12"].map((collectorNumber) =>
+      card(collectorNumber, { collectorNumber }),
+    );
+    const other = card("outra", { setName: "Alpha", setCode: "lea", collectorNumber: "999" });
+
+    expect(ids([...cards, other], { sort: "edicao" })).toEqual(["outra", "2", "12", "12a", "100"]);
+  });
+
+  it("ordena por quantidade e por inclusão, com o nome no desempate", () => {
+    const cards = [
+      card("b", { quantity: 1, addedAt: "2026-12-03T00:00:00.000Z" }),
+      card("a", { quantity: 1, addedAt: "2026-12-02T00:00:00.000Z" }),
+      card("c", { quantity: 10, addedAt: "2026-12-01T00:00:00.000Z" }),
+    ];
+
+    expect(ids(cards, { sort: "quantidade", direction: "desc" })).toEqual(["c", "a", "b"]);
+    expect(ids(cards, { sort: "inclusao" })).toEqual(["c", "a", "b"]);
+  });
+
+  it("não altera a lista recebida", () => {
+    const cards = [card("b"), card("a")];
+    applyView(cards, DEFAULT_VIEW);
+
+    expect(cards.map(({ id }) => id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("filtros no endereço", () => {
+  it("guarda só o que difere do padrão e volta ao mesmo ponto", () => {
+    const view: CollectionView = {
+      name: "raio & trovão",
+      set: "2x2",
+      finish: "foil",
+      condition: "SP",
+      language: "pt",
+      locationId: NO_LOCATION,
+      sort: "quantidade",
+      direction: "desc",
+    };
+
+    expect(viewToParams(DEFAULT_VIEW).toString()).toBe("");
+    expect(viewFromParams(new URLSearchParams(viewToParams(view).toString()))).toEqual(view);
+  });
+
+  it("ignora parâmetros e valores desconhecidos", () => {
+    const params = new URLSearchParams(
+      "x=1&ordem=preco&direcao=lado&acabamento=brilhante&condicao=nova&edicao=clu",
+    );
+
+    expect(viewFromParams(params)).toEqual({ ...DEFAULT_VIEW, set: "clu" });
+  });
+});
+
+it("filtra e ordena 642 itens em até 100 ms", () => {
+  const cards = Array.from({ length: 642 }, (_, i) =>
+    card(String(i), { printedName: `Mágica número ${(i * 7919) % 642}` }),
+  );
+  applyView(cards, DEFAULT_VIEW);
+
+  const start = performance.now();
+  expect(applyView(cards, { ...DEFAULT_VIEW, name: "magica" })).toHaveLength(642);
+  expect(performance.now() - start).toBeLessThan(100);
+});
