@@ -26,6 +26,25 @@ export function parseQuantity(text: string, min: number) {
   return quantity >= min ? quantity : null;
 }
 
+type PrintingOptions = { finishes: string[]; languages: string[] };
+
+/** Mantém o acabamento e o idioma, a não ser que a edição escolhida não os tenha. */
+export const attributesFor = (
+  printing: PrintingOptions,
+  current: Pick<ItemValues, "finish" | "language">,
+) => ({
+  finish: printing.finishes.includes(current.finish) ? current.finish : printing.finishes[0]!,
+  language: startingLanguage(printing, current.language),
+});
+
+/** Os idiomas da lista valem em qualquer edição; os raros, só nas que existem neles. */
+function startingLanguage({ languages }: PrintingOptions, previous: string) {
+  const known: readonly string[] = LANGUAGES;
+  if (languages.includes(previous)) return previous;
+  if (!languages.some((language) => known.includes(language))) return languages[0]!;
+  return known.includes(previous) ? previous : "pt";
+}
+
 export type ItemErrors = { quantity?: string; location?: string };
 
 /** Os valores vêm de listas com estes mesmos códigos. */
@@ -49,7 +68,7 @@ export function ItemFields({
   /** Muda sempre a partir do valor atual: criar um local demora, e o resto pode mudar enquanto isso. */
   onChange: Dispatch<SetStateAction<ItemValues>>;
   /** Só aparecem os acabamentos da impressão, e os idiomas raros em que ela existe. */
-  printing: { finishes: string[]; languages: string[] };
+  printing: PrintingOptions;
   locations: StorageLocation[];
   onLocationCreated: (location: StorageLocation) => void;
   errors: ItemErrors;

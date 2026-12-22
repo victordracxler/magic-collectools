@@ -146,6 +146,10 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Arquivos: criar `src/components/collection/view-mode-toggle.tsx`; alterar `offline-collection.tsx`, `collection-browser.tsx` e `tests/e2e/offline.spec.ts`.
   - Teste que falha primeiro: quem deixou a coleção em grade a vê em grade sem rede, com as imagens; dá para buscar, abrir a carta e voltar à lista.
   - Verificar: `npm run test:e2e` passa, em desktop e celular.
+- [x] 5.8 **Trocar a edição de uma carta pela tela (REQ-COL-10).** Lacuna achada na conferência final: a rota já aceitava, mas a tela da tarefa 4.4 não oferecia.
+  - Arquivos: criar `src/components/collection/printing-picker.tsx`; alterar `add-card.tsx`, `item-detail.tsx`, `item-fields.tsx` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: trocar a edição grava a nova e ajusta o acabamento que ela não tem; cancelar a escolha não muda nada; carta de uma só edição não oferece a troca.
+  - Verificar: `npm run test:e2e` passa, em desktop e celular.
 - [ ] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
 
 ## Workflow follow-up

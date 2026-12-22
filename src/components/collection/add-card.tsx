@@ -7,18 +7,18 @@ import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction
 
 import { RequiresConnection } from "@/components/offline/connection-status";
 import { addItem, listPrintings, searchCards, type StorageLocation } from "@/lib/collection-client";
-import { LANGUAGES } from "@/lib/cards";
 import { displayName } from "@/lib/collection-view";
-import { normalizeText } from "@/lib/search";
 import type { CardMatch, Printing } from "@/server/cards/search";
 
 import {
+  attributesFor,
   ItemFields,
   parseQuantity,
   toItemAttributes,
   type ItemErrors,
   type ItemValues,
 } from "./item-fields";
+import { PrintingPicker } from "./printing-picker";
 import {
   buttonClass,
   CardImage,
@@ -69,9 +69,8 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
     setPrinting(chosen);
     setValues((current) => ({
       ...current,
+      ...attributesFor(chosen, current),
       quantity: "1",
-      finish: chosen.finishes.includes(current.finish) ? current.finish : chosen.finishes[0]!,
-      language: startingLanguage(chosen, current.language),
     }));
   }
 
@@ -130,14 +129,6 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
       </StepPanel>
     </div>
   );
-}
-
-/** Mantém o idioma da carta anterior, a não ser que esta edição só exista em idiomas raros. */
-function startingLanguage({ languages }: Printing, previous: string) {
-  const known: readonly string[] = LANGUAGES;
-  if (languages.includes(previous)) return previous;
-  if (!languages.some((language) => known.includes(language))) return languages[0]!;
-  return known.includes(previous) ? previous : "pt";
 }
 
 type SearchState =
@@ -219,64 +210,6 @@ function CardSearch({
         </ul>
       )}
     </div>
-  );
-}
-
-function PrintingPicker({
-  name,
-  printings,
-  onChoose,
-}: {
-  name: string;
-  printings: Printing[];
-  onChoose: (printing: Printing) => void;
-}) {
-  const t = useTranslations("Collection");
-  const [filter, setFilter] = useState("");
-  const wanted = normalizeText(filter);
-  const shown = printings.filter(({ setName, setCode, collectorNumber }) =>
-    normalizeText(`${setName} ${setCode} #${collectorNumber}`).includes(wanted),
-  );
-
-  return (
-    <section className="space-y-4" aria-label={t("addCard.choosePrinting")}>
-      <h3 className="font-medium">{t("addCard.choosePrinting")}</h3>
-      {printings.length > 8 && (
-        <TextField
-          type="search"
-          label={t("addCard.filterPrintings")}
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-        />
-      )}
-      {shown.length === 0 && <p className={mutedClass}>{t("addCard.noPrintings")}</p>}
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        {shown.map((printing) => (
-          <li
-            key={printing.cardId}
-            className="[contain-intrinsic-size:auto_20rem] [content-visibility:auto]"
-          >
-            <button
-              type="button"
-              onClick={() => onChoose(printing)}
-              className="block w-full text-left"
-            >
-              <CardImage sources={[printing.imageUrl]} alt="" loading="lazy">
-                <span className="font-medium">{name}</span>
-              </CardImage>
-              <span className="mt-1 block text-sm font-medium">{printing.setName}</span>
-              <span className={mutedClass}>
-                {t("printingYear", {
-                  set: printing.setCode.toUpperCase(),
-                  number: printing.collectorNumber,
-                  year: printing.releasedAt.slice(0, 4),
-                })}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

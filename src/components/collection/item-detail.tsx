@@ -12,15 +12,18 @@ import {
 } from "@/lib/collection-client";
 import { displayName } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
+import type { Printing } from "@/server/cards/search";
 
 import { CardFaces, CardFacts, CardHeading } from "./card-info";
 import {
+  attributesFor,
   ItemFields,
   parseQuantity,
   toItemAttributes,
   type ItemErrors,
   type ItemValues,
 } from "./item-fields";
+import { PrintingPicker } from "./printing-picker";
 import { buttonClass, Message, primaryClass, StepPanel, useErrorText, useSave } from "./ui";
 
 type DetailProps = {
@@ -183,11 +186,9 @@ function EditForm({
   const errorText = useErrorText();
   const [error, setError] = useState<string>();
   const [errors, setErrors] = useState<ItemErrors>({});
-  // Os valores atuais valem mesmo que o Scryfall tenha corrigido a impressão depois do cadastro.
-  const [printing, setPrinting] = useState({
-    finishes: [card.finish],
-    languages: [card.language],
-  });
+  const [printings, setPrintings] = useState<Printing[]>([]);
+  const [chosen, setChosen] = useState<Printing>();
+  const [picking, setPicking] = useState(false);
   // Guardado ao abrir: se os dados se atualizarem, o que não foi mexido não conta como mudança.
   const [initial] = useState<ItemValues>({
     quantity: String(card.quantity),
@@ -199,27 +200,42 @@ function EditForm({
   });
   const [values, setValues] = useState(initial);
 
-  const { oracleId, setCode, collectorNumber } = card;
+  const { oracleId } = card;
   useEffect(() => {
     let current = true;
     void listPrintings(oracleId).then((result) => {
       if (!current) return;
-      if (!result.ok) return setError(errorText(result.code));
-      const own = result.data.find(
-        (one) => one.setCode === setCode && one.collectorNumber === collectorNumber,
-      );
-      if (!own) return;
-      setPrinting((known) => ({
-        finishes: [...new Set([...known.finishes, ...own.finishes])],
-        languages: [...new Set([...known.languages, ...own.languages])],
-      }));
+      if (result.ok) setPrintings(result.data);
+      else setError(errorText(result.code));
     });
     return () => {
       current = false;
     };
     // Só ao abrir: `errorText` muda a cada desenho da tela.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [oracleId, setCode, collectorNumber]);
+  }, [oracleId]);
+
+  const own = printings.find(
+    (one) => one.setCode === card.setCode && one.collectorNumber === card.collectorNumber,
+  );
+  // Os valores atuais valem mesmo que o Scryfall tenha corrigido a impressão depois do cadastro.
+  const options = chosen ?? {
+    finishes: [...new Set([card.finish, ...(own?.finishes ?? [])])],
+    languages: [...new Set([card.language, ...(own?.languages ?? [])])],
+  };
+  const shown = chosen ?? card;
+
+  function choosePrinting(printing: Printing) {
+    const same = printing.cardId === own?.cardId;
+    setChosen(same ? undefined : printing);
+    setValues((current) => ({
+      ...current,
+      ...(same
+        ? { finish: initial.finish, language: initial.language }
+        : attributesFor(printing, current)),
+    }));
+    setPicking(false);
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -237,6 +253,7 @@ function EditForm({
       if (quantity === 0) return onRemove();
       changes = { ...changes, quantity };
     }
+    if (chosen) changes = { ...changes, cardId: chosen.cardId };
     if (Object.keys(changes).length === 0) return onCancel();
 
     const result = await save.run(() => updateItem(card.id, changes));
@@ -247,32 +264,68 @@ function EditForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4">
-      <ItemFields
-        values={values}
-        onChange={setValues}
-        printing={printing}
-        locations={locations}
-        onLocationCreated={onLocationCreated}
-        errors={errors}
-      />
-      <Message role="alert">{error}</Message>
-      <RequiresConnection>
-        <div className="flex gap-2">
-          <button type="submit" disabled={save.busy} className={`${primaryClass} flex-1`}>
-            {t("detail.save")}
-          </button>
+    <StepPanel step={picking ? "printing" : "fields"}>
+      {picking ? (
+        <div className="space-y-4">
+          <PrintingPicker
+            narrow
+            name={displayName(card)}
+            printings={printings}
+            onChoose={choosePrinting}
+          />
           <button
             type="button"
-            onClick={onCancel}
-            disabled={save.busy}
-            className={`${buttonClass} flex-1`}
+            onClick={() => setPicking(false)}
+            className={`${buttonClass} w-full`}
           >
             {t("detail.cancel")}
           </button>
         </div>
-      </RequiresConnection>
-    </form>
+      ) : (
+        <form onSubmit={submit} noValidate className="space-y-4">
+          {printings.length > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="min-w-0">
+                {shown.setName}{" "}
+                {t("printing", { set: shown.setCode.toUpperCase(), number: shown.collectorNumber })}
+              </p>
+              <button
+                type="button"
+                onClick={() => setPicking(true)}
+                disabled={save.busy}
+                className={buttonClass}
+              >
+                {t("addCard.otherPrinting")}
+              </button>
+            </div>
+          )}
+          <ItemFields
+            values={values}
+            onChange={setValues}
+            printing={options}
+            locations={locations}
+            onLocationCreated={onLocationCreated}
+            errors={errors}
+          />
+          <Message role="alert">{error}</Message>
+          <RequiresConnection>
+            <div className="flex gap-2">
+              <button type="submit" disabled={save.busy} className={`${primaryClass} flex-1`}>
+                {t("detail.save")}
+              </button>
+              <button
+                type="button"
+                onClick={onCancel}
+                disabled={save.busy}
+                className={`${buttonClass} flex-1`}
+              >
+                {t("detail.cancel")}
+              </button>
+            </div>
+          </RequiresConnection>
+        </form>
+      )}
+    </StepPanel>
   );
 }
 

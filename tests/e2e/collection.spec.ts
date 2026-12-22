@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import messages from "../../src/messages/pt-BR.json" with { type: "json" };
 import {
   allocate,
+  CARDS,
   deleteItem,
   deleteLocation,
   giveItems,
@@ -510,6 +511,47 @@ test.describe("detalhe da carta", () => {
     expect(await itemsOf(person.email)).toMatchObject([
       { finish: "etched", language: "en", location: { name: "Caixa" } },
     ]);
+  });
+
+  test("troca a edição e ajusta o acabamento que ela não tem (REQ-COL-10)", async ({ page }) => {
+    const person = await enterWithItems(page, [{ card: "bolt", finish: "foil", quantity: 2 }]);
+    const sent: unknown[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "PATCH") sent.push(request.postDataJSON());
+    });
+    await open(page, "Raio");
+    await press(page, detail.edit);
+    await press(page, Collection.addCard.otherPrinting);
+    await expect(dialog(page).locator(":focus")).toHaveCount(1);
+    await press(page, detail.cancel);
+    await expect(dialog(page).getByLabel(fields.finish)).toHaveValue("foil");
+
+    await press(page, Collection.addCard.otherPrinting);
+    await dialog(page).getByRole("button", { name: "Ravnica: Clue Edition" }).click();
+    await expect(dialog(page)).toContainText("CLU #141");
+    await expect(dialog(page).getByLabel(fields.finish).getByRole("option")).toHaveText([
+      Collection.finishes.nonfoil,
+    ]);
+    await press(page, detail.save);
+
+    await expect(dialog(page).getByRole("button", { name: detail.edit })).toBeVisible();
+    await expect(dialog(page)).toContainText("Ravnica: Clue Edition");
+    expect(sent).toEqual([{ finish: "nonfoil", cardId: CARDS.boltClue.id }]);
+    expect(await itemsOf(person.email)).toMatchObject([
+      { cardId: CARDS.boltClue.id, finish: "nonfoil", quantity: 2 },
+    ]);
+  });
+
+  test("carta de uma só edição não oferece trocar", async ({ page }) => {
+    await enterWithItems(page, [{ card: "solRing" }]);
+    await open(page, "Anel Solar");
+    await press(page, detail.edit);
+    // Os três acabamentos só aparecem depois que as edições chegam.
+    await expect(dialog(page).getByLabel(fields.finish).getByRole("option")).toHaveCount(3);
+
+    await expect(
+      dialog(page).getByRole("button", { name: Collection.addCard.otherPrinting }),
+    ).toHaveCount(0);
   });
 
   test("mostra a imagem grande, volta à normal se ela falhar e vira a de duas faces", async ({
