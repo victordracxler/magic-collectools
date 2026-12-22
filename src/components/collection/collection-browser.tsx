@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { StorageLocation } from "@/lib/collection-client";
 import { applyView, viewFromParams, viewToParams } from "@/lib/collection-view";
@@ -15,6 +15,9 @@ import { CollectionTable } from "./collection-table";
 import { ItemDialog } from "./item-detail";
 import { Message, mutedClass, primaryClass } from "./ui";
 import { useViewMode } from "./use-view-mode";
+
+/** Avisos da última gravação e o item a que se referem, se ele ainda existir. */
+type Notices = { itemId?: string; lines: string[] };
 
 /** A coleção inteira vem do servidor; filtrar e ordenar acontece aqui. */
 export function CollectionBrowser({
@@ -28,16 +31,26 @@ export function CollectionBrowser({
   const params = useSearchParams();
   const [view, setView] = useState(() => viewFromParams(new URLSearchParams(params)));
   const [mode, setMode] = useViewMode();
-  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string>();
-  const [message, setMessage] = useState<string>();
+  // Vale também para a página: se a janela fechar antes da resposta, o aviso não se perde.
+  const [notices, setNotices] = useState<Notices>();
   const selected = cards.find((card) => card.id === selectedId);
   const shown = useMemo(() => applyView(cards, view), [cards, view]);
+
+  // O endereço também muda por fora, como no menu. As mudanças feitas aqui voltam em `params` com
+  // atraso e não podem desfazer o que a pessoa digitou nesse meio-tempo.
+  const written = useRef([params.toString()]);
+  useEffect(() => {
+    const own = written.current.lastIndexOf(params.toString());
+    if (own === -1) setView(viewFromParams(new URLSearchParams(params)));
+    else written.current.splice(0, own + 1);
+  }, [params]);
 
   useEffect(() => {
     const update = () => {
       const query = viewToParams(view).toString();
       if (query === new URLSearchParams(window.location.search).toString()) return;
+      written.current.push(query);
       window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
     };
     // Espera a digitação parar: o Safari limita quantas vezes o endereço pode mudar.
@@ -50,6 +63,11 @@ export function CollectionBrowser({
     };
   }, [view]);
 
+  const message = (
+    <Message role="status">
+      {notices && notices.lines.length > 0 && notices.lines.map((line) => <p key={line}>{line}</p>)}
+    </Message>
+  );
   const add = (
     <Link href="/colecao/adicionar" className={primaryClass}>
       {t("add")}
@@ -60,7 +78,7 @@ export function CollectionBrowser({
     return (
       <div className="space-y-4">
         <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
-        <Message role="status">{message}</Message>
+        {message}
         <p>{t("empty")}</p>
         <p className="text-zinc-600 dark:text-zinc-400">{t("next")}</p>
         {add}
@@ -69,7 +87,7 @@ export function CollectionBrowser({
   }
 
   function open(id: string) {
-    setMessage(undefined);
+    setNotices(undefined);
     setSelectedId(id);
   }
 
@@ -80,8 +98,8 @@ export function CollectionBrowser({
         <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
         {add}
       </div>
-      <Message role="status">{message}</Message>
-      <CollectionFilters cards={cards} view={view} onChange={setView} />
+      {message}
+      <CollectionFilters cards={cards} locations={locations} view={view} onChange={setView} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p role="status" className={mutedClass}>
           {shown.length > 0 ? t("summary", { items: shown.length, copies }) : t("filters.none")}
@@ -110,12 +128,13 @@ export function CollectionBrowser({
         <ItemDialog
           card={selected}
           locations={locations}
+          notices={notices?.itemId === selected.id ? notices.lines : []}
           onClose={() => setSelectedId(undefined)}
-          onMerged={setSelectedId}
-          onGone={(reason) => {
-            setSelectedId(undefined);
-            setMessage(reason);
-            router.refresh();
+          onStart={() => setNotices(undefined)}
+          onChanged={(from, to, lines) => {
+            // Outra carta pode ter sido aberta antes de a resposta chegar.
+            setSelectedId((current) => (current === from ? to : current));
+            setNotices({ itemId: to, lines });
           }}
         />
       )}

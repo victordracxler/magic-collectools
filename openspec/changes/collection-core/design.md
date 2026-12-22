@@ -182,6 +182,9 @@ padroniza autorização e erros nas rotas, e o scan precisará delas.
   primeiro; sem ela, o local ou "Sem local" (CA-COL-02).
 - **Locais:** criar durante o cadastro, e renomear ou excluir em uma tela própria.
 
+Na implementação, a tabela virou uma grade com papéis ARIA, porque `content-visibility` não vale em linhas
+de `<table>`. O conteúdo do detalhe é separado da janela, para poder aparecer em outro lugar da página.
+
 **Metas de desempenho** (REQ-NF-01 pede que nasçam aqui), com 642 itens no computador do dono do projeto:
 a coleção responde em até 300 ms no servidor, a busca de cartas em até 200 ms, e filtrar em até 100 ms.
 Medido na implementação, com 540 mil cartas sintéticas: montar a coleção de 642 itens levou 239 ms na primeira
@@ -204,6 +207,9 @@ outra roda em seguida. Sem conexão, adicionar, editar e remover ficam desabilit
 | Manual | CA-PLA-01 no Android do dono do projeto |
 
 CA-COL-01 e CA-COL-02 são comprovados com decks criados pelo teste, porque ainda não há tela de decks (P5).
+
+O cliente do Prisma é gerado com `moduleFormat = "cjs"`: o Playwright carrega os testes como CommonJS e não
+aceita o `import.meta` do formato padrão. O app não muda.
 
 ## O que muda nos outros artefatos
 

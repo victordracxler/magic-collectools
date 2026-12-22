@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { CONDITIONS, FINISHES } from "@/lib/cards";
+import type { StorageLocation } from "@/lib/collection-client";
 import { DEFAULT_VIEW, NO_LOCATION, SORTS, type CollectionView } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 
@@ -18,10 +19,12 @@ function distinct(options: Option[]) {
 /** Oferece só o que existe na coleção, mais o que já veio escolhido no endereço. */
 export function CollectionFilters({
   cards,
+  locations,
   view,
   onChange,
 }: {
   cards: OfflineCard[];
+  locations: StorageLocation[];
   view: CollectionView;
   onChange: (view: CollectionView) => void;
 }) {
@@ -33,9 +36,18 @@ export function CollectionFilters({
     codes
       .filter((code) => view[field] === code || cards.some((card) => card[field] === code))
       .map((code) => ({ value: code, label: labels[field](code) }));
-  const chosen = (value: string, options: Option[]) =>
+  /** Nome do que está no filtro, mas não em nenhuma carta. */
+  const missing = {
+    set: (code: string) => code.toUpperCase(),
+    finish: labels.finish,
+    condition: labels.condition,
+    language: labels.language,
+    locationId: (id: string) =>
+      locations.find((location) => location.id === id)?.name ?? t("errors.LOCATION_NOT_FOUND"),
+  };
+  const chosen = (field: keyof typeof missing, value: string, options: Option[]) =>
     value && !options.some((option) => option.value === value)
-      ? [...options, { value, label: value }]
+      ? [...options, { value, label: missing[field](value) }]
       : options;
 
   const options = {
@@ -66,7 +78,7 @@ export function CollectionFilters({
             field === "set" || field === "condition" ? "filters.allFeminine" : "filters.all",
           ),
         },
-        ...chosen(view[field], options[field]),
+        ...chosen(field, view[field], options[field]),
       ]}
       onValue={(value) => onChange({ ...view, [field]: value })}
     />

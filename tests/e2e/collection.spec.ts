@@ -3,7 +3,14 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 
 import messages from "../../src/messages/pt-BR.json" with { type: "json" };
-import { allocate, deleteItem, giveItems, IMAGE_HOST, itemsOf } from "../support/cards";
+import {
+  allocate,
+  deleteItem,
+  deleteLocation,
+  giveItems,
+  IMAGE_HOST,
+  itemsOf,
+} from "../support/cards";
 
 import { enterAsNewPerson, heading } from "./account-steps";
 import { expect, test } from "./fixtures";
@@ -42,6 +49,13 @@ async function openFilters(page: Page) {
   const toggle = page.getByRole("button", { name: filters.toggle });
   if (await toggle.isVisible()) await toggle.click();
 }
+
+/** Atrasa as respostas de uma rota, como em uma rede lenta. */
+const slow = (page: Page, url: string | RegExp) =>
+  page.route(url, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await route.continue();
+  });
 
 const sample = [
   { card: "bolt", quantity: 4, location: "Pasta azul" },
@@ -124,6 +138,17 @@ test.describe("ver a coleção", () => {
     await page.getByLabel(filters.direction).selectOption({ label: filters.desc });
     await expect(rows(page).first()).toContainText("Raio");
     await expect(page).toHaveURL("/colecao?ordem=quantidade&direcao=desc");
+  });
+
+  test("o menu volta à coleção sem filtros", async ({ page }) => {
+    await enterWithItems(page, [...sample]);
+    await page.getByLabel(filters.name).fill("lightning");
+    await expect(page).toHaveURL("/colecao?nome=lightning");
+    await page.getByRole("link", { name: messages.Header.collection, exact: true }).click();
+
+    await expect(page).toHaveURL("/colecao");
+    await expect(rows(page)).toHaveCount(3);
+    await expect(page.getByLabel(filters.name)).toHaveValue("");
   });
 
   test("carta sem imagem mostra nome e edição na grade", async ({ page }) => {
@@ -209,16 +234,75 @@ test.describe("adicionar cartas", () => {
   test("dois toques seguidos em Adicionar gravam uma vez", async ({ page }) => {
     const person = await enterAsNewPerson(page);
     await page.goto("/colecao/adicionar");
-    await page.route("**/api/colecao/itens", async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      await route.continue();
+    await slow(page, "**/api/colecao/itens");
+    let sent = 0;
+    page.on("request", (request) => {
+      if (request.url().endsWith("/api/colecao/itens")) sent++;
     });
     await choose(page, "anel", "Anel Solar");
 
     await submit(page).dblclick();
 
     await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
+    expect(sent).toBe(1);
     expect(await itemsOf(person.email)).toMatchObject([{ quantity: 1 }]);
+  });
+
+  test("enquanto abre uma carta, não deixa escolher outra", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    await slow(page, "**/impressoes");
+    await page.getByLabel(addCard.search).fill("anel");
+    const match = page.getByRole("button", { name: "Anel Solar" });
+    await match.click();
+
+    await expect(match).toBeDisabled();
+    await expect(page.getByLabel(fields.quantity)).toBeVisible();
+  });
+
+  test("edição que só existe em idioma raro já vem com ele escolhido", async ({ page }) => {
+    const person = await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    await choose(page, "elesh", "Elesh Norn");
+    await expect(page.getByLabel(fields.language).locator("option:checked")).toHaveText(
+      Collection.languages.ph,
+    );
+    await submit(page).click();
+    await expect(page.getByRole("status").filter({ hasText: "Elesh Norn" })).toBeVisible();
+    expect(await itemsOf(person.email)).toMatchObject([{ language: "ph" }]);
+
+    await choose(page, "anel", "Anel Solar");
+    await expect(page.getByLabel(fields.language)).toHaveValue("pt");
+  });
+
+  test("criar o local não desfaz o que mudou durante a espera", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    await slow(page, "**/api/locais");
+    await choose(page, "anel", "Anel Solar");
+    await page.getByLabel(fields.location).selectOption({ label: fields.newLocation });
+    await page.getByLabel(fields.newLocationName).fill("Caixa");
+    await page.getByRole("button", { name: fields.createLocation }).click();
+    await page.getByLabel(fields.condition).selectOption("SP");
+
+    await expect(page.getByLabel(fields.location).locator("option:checked")).toHaveText("Caixa");
+    await expect(page.getByLabel(fields.condition)).toHaveValue("SP");
+  });
+
+  test("local digitado e não criado impede salvar e diz o que fazer", async ({ page }) => {
+    const person = await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    await choose(page, "anel", "Anel Solar");
+    await page.getByLabel(fields.location).selectOption({ label: fields.newLocation });
+    const name = page.getByLabel(fields.newLocationName);
+    await name.fill("Caixa");
+    await submit(page).click();
+
+    await expect(name).toHaveAccessibleDescription(fields.pendingLocation);
+    expect(await itemsOf(person.email)).toEqual([]);
+    await page.getByRole("button", { name: fields.cancelLocation }).click();
+    await submit(page).click();
+    await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
   });
 
   test("recusa quantidade inválida e não busca com menos de 3 letras", async ({ page }) => {
@@ -439,6 +523,95 @@ test.describe("detalhe da carta", () => {
     await expect(rows(page)).toHaveCount(1);
   });
 
+  test("editar de novo logo após salvar não regrava a quantidade antiga", async ({ page }) => {
+    const person = await enterWithItems(page, [{ card: "bolt", quantity: 3 }]);
+    const sent: unknown[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "PATCH") sent.push(request.postDataJSON());
+    });
+    await slow(page, /_rsc=/);
+    await open(page, "Raio");
+    await press(page, detail.edit);
+    await dialog(page).getByLabel(fields.quantity).fill("1");
+    await press(page, detail.save);
+    await press(page, detail.edit);
+    await expect(dialog(page).getByLabel(fields.quantity)).toHaveValue("1");
+    await page.waitForTimeout(900);
+    await dialog(page).getByLabel(fields.language).selectOption("en");
+    await press(page, detail.save);
+
+    await expect(dialog(page).getByRole("heading", { name: "Lightning Bolt" })).toBeVisible();
+    expect(sent).toEqual([{ quantity: 1 }, { language: "en" }]);
+    expect(await itemsOf(person.email)).toMatchObject([{ quantity: 1, language: "en" }]);
+  });
+
+  test("fechar durante o salvamento não esconde o aviso dos decks", async ({ page }) => {
+    await enterWithItems(page, [{ card: "bolt", quantity: 3, decks: { "World Shaper": 2 } }]);
+    await slow(page, "**/api/colecao/itens/*");
+    await open(page, "Raio");
+    await press(page, detail.edit);
+    await dialog(page).getByLabel(fields.quantity).fill("1");
+    await press(page, detail.save);
+    await expect(dialog(page).getByRole("button", { name: detail.close })).toBeDisabled();
+    // Na segunda vez, o navegador fecha a janela mesmo sem a página deixar.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+
+    await expect(page.getByText(/mais cópias em decks.*World Shaper/).last()).toBeVisible();
+  });
+
+  test("local criado na edição continua na lista depois de cancelar", async ({ page }) => {
+    await enterWithItems(page, [{ card: "bolt" }]);
+    await open(page, "Raio");
+    await press(page, detail.edit);
+    await dialog(page).getByLabel(fields.location).selectOption({ label: fields.newLocation });
+    await dialog(page).getByLabel(fields.newLocationName).fill("Caixa");
+    await press(page, fields.createLocation);
+    await expect(dialog(page).getByLabel(fields.newLocationName)).toBeHidden();
+    await press(page, detail.cancel);
+    await press(page, detail.edit);
+
+    await dialog(page).getByLabel(fields.location).selectOption({ label: "Caixa" });
+  });
+
+  test("o foco continua na janela ao trocar de passo", async ({ page }) => {
+    await enterWithItems(page, [{ card: "bolt" }]);
+    await open(page, "Raio");
+    for (const step of [detail.edit, detail.cancel, detail.remove, detail.cancel]) {
+      await press(page, step);
+      await expect(dialog(page).locator(":focus")).toHaveCount(1);
+    }
+  });
+
+  test("um segundo deck, alocado em outra aba, também é citado antes de remover", async ({
+    page,
+  }) => {
+    const person = await enterWithItems(page, [
+      { card: "bolt", quantity: 4, decks: { "World Shaper": 2 } },
+    ]);
+    await open(page, "Raio");
+    await allocate((await itemsOf(person.email))[0]!.id, "Burn");
+    await press(page, detail.remove);
+    await press(page, detail.confirmRemove);
+
+    await expect(dialog(page)).toContainText("Burn e World Shaper");
+    expect(await itemsOf(person.email)).toHaveLength(1);
+  });
+
+  test("mover a única carta do local filtrado mantém o nome dele no filtro", async ({ page }) => {
+    await enterWithItems(page, [{ card: "bolt", location: "Caixa" }, { card: "solRing" }]);
+    await openFilters(page);
+    await page.getByLabel(filters.location).selectOption({ label: "Caixa" });
+    await open(page, "Raio");
+    await press(page, detail.edit);
+    await dialog(page).getByLabel(fields.location).selectOption({ label: Collection.noLocation });
+    await press(page, detail.save);
+    await press(page, detail.close);
+
+    await expect(page.getByText(filters.none)).toBeVisible();
+    await expect(page.getByLabel(filters.location).locator("option:checked")).toHaveText("Caixa");
+  });
+
   test("sem conexão, mostra a carta, mas não deixa salvar nem remover", async ({
     page,
     context,
@@ -490,6 +663,37 @@ test.describe("locais de guarda", () => {
       { location: null, quantity: 1 },
       { location: null, quantity: 1 },
     ]);
+  });
+
+  test("local excluído em outra aba gera aviso e sai da lista", async ({ page }) => {
+    const person = await enterWithItems(page, [{ card: "bolt", location: "Caixa" }]);
+    await page.goto("/locais");
+    await deleteLocation(person.email, "Caixa");
+    await place(page, "Caixa").getByRole("button", { name: Locations.remove }).click();
+    await page.getByRole("button", { name: Locations.confirmRemove }).click();
+
+    await expect(page.getByText(Collection.errors.LOCATION_NOT_FOUND)).toBeVisible();
+    await expect(page.getByText(Locations.empty)).toBeVisible();
+  });
+
+  test("dois toques em Excluir não mostram erro, e o foco fica na lista", async ({ page }) => {
+    await enterWithItems(page, [
+      { card: "bolt", location: "Caixa" },
+      { card: "solRing", location: "Pasta" },
+    ]);
+    await page.goto("/locais");
+    await slow(page, /_rsc=/);
+    await place(page, "Caixa").getByRole("button", { name: Locations.remove }).click();
+    const confirm = page.getByRole("button", { name: Locations.confirmRemove });
+    await Promise.all([
+      page.waitForResponse((response) => response.request().method() === "DELETE"),
+      confirm.click(),
+    ]);
+    await confirm.click({ force: true, timeout: 300 }).catch(() => undefined);
+
+    await expect(place(page, "Caixa")).toHaveCount(0);
+    await expect(page.getByText(Collection.errors.LOCATION_NOT_FOUND)).toHaveCount(0);
+    await expect(page.getByRole("main").locator(":focus")).toHaveCount(1);
   });
 
   test("nome repetido ou vazio mostra o erro no campo", async ({ page }) => {

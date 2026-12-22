@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
@@ -15,30 +14,41 @@ import {
 import { displayName } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 
-import { ItemFields, parseQuantity, toItemAttributes, type ItemValues } from "./item-fields";
+import {
+  ItemFields,
+  parseQuantity,
+  toItemAttributes,
+  type ItemErrors,
+  type ItemValues,
+} from "./item-fields";
 import {
   buttonClass,
   CardImage,
   Message,
   mutedClass,
   primaryClass,
-  useAction,
+  StepPanel,
   useCardLabels,
   useErrorText,
+  useSave,
 } from "./ui";
 
 type DetailProps = {
   card: OfflineCard;
   locations: StorageLocation[];
-  /** O item se juntou a um idêntico, e este é o que ficou. */
-  onMerged: (id: string) => void;
-  /** O item não existe mais; a mensagem diz por quê. */
-  onGone: (message: string) => void;
+  /** Avisos da última gravação deste item. */
+  notices: string[];
+  /** Outro passo começou, e os avisos já foram lidos. */
+  onStart: () => void;
+  /** `to` é o item que ficou, que muda ao juntar dois, ou `undefined`, se não existe mais. */
+  onChanged: (from: string, to: string | undefined, notices: string[]) => void;
 };
+type Save = ReturnType<typeof useSave>;
 
 export function ItemDialog({ onClose, ...detail }: DetailProps & { onClose: () => void }) {
   const t = useTranslations("Collection");
   const dialog = useRef<HTMLDialogElement>(null);
+  const save = useSave();
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -48,13 +58,17 @@ export function ItemDialog({ onClose, ...detail }: DetailProps & { onClose: () =
     <dialog
       ref={dialog}
       aria-label={displayName(detail.card)}
+      onCancel={(event) => {
+        if (save.busy) event.preventDefault();
+      }}
       onClose={onClose}
       className="m-auto w-[min(44rem,calc(100vw-2rem))] rounded-lg bg-white p-4 text-zinc-900 backdrop:bg-black/60 sm:p-6 dark:bg-zinc-900 dark:text-zinc-50"
     >
-      <ItemDetail {...detail} />
+      <ItemDetail {...detail} save={save} />
       <button
         type="button"
         onClick={() => dialog.current?.close()}
+        disabled={save.busy}
         className={`${buttonClass} mt-4 w-full`}
       >
         {t("detail.close")}
@@ -64,24 +78,33 @@ export function ItemDialog({ onClose, ...detail }: DetailProps & { onClose: () =
 }
 
 /** Só o conteúdo, sem a janela, para poder aparecer em outro lugar da página. */
-export function ItemDetail({ card, locations, onMerged, onGone }: DetailProps) {
+export function ItemDetail({
+  card,
+  locations,
+  notices,
+  onStart,
+  onChanged,
+  save,
+}: DetailProps & { save: Save }) {
   const t = useTranslations("Collection");
   const format = useFormatter();
   const labels = useCardLabels();
-  const router = useRouter();
   const [step, setStep] = useState<"view" | "edit" | "remove">("view");
-  const [notices, setNotices] = useState<string[]>([]);
+  // Fica aqui para continuar na lista mesmo que a edição seja cancelada.
+  const [created, setCreated] = useState<StorageLocation[]>([]);
   const name = displayName(card);
 
   function goTo(next: typeof step) {
-    setNotices([]);
+    onStart();
     setStep(next);
   }
+
+  const gone = (reason: string) => save.refresh(() => onChanged(card.id, undefined, [reason]));
 
   return (
     <div className="grid gap-6 sm:grid-cols-[14rem_1fr]">
       <CardFaces key={`${card.imageUrl}|${card.imageBackUrl}`} card={card} />
-      <div className="min-w-0 space-y-4">
+      <StepPanel step={step} className="min-w-0 space-y-4">
         <div>
           <h2 className="text-xl font-semibold">{name}</h2>
           {card.printedName && <p className={mutedClass}>{card.name}</p>}
@@ -127,28 +150,37 @@ export function ItemDetail({ card, locations, onMerged, onGone }: DetailProps) {
         {step === "edit" && (
           <EditForm
             card={card}
-            locations={locations}
+            save={save}
+            locations={[
+              ...locations,
+              ...created.filter(({ id }) => !locations.some((location) => location.id === id)),
+            ]}
+            onLocationCreated={(location) => {
+              setCreated((current) => [...current, location]);
+              save.refresh();
+            }}
             onCancel={() => goTo("view")}
             onRemove={() => goTo("remove")}
-            onGone={onGone}
+            onGone={gone}
             onSaved={({ id, merged, overAllocated }) => {
-              goTo("view");
               const decks = overAllocated.map((one) => t("detail.inDeck", one));
-              setNotices([
+              const lines = [
                 ...(merged ? [t("detail.merged")] : []),
                 ...(decks.length > 0
                   ? [t("detail.overAllocated", { decks: format.list(decks) })]
                   : []),
-              ]);
-              if (merged) onMerged(id);
-              router.refresh();
+              ];
+              save.refresh(() => {
+                setStep("view");
+                onChanged(card.id, id, lines);
+              });
             }}
           />
         )}
         {step === "remove" && (
-          <RemoveForm card={card} onCancel={() => goTo("view")} onGone={onGone} />
+          <RemoveForm card={card} save={save} onCancel={() => goTo("view")} onGone={gone} />
         )}
-      </div>
+      </StepPanel>
     </div>
   );
 }
@@ -208,14 +240,18 @@ type Saved = Extract<Awaited<ReturnType<typeof updateItem>>, { ok: true }>["data
 
 function EditForm({
   card,
+  save,
   locations,
+  onLocationCreated,
   onCancel,
   onRemove,
   onSaved,
   onGone,
 }: {
   card: OfflineCard;
+  save: Save;
   locations: StorageLocation[];
+  onLocationCreated: (location: StorageLocation) => void;
   onCancel: () => void;
   onRemove: () => void;
   onSaved: (saved: Saved) => void;
@@ -223,22 +259,22 @@ function EditForm({
 }) {
   const t = useTranslations("Collection");
   const errorText = useErrorText();
-  const [pending, run] = useAction();
   const [error, setError] = useState<string>();
-  const [quantityError, setQuantityError] = useState<string>();
-  const [created, setCreated] = useState<StorageLocation[]>([]);
+  const [errors, setErrors] = useState<ItemErrors>({});
   // Os valores atuais valem mesmo que o Scryfall tenha corrigido a impressão depois do cadastro.
   const [printing, setPrinting] = useState({
     finishes: [card.finish],
     languages: [card.language],
   });
-  const initial: ItemValues = {
+  // Guardado ao abrir: se os dados se atualizarem, o que não foi mexido não conta como mudança.
+  const [initial] = useState<ItemValues>({
     quantity: String(card.quantity),
     finish: card.finish,
     condition: card.condition,
     language: card.language,
     locationId: card.location?.id ?? null,
-  };
+    newLocation: null,
+  });
   const [values, setValues] = useState(initial);
 
   const { oracleId, setCode, collectorNumber } = card;
@@ -266,7 +302,8 @@ function EditForm({
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(undefined);
-    setQuantityError(undefined);
+    setErrors({});
+    if (values.newLocation !== null) return setErrors({ location: t("fields.pendingLocation") });
     // Só vai o que mudou: a soma de itens pode passar do limite que a API aceita por envio.
     const attributes = Object.entries(toItemAttributes(values)).filter(
       ([field, value]) => value !== initial[field as keyof ItemValues],
@@ -274,13 +311,13 @@ function EditForm({
     let changes: Parameters<typeof updateItem>[1] = Object.fromEntries(attributes);
     if (values.quantity.trim() !== initial.quantity) {
       const quantity = parseQuantity(values.quantity, 0);
-      if (quantity === null) return setQuantityError(t("fields.quantityError"));
+      if (quantity === null) return setErrors({ quantity: t("fields.quantityError") });
       if (quantity === 0) return onRemove();
       changes = { ...changes, quantity };
     }
     if (Object.keys(changes).length === 0) return onCancel();
 
-    const result = await run(() => updateItem(card.id, changes));
+    const result = await save.run(() => updateItem(card.id, changes));
     if (!result) return;
     if (result.ok) return onSaved(result.data);
     if (result.code === "ITEM_NOT_FOUND") return onGone(errorText(result.code));
@@ -293,20 +330,22 @@ function EditForm({
         values={values}
         onChange={setValues}
         printing={printing}
-        locations={[
-          ...locations,
-          ...created.filter(({ id }) => !locations.some((location) => location.id === id)),
-        ]}
-        onLocationCreated={(location) => setCreated((current) => [...current, location])}
-        quantityError={quantityError}
+        locations={locations}
+        onLocationCreated={onLocationCreated}
+        errors={errors}
       />
       <Message role="alert">{error}</Message>
       <RequiresConnection>
         <div className="flex gap-2">
-          <button type="submit" disabled={pending} className={`${primaryClass} flex-1`}>
+          <button type="submit" disabled={save.busy} className={`${primaryClass} flex-1`}>
             {t("detail.save")}
           </button>
-          <button type="button" onClick={onCancel} className={`${buttonClass} flex-1`}>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={save.busy}
+            className={`${buttonClass} flex-1`}
+          >
             {t("detail.cancel")}
           </button>
         </div>
@@ -317,25 +356,30 @@ function EditForm({
 
 function RemoveForm({
   card,
+  save,
   onCancel,
   onGone,
 }: {
   card: OfflineCard;
+  save: Save;
   onCancel: () => void;
   onGone: (message: string) => void;
 }) {
   const t = useTranslations("Collection");
   const format = useFormatter();
   const errorText = useErrorText();
-  const [pending, run] = useAction();
   const [error, setError] = useState<string>();
   const [decks, setDecks] = useState(card.decks.map((deck) => deck.name));
   const name = displayName(card);
 
   async function confirm() {
     setError(undefined);
-    // Sem decks na tela, a API confere de novo: a carta pode ter sido alocada em outra aba.
-    const result = await run(() => removeItem(card.id, { confirmed: decks.length > 0 }));
+    const result = await save.run(async () => {
+      const first = await removeItem(card.id, { confirmed: false });
+      // Só confirma pela pessoa se ela viu todos os decks: outra aba pode ter alocado mais cópias.
+      const seen = !first.ok && first.decks?.every((deck) => decks.includes(deck));
+      return seen ? removeItem(card.id, { confirmed: true }) : first;
+    });
     if (!result) return;
     if (result.ok) return onGone(t("detail.removed", { name }));
     if (result.code === "ITEM_NOT_FOUND") return onGone(errorText(result.code));
@@ -354,13 +398,18 @@ function RemoveForm({
         <button
           type="button"
           onClick={confirm}
-          disabled={pending}
+          disabled={save.busy}
           className="min-h-11 w-full rounded-md bg-red-700 px-4 font-medium text-white disabled:opacity-60"
         >
           {t("detail.confirmRemove")}
         </button>
       </RequiresConnection>
-      <button type="button" autoFocus onClick={onCancel} className={`${buttonClass} w-full`}>
+      <button
+        type="button"
+        onClick={onCancel}
+        disabled={save.busy}
+        className={`${buttonClass} w-full`}
+      >
         {t("detail.cancel")}
       </button>
     </div>

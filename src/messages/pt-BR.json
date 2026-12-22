@@ -113,7 +113,8 @@
       "newLocation": "Novo local…",
       "newLocationName": "Nome do novo local",
       "createLocation": "Criar local",
-      "cancelLocation": "Desistir do novo local"
+      "cancelLocation": "Desistir do novo local",
+      "pendingLocation": "Toque em “Criar local” ou desista dele antes de continuar."
     },
     "addCard": {
       "title": "Adicionar carta",

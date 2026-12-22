@@ -51,15 +51,12 @@ export function CollectionTable({
           <div
             key={card.id}
             role="row"
-            className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2 [contain-intrinsic-size:auto_4rem] [content-visibility:auto] ${COLUMNS}`}
+            // A linha inteira abre o detalhe; pelo teclado, é o botão com o nome.
+            onClick={() => onOpen(card.id)}
+            className={`grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2 [contain-intrinsic-size:auto_4rem] [content-visibility:auto] ${COLUMNS}`}
           >
             <span role="cell" className="min-w-0">
-              {/* O botão cobre a linha toda, para ela inteira abrir o detalhe. */}
-              <button
-                type="button"
-                onClick={() => onOpen(card.id)}
-                className="block max-w-full truncate text-left font-medium after:absolute after:inset-0"
-              >
+              <button type="button" className="block max-w-full truncate text-left font-medium">
                 {displayName(card)}
               </button>
               {card.printedName && (

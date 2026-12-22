@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 
 import { RequiresConnection } from "@/components/offline/connection-status";
 import { addItem, listPrintings, searchCards, type StorageLocation } from "@/lib/collection-client";
@@ -12,13 +12,20 @@ import { displayName } from "@/lib/collection-view";
 import { normalizeText } from "@/lib/search";
 import type { CardMatch, Printing } from "@/server/cards/search";
 
-import { ItemFields, parseQuantity, toItemAttributes, type ItemValues } from "./item-fields";
+import {
+  ItemFields,
+  parseQuantity,
+  toItemAttributes,
+  type ItemErrors,
+  type ItemValues,
+} from "./item-fields";
 import {
   buttonClass,
   CardImage,
   Message,
   mutedClass,
   primaryClass,
+  StepPanel,
   TextField,
   useAction,
   useErrorText,
@@ -43,12 +50,15 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
     condition: "NM",
     language: "pt",
     locationId: null,
+    newLocation: null,
   });
+  const [pending, run] = useAction();
 
   async function chooseCard(match: CardMatch) {
     setDone(undefined);
     setError(undefined);
-    const result = await listPrintings(match.oracleId);
+    const result = await run(() => listPrintings(match.oracleId));
+    if (!result) return;
     if (!result.ok) return setError(errorText(result.code));
     setCard(match);
     setPrintings(result.data);
@@ -79,35 +89,45 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
       <h1 className="text-3xl font-semibold tracking-tight">{t("addCard.title")}</h1>
       <Message role="status">{done}</Message>
       <Message role="alert">{error}</Message>
-      {!card && <CardSearch onChoose={chooseCard} onType={() => setDone(undefined)} />}
-      {card && (
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className="text-xl font-semibold">{displayName(card)}</h2>
-          <button type="button" onClick={restart} className={buttonClass}>
-            {t("addCard.otherCard")}
-          </button>
-        </div>
-      )}
-      {card && !printing && (
-        <PrintingPicker name={displayName(card)} printings={printings} onChoose={choosePrinting} />
-      )}
-      {card && printing && (
-        <CopyForm
-          name={displayName(card)}
-          printing={printing}
-          values={values}
-          onChange={setValues}
-          locations={locations}
-          onLocationCreated={(location) => setLocations((current) => [...current, location])}
-          onOtherPrinting={printings.length > 1 ? () => setPrinting(undefined) : undefined}
-          onSaved={(quantity) => {
-            setDone(t("addCard.done", { name: displayName(card), quantity }));
-            // O acabamento é de cada carta: não faz sentido repetir o da anterior.
-            setValues((current) => ({ ...current, finish: "nonfoil" }));
-            restart();
-          }}
-        />
-      )}
+      <StepPanel step={!card ? "card" : !printing ? "printing" : "copy"} className="space-y-6">
+        {!card && (
+          <CardSearch disabled={pending} onChoose={chooseCard} onType={() => setDone(undefined)} />
+        )}
+        {card && (
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-xl font-semibold">{displayName(card)}</h2>
+            <button type="button" onClick={restart} disabled={pending} className={buttonClass}>
+              {t("addCard.otherCard")}
+            </button>
+          </div>
+        )}
+        {card && !printing && (
+          <PrintingPicker
+            name={displayName(card)}
+            printings={printings}
+            onChoose={choosePrinting}
+          />
+        )}
+        {card && printing && (
+          <CopyForm
+            name={displayName(card)}
+            printing={printing}
+            pending={pending}
+            run={run}
+            values={values}
+            onChange={setValues}
+            locations={locations}
+            onLocationCreated={(location) => setLocations((current) => [...current, location])}
+            onOtherPrinting={printings.length > 1 ? () => setPrinting(undefined) : undefined}
+            onSaved={(quantity) => {
+              setDone(t("addCard.done", { name: displayName(card), quantity }));
+              // O acabamento é de cada carta: não faz sentido repetir o da anterior.
+              setValues((current) => ({ ...current, finish: "nonfoil" }));
+              restart();
+            }}
+          />
+        )}
+      </StepPanel>
     </div>
   );
 }
@@ -126,9 +146,12 @@ type SearchState =
   | { kind: "failed"; code: string };
 
 function CardSearch({
+  disabled,
   onChoose,
   onType,
 }: {
+  /** Enquanto uma carta abre, escolher outra misturaria as duas. */
+  disabled: boolean;
   onChoose: (match: CardMatch) => Promise<void>;
   onType: () => void;
 }) {
@@ -185,6 +208,7 @@ function CardSearch({
               <button
                 type="button"
                 onClick={() => onChoose(match)}
+                disabled={disabled}
                 className="block min-h-14 w-full py-2 text-left"
               >
                 <span className="block font-medium">{displayName(match)}</span>
@@ -259,6 +283,8 @@ function PrintingPicker({
 function CopyForm({
   name,
   printing,
+  pending,
+  run,
   values,
   onChange,
   locations,
@@ -269,7 +295,9 @@ function CopyForm({
   name: string;
   printing: Printing;
   values: ItemValues;
-  onChange: (values: ItemValues) => void;
+  pending: boolean;
+  run: ReturnType<typeof useAction>[1];
+  onChange: Dispatch<SetStateAction<ItemValues>>;
   locations: StorageLocation[];
   onLocationCreated: (location: StorageLocation) => void;
   onOtherPrinting?: () => void;
@@ -278,15 +306,17 @@ function CopyForm({
   const t = useTranslations("Collection");
   const errorText = useErrorText();
   const router = useRouter();
-  const [pending, run] = useAction();
   const [error, setError] = useState<string>();
-  const [quantityError, setQuantityError] = useState<string>();
+  const [errors, setErrors] = useState<ItemErrors>({});
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     const quantity = parseQuantity(values.quantity, 1);
-    setQuantityError(quantity === null ? t("fields.quantityError") : undefined);
-    if (quantity === null) return;
+    setErrors({
+      quantity: quantity === null ? t("fields.quantityError") : undefined,
+      location: values.newLocation === null ? undefined : t("fields.pendingLocation"),
+    });
+    if (quantity === null || values.newLocation !== null) return;
 
     setError(undefined);
     const result = await run(() =>
@@ -312,7 +342,12 @@ function CopyForm({
           })}
         </p>
         {onOtherPrinting && (
-          <button type="button" onClick={onOtherPrinting} className="min-h-11 underline">
+          <button
+            type="button"
+            onClick={onOtherPrinting}
+            disabled={pending}
+            className="min-h-11 underline"
+          >
             {t("addCard.otherPrinting")}
           </button>
         )}
@@ -324,7 +359,7 @@ function CopyForm({
           printing={printing}
           locations={locations}
           onLocationCreated={onLocationCreated}
-          quantityError={quantityError}
+          errors={errors}
         />
         <Message role="alert">{error}</Message>
         <RequiresConnection>

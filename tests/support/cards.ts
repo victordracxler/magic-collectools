@@ -78,6 +78,17 @@ export const CARDS = {
     imageUrl: image("investigador"),
     imageBackUrl: image("aberracao"),
   }),
+  /** Só existe em phyrexiano. */
+  norn: card(8, {
+    oracleId: oracle(5),
+    name: "Elesh Norn, Mother of Machines",
+    lang: "ph",
+    setCode: "one",
+    setName: "Phyrexia: All Will Be One",
+    collectorNumber: "416",
+    releasedAt: new Date("2023-02-10"),
+    imageUrl: image("norn"),
+  }),
   /** Sem nenhuma imagem. */
   outpost: card(7, {
     oracleId: oracle(4),
@@ -175,6 +186,13 @@ export const itemsOf = (email: string) =>
     include: { location: true, allocations: true },
     orderBy: { createdAt: "asc" },
   });
+
+/** Apaga um local por fora, como outra aba faria. */
+export async function deleteLocation(email: string, name: string) {
+  const location = { name, user: { email } };
+  await db().collectionItem.updateMany({ where: { location }, data: { locationId: null } });
+  await db().location.deleteMany({ where: location });
+}
 
 /** Apaga um item por fora, como outra aba faria. */
 export const deleteItem = (id: string) => db().collectionItem.delete({ where: { id } });

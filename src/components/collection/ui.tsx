@@ -1,7 +1,16 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 
 export const inputClass =
   "block min-h-11 w-full rounded-md border border-zinc-400 bg-transparent px-3 text-base aria-invalid:border-red-600 disabled:opacity-60 dark:border-zinc-600 dark:aria-invalid:border-red-400";
@@ -91,14 +100,15 @@ export function CardImage({
   ...image
 }: { sources: (string | null)[]; alt: string } & ComponentProps<"img">) {
   const ref = useRef<HTMLImageElement>(null);
-  const [failed, setFailed] = useState(0);
-  const src = sources.filter((source) => source !== null)[failed];
+  // Guarda os endereços, e não quantos falharam: a mesma falha pode ser vista duas vezes.
+  const [failed, setFailed] = useState<string[]>([]);
+  const src = sources.find((source) => source !== null && !failed.includes(source));
 
   useEffect(() => {
     // A falha pode acontecer antes de o React assumir a página, e aí `onError` não dispara.
     const element = ref.current;
-    if (element?.complete && element.naturalWidth === 0 && element.currentSrc) {
-      setFailed((count) => count + 1);
+    if (src && element?.complete && element.naturalWidth === 0 && element.currentSrc) {
+      setFailed((known) => [...known, src]);
     }
   }, [src]);
 
@@ -115,7 +125,7 @@ export function CardImage({
       ref={ref}
       src={src}
       alt={alt}
-      onError={() => setFailed((count) => count + 1)}
+      onError={() => setFailed((known) => [...known, src])}
       className="aspect-[488/680] w-full rounded-xl bg-zinc-200 dark:bg-zinc-800"
       {...image}
     />
@@ -164,4 +174,37 @@ export function useAction() {
     }
   }
   return [pending, run] as const;
+}
+
+/**
+ * Gravação seguida da atualização da página. `busy` só termina quando os dados novos estão na tela,
+ * para ninguém editar em cima dos antigos; o que `update` muda aparece junto com eles.
+ */
+export function useSave() {
+  const router = useRouter();
+  const [pending, run] = useAction();
+  const [refreshing, startTransition] = useTransition();
+
+  function refresh(update?: () => void) {
+    startTransition(() => {
+      update?.();
+      router.refresh();
+    });
+  }
+  return { busy: pending || refreshing, run, refresh };
+}
+
+/** Recebe o foco quando o passo muda, porque o botão que levou até ele saiu da tela. */
+export function StepPanel({ step, ...div }: { step: string } & ComponentProps<"div">) {
+  const ref = useRef<HTMLDivElement>(null);
+  const previous = useRef(step);
+
+  useEffect(() => {
+    if (previous.current === step) return;
+    previous.current = step;
+    // Um campo com `autoFocus` dentro do passo tem preferência.
+    if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
+  }, [step]);
+
+  return <div ref={ref} tabIndex={-1} {...div} className={`outline-none ${div.className ?? ""}`} />;
 }
