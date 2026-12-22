@@ -15,7 +15,10 @@
     "backHome": "Voltar ao início"
   },
   "Header": {
-    "signOut": "Sair"
+    "signOut": "Sair",
+    "nav": "Páginas",
+    "collection": "Coleção",
+    "locations": "Locais"
   },
   "Collection": {
     "title": "Sua coleção",
@@ -160,6 +163,18 @@
       "confirmRemove": "Remover da coleção",
       "removed": "{name} saiu da sua coleção."
     }
+  },
+  "Locations": {
+    "title": "Locais de guarda",
+    "empty": "Você ainda não tem locais. Crie o primeiro ao adicionar uma carta.",
+    "items": "{count, plural, =0 {Nenhum item} one {# item} other {# itens}}",
+    "name": "Nome do local",
+    "rename": "Renomear",
+    "remove": "Excluir",
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "removeText": "{count, plural, =0 {Nenhum item está neste local.} one {# item fica sem local, mas continua na sua coleção.} other {# itens ficam sem local, mas continuam na sua coleção.}}",
+    "confirmRemove": "Excluir local"
   },
   "Account": {
     "fields": {

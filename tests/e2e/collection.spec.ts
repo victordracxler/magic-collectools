@@ -452,3 +452,60 @@ test.describe("detalhe da carta", () => {
     await expect(dialog(page).getByText(messages.Offline.requiresConnection)).toBeVisible();
   });
 });
+
+test.describe("locais de guarda", () => {
+  const { Header, Locations } = messages;
+  const place = (page: Page, name: string) =>
+    page.getByRole("main").getByRole("listitem").filter({ hasText: name });
+
+  test("renomear um local aparece na coleção", async ({ page }) => {
+    await enterWithItems(page, [{ card: "bolt", location: "Pasta azul" }]);
+    await page.getByRole("link", { name: Header.locations }).click();
+    await expect(heading(page)).toHaveText(Locations.title);
+
+    await place(page, "Pasta azul").getByRole("button", { name: Locations.rename }).click();
+    await page.getByLabel(Locations.name).fill("Pasta verde");
+    await page.getByRole("button", { name: Locations.save }).click();
+    await expect(place(page, "Pasta verde")).toBeVisible();
+
+    await page.getByRole("link", { name: Header.collection, exact: true }).click();
+    await expect(rows(page)).toContainText("Pasta verde");
+  });
+
+  test("excluir diz quantos itens ficam sem local e os mantém na coleção", async ({ page }) => {
+    const person = await enterWithItems(page, [
+      { card: "bolt", location: "Caixa" },
+      { card: "solRing", location: "Caixa" },
+    ]);
+    await page.goto("/locais");
+    await place(page, "Caixa").getByRole("button", { name: Locations.remove }).click();
+    await expect(place(page, "Caixa")).toContainText("2 itens");
+    await page.getByRole("button", { name: Locations.cancel }).click();
+    await expect(place(page, "Caixa")).toBeVisible();
+
+    await place(page, "Caixa").getByRole("button", { name: Locations.remove }).click();
+    await page.getByRole("button", { name: Locations.confirmRemove }).click();
+    await expect(page.getByText(Locations.empty)).toBeVisible();
+    expect(await itemsOf(person.email)).toMatchObject([
+      { location: null, quantity: 1 },
+      { location: null, quantity: 1 },
+    ]);
+  });
+
+  test("nome repetido ou vazio mostra o erro no campo", async ({ page }) => {
+    await enterWithItems(page, [
+      { card: "bolt", location: "Caixa" },
+      { card: "solRing", location: "Pasta" },
+    ]);
+    await page.goto("/locais");
+    await place(page, "Pasta").getByRole("button", { name: Locations.rename }).click();
+    const name = page.getByLabel(Locations.name);
+
+    await name.fill("CAIXA");
+    await name.press("Enter");
+    await expect(name).toHaveAccessibleDescription(Collection.errors.LOCATION_EXISTS);
+    await name.fill(" ");
+    await name.press("Enter");
+    await expect(name).toHaveAccessibleDescription(Collection.errors.LOCATION_NAME);
+  });
+});

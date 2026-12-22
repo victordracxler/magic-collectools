@@ -116,7 +116,7 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - A imagem usa `largeImage()` e volta à `normal`, já guardada no aparelho, se não carregar.
   - Teste que falha primeiro: carta alocada mostra o deck como local e, sem alocação, a pasta ou caixa (**CA-COL-02**); reduzir abaixo do alocado salva e avisa o deck (**CA-COL-01**); de 1 para 0 pergunta, e cancelar mantém 1; remover item alocado cita os decks antes de confirmar; edição que junta itens avisa; carta de duas faces mostra o verso; item removido em outra aba gera aviso e atualiza a lista.
   - Verificar: `npm run test:e2e` passa, com CA-COL-01 e CA-COL-02 citados nos nomes dos testes.
-- [ ] 4.5 **Tela de locais [P2].**
+- [x] 4.5 **Tela de locais [P2].**
   - Arquivos: criar `src/app/(app)/locais/page.tsx` e `src/components/collection/locations.tsx`; alterar `src/app/(app)/layout.tsx`, `tests/e2e/collection.spec.ts` e `src/messages/pt-BR.json`.
   - Teste que falha primeiro: renomear um local aparece na coleção; excluir pede confirmação, diz quantos itens ficam sem local e os mantém na coleção; nome repetido mostra erro no campo.
   - Verificar: `npm run test:e2e` passa, em desktop e celular.
