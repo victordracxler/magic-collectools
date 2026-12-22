@@ -66,18 +66,27 @@ export const CARDS = {
     ...solRing,
     finishes: ["nonfoil", "foil", "etched"],
     imageUrl: image("anel"),
+    faces: [{ name: "Sol Ring", text: "{T}: Add {C}{C}." }],
   }),
   solRingPt: card(5, {
     ...solRing,
     lang: "pt",
     printedName: "Anel Solar",
     imageUrl: image("anel-pt"),
+    faces: [{ name: "Anel Solar", text: "{T}: Adicione {C}{C}." }],
   }),
   /** Dupla face. */
   delver: card(6, {
     ...delver,
     imageUrl: image("investigador"),
     imageBackUrl: image("aberracao"),
+    faces: [
+      {
+        name: "Delver of Secrets",
+        text: "At the beginning of your upkeep, look at the top card of your library.",
+      },
+      { name: "Insectile Aberration", text: "Flying" },
+    ],
   }),
   /** Só existe em phyrexiano. */
   norn: card(8, {

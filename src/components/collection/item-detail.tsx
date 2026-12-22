@@ -14,7 +14,7 @@ import { displayName } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 import type { Printing } from "@/server/cards/search";
 
-import { CardFaces, CardFacts, CardHeading } from "./card-info";
+import { CardFaces, CardFacts, CardHeading, CardText } from "./card-info";
 import {
   attributesFor,
   ItemFields,
@@ -103,6 +103,7 @@ export function ItemDetail({
         {step === "view" && (
           <>
             <CardFacts card={card} />
+            <CardText card={card} />
             <RequiresConnection>
               <div className="flex gap-2">
                 <button

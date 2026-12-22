@@ -133,6 +133,27 @@ disponíveis, na visão escolhida por último.
 - **Quando** ele abre o app sem internet
 - **Então** vê a coleção em grade, com as imagens guardadas no aparelho
 
+### Requirement: Texto da carta em inglês no detalhe [MVP]
+
+O sistema SHALL mostrar, no detalhe da carta, o texto dela em inglês, seja qual for o idioma da cópia,
+também sem internet. WHEN a carta tem mais de uma face, THEN o texto de cada face aparece com o nome
+dela. WHEN a carta não tem texto, THEN essa parte não aparece.
+
+- **ID:** REQ-COL-14
+- **Rastreabilidade:** HU-COL-02
+
+#### Scenario: Cópia em português com texto em inglês
+
+- **Dada** uma cópia em português na coleção
+- **Quando** o usuário abre seu detalhe
+- **Então** vê o nome impresso em português e o texto da carta em inglês
+
+#### Scenario: Carta de duas faces
+
+- **Dada** uma carta de duas faces na coleção
+- **Quando** o usuário abre seu detalhe
+- **Então** vê o texto em inglês de cada face, com o nome dela
+
 ### Requirement: Editar qualquer atributo de um item [MVP]
 
 O sistema SHALL permitir editar qualquer atributo de um item da coleção. WHEN a edição deixa o

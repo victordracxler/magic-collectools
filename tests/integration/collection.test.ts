@@ -556,6 +556,7 @@ describe("coleção completa", () => {
         ],
         imageUrl: url("en"),
         imageBackUrl: null,
+        englishText: [],
         addedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
       },
     ]);
@@ -572,6 +573,44 @@ describe("coleção completa", () => {
     ]);
   });
 
+  it("traz o texto em inglês de cada face, seja qual for o idioma da cópia", async () => {
+    const front = { name: "Delver of Secrets", text: "Look at the top card." };
+    const back = { name: "Insectile Aberration", text: "Flying" };
+    const { id } = await newCard({ faces: [{ ...front, manaCost: "{U}" }, back] });
+    await newCard({ lang: "pt", printedName: "Raio", faces: [{ name: "Raio", text: "Voar" }] });
+    await add(id);
+
+    expect(await listItems(userId)).toMatchObject([
+      { printedName: "Raio", englishText: [front, back] },
+    ]);
+  });
+
+  it("sem a impressão em inglês, usa o texto da edição em inglês mais nova", async () => {
+    const face = (text: string) => [{ name: "Lightning Bolt", text }];
+    const { id } = await newCard({ lang: "ja", collectorNumber: "1" });
+    const old = { collectorNumber: "2", releasedAt: new Date("1993-08-05") };
+    await newCard({ ...old, faces: face("Texto antigo.") });
+    await newCard({ collectorNumber: "3", faces: face("Texto atual.") });
+    await newCard({
+      collectorNumber: "4",
+      releasedAt: new Date("2026-01-01"),
+      faces: face("Substituído."),
+      replaced: true,
+    });
+    await newCard({ oracleId: randomUUID(), collectorNumber: "5", faces: face("Outra carta.") });
+    await add(id, { language: "ja" });
+
+    expect(await listItems(userId)).toMatchObject([{ englishText: face("Texto atual.") }]);
+  });
+
+  it("não repete faces iguais nem traz face sem texto", async () => {
+    const face = { name: "Lightning Bolt", text: "Deal 3 damage." };
+    const { id } = await newCard({ faces: [face, face, { name: "Sem texto" }] });
+    await add(id);
+
+    expect(await listItems(userId)).toMatchObject([{ englishText: [face] }]);
+  });
+
   it("é entregue pela API só ao dono, sem cache e sem falar em preço (CA-COL-03)", async () => {
     const { cookie, userId: owner } = await newSession();
     const { id: cardId } = await newCard();
@@ -584,7 +623,7 @@ describe("coleção completa", () => {
 
     expect(response.headers.get("cache-control")).toBe("no-store");
     const snapshot = await response.json();
-    expect(snapshot).toMatchObject({ version: 2, userId: owner, cards: [{ id: mine.id }] });
+    expect(snapshot).toMatchObject({ version: 3, userId: owner, cards: [{ id: mine.id }] });
     expect(snapshot.cards).toHaveLength(1);
     for (const key of [...Object.keys(snapshot), ...Object.keys(snapshot.cards[0])]) {
       expect(key).not.toMatch(/price|cost|paid|value|preco|valor/i);

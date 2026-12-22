@@ -58,6 +58,7 @@ async function useSampleCards(context: BrowserContext, imageUrl: (name: string) 
     decks: [],
     imageUrl: imageUrl(id),
     imageBackUrl: null,
+    englishText: [],
     addedAt: "2026-12-21T12:00:00.000Z",
   });
   await context.route("**/api/colecao", async (route) => {
@@ -485,6 +486,7 @@ test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados
   await loaded(delver);
   await dialog.getByRole("button", { name: Collection.detail.showBack }).click();
   await loaded(`Verso de ${delver}`);
+  await expect(dialog.getByText("Flying", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: Offline.close }).click();
 
   await page.getByLabel(Offline.search).fill("outpost");

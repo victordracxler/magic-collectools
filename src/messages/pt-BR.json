@@ -147,6 +147,7 @@
     "printingYear": "{set} #{number} · {year}",
     "detail": {
       "where": "Onde está",
+      "englishText": "Texto em inglês",
       "inDeck": "{deck}: {quantity, plural, one {# cópia} other {# cópias}}",
       "showBack": "Ver o verso",
       "showFront": "Ver a frente",

@@ -2,7 +2,8 @@
 
 > **Status: aprovado pelo dono do projeto em 22/12/2026,** com a opção A em P5 a P8 e os cinco PRs de P9.
 > P10, para preparar a comparação de cartas, P11, sobre idiomas raros, e P12, sobre os idiomas da busca, foram
-> acrescentadas por ele no mesmo dia, assim como o nome em inglês na grade e a grade sem internet
+> acrescentadas por ele no mesmo dia, assim como o nome em inglês na grade, a grade sem internet e o texto
+> em inglês no detalhe
 > (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)).
 
 ## Context
@@ -189,6 +190,10 @@ de `<table>`. O conteúdo do detalhe é separado da janela, para poder aparecer 
 
 Na grade, o nome em inglês aparece abaixo de cada carta, com a quantidade (decisão do dono do projeto em
 22/12/2026, depois do teste das telas).
+
+O detalhe traz o texto da carta em inglês, seja qual for o idioma da cópia, também sem internet (decisão do dono
+do projeto em 22/12/2026). O texto vem de `faces`, que a base já guarda, e entra na cópia do aparelho, cujo formato
+passa à versão 3. Os símbolos aparecem como o Scryfall os escreve, por exemplo `{T}`.
 
 **Metas de desempenho** (REQ-NF-01 pede que nasçam aqui), com 642 itens no computador do dono do projeto:
 a coleção responde em até 300 ms no servidor, a busca de cartas em até 200 ms, e filtrar em até 100 ms.

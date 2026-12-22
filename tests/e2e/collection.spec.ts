@@ -589,6 +589,32 @@ test.describe("detalhe da carta", () => {
     ).toHaveCount(0);
   });
 
+  test("mostra o texto da carta em inglês, por face (REQ-COL-14)", async ({ page }) => {
+    await enterWithItems(page, [
+      { card: "solRing" },
+      { card: "delver", language: "en" },
+      { card: "bolt" },
+    ]);
+    const title = dialog(page).getByRole("heading", { name: detail.englishText });
+
+    // Cópia em português: o texto vem em inglês.
+    await open(page, "Anel Solar");
+    await expect(title).toBeVisible();
+    await expect(dialog(page).getByText("{T}: Add {C}{C}.", { exact: true })).toBeVisible();
+    await expect(dialog(page)).not.toContainText("Adicione");
+    await press(page, detail.close);
+
+    await open(page, "Delver of Secrets // Insectile Aberration");
+    for (const text of ["Delver of Secrets", "Insectile Aberration", "Flying"]) {
+      await expect(dialog(page).getByText(text, { exact: true })).toBeVisible();
+    }
+    await press(page, detail.close);
+
+    // Sem texto na base, a parte não aparece.
+    await open(page, "Raio");
+    await expect(title).toHaveCount(0);
+  });
+
   test("mostra a imagem grande, volta à normal se ela falhar e vira a de duas faces", async ({
     page,
   }) => {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { CardFaces, CardFacts, CardHeading } from "@/components/collection/card-info";
+import { CardFaces, CardFacts, CardHeading, CardText } from "@/components/collection/card-info";
 import { CollectionGrid } from "@/components/collection/collection-grid";
 import { buttonClass, mutedClass, useCardLabels } from "@/components/collection/ui";
 import { useViewMode } from "@/components/collection/use-view-mode";
@@ -141,6 +141,7 @@ function CardDetail({ card, onClose }: { card: OfflineCard; onClose: () => void 
         <div className="min-w-0 space-y-4">
           <CardHeading card={card} />
           <CardFacts card={card} />
+          <CardText card={card} />
         </div>
       </div>
       <button

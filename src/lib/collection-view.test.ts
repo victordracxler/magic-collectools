@@ -27,6 +27,7 @@ const card = (id: string, changes: Partial<OfflineCard> = {}): OfflineCard => ({
   decks: [],
   imageUrl: null,
   imageBackUrl: null,
+  englishText: [],
   addedAt: "2026-12-21T12:00:00.000Z",
   ...changes,
 });

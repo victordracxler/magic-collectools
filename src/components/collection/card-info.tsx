@@ -42,6 +42,24 @@ export function CardFacts({ card }: { card: OfflineCard }) {
   );
 }
 
+/** Texto da carta em inglês, seja qual for o idioma da cópia. */
+export function CardText({ card }: { card: OfflineCard }) {
+  const t = useTranslations("Collection");
+  if (card.englishText.length === 0) return null;
+  return (
+    <section className="space-y-2">
+      <h3 className="font-medium">{t("detail.englishText")}</h3>
+      {card.englishText.map(({ name, text }, index) => (
+        <div key={index} lang="en">
+          {/* O nome só distingue as faces: o da carta inteira já está no título. */}
+          {name !== card.name && <p className={mutedClass}>{name}</p>}
+          <p className="break-words whitespace-pre-line">{text}</p>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function Attribute({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
