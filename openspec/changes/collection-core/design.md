@@ -155,7 +155,7 @@ responde como inexistente (404), sem revelar que existe.
 
 | Rota | Uso |
 |---|---|
-| `GET /api/cartas?nome=` | Até 20 cartas, por nome em inglês ou impresso |
+| `GET /api/cartas?nome=` | Até 20 cartas, por nome em inglês ou impresso, com o nome em inglês e em português (P12) |
 | `GET /api/cartas/[oracleId]/impressoes` | Edições de uma carta, com idiomas e acabamentos |
 | `GET /api/colecao` | Coleção inteira; é também o snapshot offline |
 | `POST /api/colecao/itens` | Adicionar |
@@ -184,6 +184,9 @@ padroniza autorização e erros nas rotas, e o scan precisará delas.
 
 Na implementação, a tabela virou uma grade com papéis ARIA, porque `content-visibility` não vale em linhas
 de `<table>`. O conteúdo do detalhe é separado da janela, para poder aparecer em outro lugar da página.
+
+Na grade, o nome em inglês aparece abaixo de cada carta, com a quantidade (decisão do dono do projeto em
+22/12/2026, depois do teste das telas).
 
 **Metas de desempenho** (REQ-NF-01 pede que nasçam aqui), com 642 itens no computador do dono do projeto:
 a coleção responde em até 300 ms no servidor, a busca de cartas em até 200 ms, e filtrar em até 100 ms.
@@ -334,3 +337,12 @@ adicionar ao deck a partir da comparação neste momento. **Decisão em 22/12/20
 83 edições só existem em idiomas fora da nossa lista, como o phyrexiano. **Decisão em 22/12/2026: aceitar.** O
 cadastro aceita os idiomas da lista, mesmo que o Scryfall ainda não tenha a carta neles, e também qualquer outro
 em que aquela impressão exista.
+
+### P12. Idiomas no resultado da busca
+
+**Decisão em 22/12/2026, depois do teste das telas.** O resultado da busca mostra só os nomes em português e em
+inglês. Quem digita o nome em outro idioma ainda encontra a carta, mas ela aparece só em inglês. Como o resultado
+para em 20 cartas, as achadas pelo nome em português ou em inglês vêm primeiro.
+
+O idioma da cópia não muda: uma carta em japonês continua podendo ser cadastrada e aparece na coleção com o nome
+impresso nela (REQ-COL-07).

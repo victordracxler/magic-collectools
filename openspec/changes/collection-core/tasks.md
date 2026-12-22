@@ -134,6 +134,14 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Teste que falha primeiro: sem rede, buscar pelo nome em português e pelo nome em inglês acha a mesma carta, e o detalhe mostra o local e a imagem.
   - Verificar: `npm run test:e2e` passa.
 - [ ] 5.3 **Aceite no celular com dados reais (CA-PLA-01).** O dono do projeto instala o app pelo `./scripts/celular.sh`, cadastra cartas suas, ativa o modo avião, abre a coleção, vê uma carta com imagem e a encontra pela busca. Verificar: resultado e data registrados aqui; sem isso, a tarefa fica aberta.
+- [x] 5.5 **Mostrar só português e inglês no resultado da busca [P12].**
+  - Arquivos: alterar `src/server/cards/search.ts`, `tests/integration/cards.test.ts`, `tests/support/cards.ts` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: o nome em espanhol acha a carta, que aparece só em inglês, mesmo que exista em português; as achadas em português ou inglês vêm antes, inclusive quando as de outros idiomas passam de 20.
+  - Verificar: `npm run test:integration` e `npm run test:e2e` passam, e a busca com 3 letras continua em até 200 ms com a base real.
+- [x] 5.6 **Nome em inglês abaixo da carta na grade.**
+  - Arquivos: alterar `src/components/collection/collection-grid.tsx` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: carta em português mostra o nome em inglês abaixo da imagem, em desktop e celular.
+  - Verificar: `npm run test:e2e` passa.
 - [ ] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
 
 ## Workflow follow-up

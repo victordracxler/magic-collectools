@@ -293,11 +293,41 @@ describe("busca de cartas por nome", () => {
     expect(await searchCards("LIGHTNING  str")).toEqual(expected);
   });
 
-  it("mostra o nome em outro idioma só quando foi ele que a pessoa digitou", async () => {
-    await save("Lightning Helix", "Hélice de Rayos", { lang: "es" });
+  it("acha pelo nome em outro idioma, mas mostra a carta só em inglês (P12)", async () => {
+    const { oracleId } = await save("Lightning Helix", "Hélice de Rayos", { lang: "es" });
+    await save("Lightning Helix", "Hélice de Raios", { oracleId });
+    await save("Lightning Helix", null, { oracleId });
 
-    expect(await searchCards("helice")).toMatchObject([{ printedName: "Hélice de Rayos" }]);
-    expect(await searchCards("helix")).toMatchObject([{ printedName: null }]);
+    expect(await searchCards("rayos")).toEqual([
+      { oracleId, name: "Lightning Helix", printedName: null },
+    ]);
+    // Em português ou em inglês, os dois nomes aparecem.
+    const both = [{ oracleId, name: "Lightning Helix", printedName: "Hélice de Raios" }];
+    expect(await searchCards("raios")).toEqual(both);
+    expect(await searchCards("helix")).toEqual(both);
+  });
+
+  it("traz antes as cartas achadas em português ou inglês (P12)", async () => {
+    for (let i = 0; i < 21; i++) await save(`Beast ${i}`, `Dragon ${i}`, { lang: "fr" });
+    await save("Zap", "Fogo do Dragonete");
+    await save("Shivan Dragon", null);
+
+    expect((await found("dragon")).slice(0, 2)).toEqual(["Shivan Dragon", "Zap"]);
+    expect(await found("dragon")).toHaveLength(20);
+  });
+
+  it("o nome em outro idioma não muda a ordem nem esconde o nome em português (P12)", async () => {
+    for (let i = 10; i < 29; i++) await save(`Angry ${i}`, null);
+    const { oracleId } = await save("Admonition Angel", null);
+    await save("Admonition Angel", "Angelo del Monito", { oracleId, lang: "it" });
+    await save("Admonition Angel", "Anjo da Admoestação", { oracleId });
+
+    const matches = await searchCards("ang");
+    expect(matches[0]).toMatchObject({ name: "Angry 10" });
+    expect(matches[19]).toMatchObject({
+      name: "Admonition Angel",
+      printedName: "Anjo da Admoestação",
+    });
   });
 
   it("mostra o nome em português mesmo que a edição mais nova não o traga", async () => {

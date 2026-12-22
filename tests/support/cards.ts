@@ -51,6 +51,7 @@ export const CARDS = {
   /** Em português não tem imagem própria. */
   bolt: card(1, { ...bolt, imageUrl: image("raio") }),
   boltPt: card(2, { ...bolt, lang: "pt", printedName: "Raio" }),
+  boltEs: card(9, { ...bolt, lang: "es", printedName: "Rayo" }),
   /** Outra edição, só em inglês e sem foil. */
   boltClue: card(3, {
     ...bolt,

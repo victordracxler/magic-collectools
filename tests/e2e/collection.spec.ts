@@ -151,6 +151,17 @@ test.describe("ver a coleção", () => {
     await expect(page.getByLabel(filters.name)).toHaveValue("");
   });
 
+  test("na grade, o nome em inglês aparece abaixo da carta", async ({ page }) => {
+    await enterWithItems(page, [{ card: "bolt", quantity: 4 }]);
+    await page.getByRole("button", { name: Collection.modes.grid }).click();
+
+    const image = gridItems(page).getByRole("img", { name: "Raio" });
+    const name = gridItems(page).getByText("Lightning Bolt", { exact: true });
+    await expect(name).toBeVisible();
+    const [imageBox, nameBox] = [await image.boundingBox(), await name.boundingBox()];
+    expect(nameBox!.y).toBeGreaterThanOrEqual(imageBox!.y + imageBox!.height);
+  });
+
   test("carta sem imagem mostra nome e edição na grade", async ({ page }) => {
     await enterWithItems(page, [{ card: "outpost", language: "en" }]);
     await page.getByRole("button", { name: Collection.modes.grid }).click();
@@ -229,6 +240,17 @@ test.describe("adicionar cartas", () => {
       { quantity: 3, finish: "foil", condition: "SP", language: "pt" },
       { quantity: 1, finish: "nonfoil", condition: "SP", language: "pt" },
     ]);
+  });
+
+  test("nome em outro idioma acha a carta, mostrada só em inglês (P12)", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    const results = page.getByRole("list", { name: addCard.results }).getByRole("listitem");
+
+    await page.getByLabel(addCard.search).fill("rayo");
+    await expect(results).toHaveText(["Lightning Bolt"]);
+    await page.getByLabel(addCard.search).fill("raio");
+    await expect(results).toHaveText(["RaioLightning Bolt"]);
   });
 
   test("dois toques seguidos em Adicionar gravam uma vez", async ({ page }) => {

@@ -1,12 +1,14 @@
 import "server-only";
 
-import type { Card, Prisma } from "@/generated/prisma/client";
+import { Prisma, type Card } from "@/generated/prisma/client";
 import { FINISHES, LANGUAGES } from "@/lib/cards";
 import { normalizeText } from "@/lib/search";
 
 import { getDb } from "../db";
 
 const MAX_RESULTS = 20;
+/** Idiomas em que a busca mostra o nome da carta (P12). */
+const SHOWN_LANGUAGES = ["pt", "en"];
 
 export type CardMatch = { oracleId: string; name: string; printedName: string | null };
 
@@ -31,33 +33,45 @@ export async function cardsReady() {
   return status?.loadedAt != null;
 }
 
-/** Cartas com o texto no nome em inglês ou impresso; primeiro o nome exato e os que começam por ele. */
+/**
+ * Cartas com o texto no nome, em qualquer idioma: primeiro as achadas em português ou inglês e, entre
+ * elas, o nome exato e os que começam por ele. `printedName` só vem em português; quem digita em
+ * outro idioma recebe a carta em inglês.
+ */
 export async function searchCards(name: string): Promise<CardMatch[]> {
   const text = toSearchText(name).replace(/[\\%_]/g, "\\$&");
   // Procurar no meio do nome é mais lento em textos curtos. Só vale a pena se faltarem resultados.
-  const matches = await findCards(text, [`${text}%`, `%\n${text}%`]);
+  const matches = await findCards(text, [`${text}%`, `%\n${text}%`], SHOWN_LANGUAGES);
   return matches.length === MAX_RESULTS ? matches : findCards(text, [`%${text}%`]);
 }
 
 /** `text` já vem com os curingas do LIKE escapados. */
-function findCards(text: string, patterns: string[]) {
+function findCards(text: string, patterns: string[], languages?: string[]) {
   // `search` tem o nome em inglês na primeira linha e o impresso na segunda.
   const inPrinted = `%\n%${text}%`;
   const starts = [`${text}%`, `%\n${text}%`];
   const exact = [text, `${text}\n%`, `%\n${text}`];
+  const shown = Prisma.sql`"lang" = ANY (${SHOWN_LANGUAGES})`;
+  // O nome em outro idioma só conta para as cartas achadas apenas por ele.
+  const matches = (names: string[]) => Prisma.sql`COALESCE(
+    bool_or("search" LIKE ANY (${names})) FILTER (WHERE ${shown}),
+    bool_or("search" LIKE ANY (${names}))
+  )`;
 
   return getDb().$queryRaw<CardMatch[]>`
     SELECT
       "oracleId",
       min("name") AS "name",
-      (array_agg("printedName" ORDER BY "lang" = 'pt' DESC, "search" LIKE ${inPrinted} DESC, "releasedAt" DESC)
-        FILTER (WHERE "printedName" IS NOT NULL AND ("lang" = 'pt' OR "search" LIKE ${inPrinted})))[1] AS "printedName"
+      (array_agg("printedName" ORDER BY "search" LIKE ${inPrinted} DESC, "releasedAt" DESC)
+        FILTER (WHERE "printedName" IS NOT NULL AND "lang" = 'pt'))[1] AS "printedName"
     FROM "card"
     WHERE "search" LIKE ANY (${patterns}) AND NOT "replaced"
+      ${languages ? Prisma.sql`AND "lang" = ANY (${languages})` : Prisma.empty}
     GROUP BY "oracleId"
     ORDER BY
-      bool_or("search" LIKE ANY (${exact})) DESC,
-      bool_or("search" LIKE ANY (${starts})) DESC,
+      bool_or(${shown}) DESC,
+      ${matches(exact)} DESC,
+      ${matches(starts)} DESC,
       min("name")
     LIMIT ${MAX_RESULTS}`;
 }
