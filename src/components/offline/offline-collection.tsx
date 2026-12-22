@@ -5,7 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CardFaces, CardFacts, CardHeading } from "@/components/collection/card-info";
+import { CollectionGrid } from "@/components/collection/collection-grid";
 import { buttonClass, mutedClass, useCardLabels } from "@/components/collection/ui";
+import { useViewMode } from "@/components/collection/use-view-mode";
+import { ViewModeToggle } from "@/components/collection/view-mode-toggle";
 import { applyView, DEFAULT_VIEW, displayName } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 import { readSnapshot } from "@/lib/offline/store";
@@ -20,6 +23,7 @@ export function OfflineCollection() {
   const locale = useLocale();
   const labels = useCardLabels();
   const online = useOnline();
+  const [mode] = useViewMode();
   // `undefined` enquanto lê o aparelho; `null` quando não há cópia.
   const [copy, setCopy] = useState<Copy | null>();
   const [query, setQuery] = useState("");
@@ -64,35 +68,49 @@ export function OfflineCollection() {
                   className="block min-h-11 w-full rounded-md border border-zinc-400 bg-transparent px-3 text-base dark:border-zinc-600"
                 />
               </label>
-              <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
-                {t("count", { count: cards.length })}
-              </p>
-              <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                {cards.map((card) => (
-                  <li key={card.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelected(card)}
-                      className="flex min-h-14 w-full items-center justify-between gap-4 py-2 text-left"
-                    >
-                      <span className="min-w-0">
-                        <span className="block font-medium">{displayName(card)}</span>
-                        {card.printedName && (
-                          <span className={`block ${mutedClass}`}>{card.name}</span>
-                        )}
-                        <span className={`block ${mutedClass}`}>{card.setName}</span>
-                        <span className={`flex flex-wrap gap-x-2 ${mutedClass}`}>
-                          <span>{labels.finish(card.finish)}</span> <span>{card.condition}</span>{" "}
-                          <span>{labels.language(card.language)}</span>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <p role="status" className={mutedClass}>
+                  {t("count", { count: cards.length })}
+                </p>
+                <ViewModeToggle />
+              </div>
+              {mode === "grid" ? (
+                <CollectionGrid
+                  label={t("title")}
+                  cards={cards}
+                  onOpen={(id) => setSelected(cards.find((card) => card.id === id))}
+                />
+              ) : (
+                <ul
+                  aria-label={t("title")}
+                  className="divide-y divide-zinc-200 dark:divide-zinc-800"
+                >
+                  {cards.map((card) => (
+                    <li key={card.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelected(card)}
+                        className="flex min-h-14 w-full items-center justify-between gap-4 py-2 text-left"
+                      >
+                        <span className="min-w-0">
+                          <span className="block font-medium">{displayName(card)}</span>
+                          {card.printedName && (
+                            <span className={`block ${mutedClass}`}>{card.name}</span>
+                          )}
+                          <span className={`block ${mutedClass}`}>{card.setName}</span>
+                          <span className={`flex flex-wrap gap-x-2 ${mutedClass}`}>
+                            <span>{labels.finish(card.finish)}</span> <span>{card.condition}</span>{" "}
+                            <span>{labels.language(card.language)}</span>
+                          </span>
                         </span>
-                      </span>
-                      <span className="shrink-0 tabular-nums">
-                        {t("quantity", { quantity: card.quantity })}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+                        <span className="shrink-0 tabular-nums">
+                          {t("quantity", { quantity: card.quantity })}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </>
           )}
         </>

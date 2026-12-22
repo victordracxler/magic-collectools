@@ -15,6 +15,7 @@ import { CollectionTable } from "./collection-table";
 import { ItemDialog } from "./item-detail";
 import { Message, mutedClass, primaryClass } from "./ui";
 import { useViewMode } from "./use-view-mode";
+import { ViewModeToggle } from "./view-mode-toggle";
 
 /** Avisos da última gravação e o item a que se referem, se ele ainda existir. */
 type Notices = { itemId?: string; lines: string[] };
@@ -30,7 +31,7 @@ export function CollectionBrowser({
   const t = useTranslations("Collection");
   const params = useSearchParams();
   const [view, setView] = useState(() => viewFromParams(new URLSearchParams(params)));
-  const [mode, setMode] = useViewMode();
+  const [mode] = useViewMode();
   const [selectedId, setSelectedId] = useState<string>();
   // Vale também para a página: se a janela fechar antes da resposta, o aviso não se perde.
   const [notices, setNotices] = useState<Notices>();
@@ -104,19 +105,7 @@ export function CollectionBrowser({
         <p role="status" className={mutedClass}>
           {shown.length > 0 ? t("summary", { items: shown.length, copies }) : t("filters.none")}
         </p>
-        <div role="group" aria-label={t("modes.label")} className="flex gap-1">
-          {(["list", "grid"] as const).map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={mode === option}
-              onClick={() => setMode(option)}
-              className="min-h-11 rounded-md px-4 text-sm font-medium aria-pressed:bg-zinc-200 dark:aria-pressed:bg-zinc-800"
-            >
-              {t(`modes.${option}`)}
-            </button>
-          ))}
-        </div>
+        <ViewModeToggle />
       </div>
       {shown.length > 0 &&
         (mode === "grid" ? (

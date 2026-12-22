@@ -491,3 +491,38 @@ test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados
   await items.getByRole("button").click();
   await expect(dialog).toContainText(Offline.noImage);
 });
+
+test("sem rede, continua na grade escolhida na coleção e pode voltar à lista", async ({
+  page,
+  context,
+  images,
+}) => {
+  await useRealCards(context, images.url);
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [{ card: "bolt", quantity: 4 }, { card: "outpost" }]);
+  await page.reload();
+  await page.getByRole("button", { name: Collection.modes.grid }).click();
+  await expect(page.getByText(imagesReady(1, 1))).toBeVisible();
+  await appInstalled(page);
+  await context.setOffline(true);
+  await page.goto("/colecao");
+
+  await expect(page).toHaveURL("/offline");
+  const items = page.getByRole("list", { name: Offline.title }).getByRole("listitem");
+  const image = items.getByRole("img", { name: "Raio" });
+  await expect(items).toHaveCount(2);
+  await expect(items.getByText("Lightning Bolt", { exact: true })).toBeVisible();
+  await expect
+    .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+    .toBeGreaterThan(0);
+
+  await page.getByLabel(Offline.search).fill("raio");
+  await expect(items).toHaveCount(1);
+  await items.getByRole("button").click();
+  await expect(page.getByRole("dialog")).toContainText("Lightning Bolt");
+  await page.getByRole("dialog").getByRole("button", { name: Offline.close }).click();
+
+  await page.getByRole("button", { name: Collection.modes.list }).click();
+  await expect(items).toHaveCount(1);
+  await expect(image).toHaveCount(0);
+});

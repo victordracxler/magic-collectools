@@ -199,7 +199,8 @@ O snapshot passa à versão 2, com nome impresso, edição, número, acabamento,
 e as duas imagens. Cópias da versão 1 já são ignoradas até a próxima sincronização. Depois de qualquer
 alteração, a tela avisa o `CollectionSync`, que atualiza a cópia; se uma sincronização estiver em curso,
 ela é interrompida e outra roda em seguida, para a alteração não esperar centenas de imagens terminarem de
-baixar. As imagens já guardadas são mantidas. Sem conexão, adicionar, editar e remover ficam desabilitados, com "requer conexão".
+baixar. As imagens já guardadas são mantidas. A consulta sem internet também tem lista e grade, com a escolha feita na
+coleção (decisão do dono do projeto em 22/12/2026, depois do teste das telas). Sem conexão, adicionar, editar e remover ficam desabilitados, com "requer conexão".
 
 ### 7. Testes
 

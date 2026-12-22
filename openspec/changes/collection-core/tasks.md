@@ -142,6 +142,10 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Arquivos: alterar `src/components/collection/collection-grid.tsx` e `tests/e2e/collection.spec.ts`.
   - Teste que falha primeiro: carta em português mostra o nome em inglês abaixo da imagem, em desktop e celular.
   - Verificar: `npm run test:e2e` passa.
+- [x] 5.7 **Grade também na consulta sem internet.**
+  - Arquivos: criar `src/components/collection/view-mode-toggle.tsx`; alterar `offline-collection.tsx`, `collection-browser.tsx` e `tests/e2e/offline.spec.ts`.
+  - Teste que falha primeiro: quem deixou a coleção em grade a vê em grade sem rede, com as imagens; dá para buscar, abrir a carta e voltar à lista.
+  - Verificar: `npm run test:e2e` passa, em desktop e celular.
 - [ ] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
 
 ## Workflow follow-up
