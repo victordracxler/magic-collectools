@@ -21,14 +21,7 @@ import {
   type ItemErrors,
   type ItemValues,
 } from "./item-fields";
-import {
-  buttonClass,
-  Message,
-  primaryClass,
-  StepPanel,
-  useErrorText,
-  useSave,
-} from "./ui";
+import { buttonClass, Message, primaryClass, StepPanel, useErrorText, useSave } from "./ui";
 
 type DetailProps = {
   card: OfflineCard;

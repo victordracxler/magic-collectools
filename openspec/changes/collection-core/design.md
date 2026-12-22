@@ -195,7 +195,8 @@ leitura e até 56 ms nas seguintes.
 O snapshot passa à versão 2, com nome impresso, edição, número, acabamento, condição, idioma, local, decks
 e as duas imagens. Cópias da versão 1 já são ignoradas até a próxima sincronização. Depois de qualquer
 alteração, a tela avisa o `CollectionSync`, que atualiza a cópia; se uma sincronização estiver em curso,
-outra roda em seguida. Sem conexão, adicionar, editar e remover ficam desabilitados, com "requer conexão".
+ela é interrompida e outra roda em seguida, para a alteração não esperar centenas de imagens terminarem de
+baixar. As imagens já guardadas são mantidas. Sem conexão, adicionar, editar e remover ficam desabilitados, com "requer conexão".
 
 ### 7. Testes
 

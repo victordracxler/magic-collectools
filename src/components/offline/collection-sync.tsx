@@ -56,6 +56,9 @@ export function CollectionSync({ userId }: { userId: string }) {
     return () => {
       window.removeEventListener("online", start);
       window.removeEventListener(COLLECTION_CHANGED, start);
+      // Ao sair ou trocar de conta, não repete: apagaria a cópia de quem entrou.
+      again.current = false;
+      running.current?.abort();
     };
   }, [sync]);
 
@@ -70,8 +73,9 @@ export function CollectionSync({ userId }: { userId: string }) {
       {copy ? (
         <p>{t("copyReady", { date: formatSyncedAt(copy.syncedAt, locale) })}</p>
       ) : (
-        <p>{t(status.failed ? "copyFailed" : "copyRunning")}</p>
+        status.running && <p>{t("copyRunning")}</p>
       )}
+      <div role="status">{!status.running && status.failed && <p>{t("copyFailed")}</p>}</div>
       {copy && copy.images.total > 0 && (
         <p>
           {t("images", { ready: copy.images.total - missing, total: copy.images.total })}

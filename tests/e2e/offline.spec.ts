@@ -310,18 +310,49 @@ test("duas alterações seguidas deixam a cópia com a última", async ({ page, 
   await giveItems(email, [{ card: "bolt" }]);
   await page.reload();
   await expect(page.getByText(imagesReady(1, 1))).toBeVisible();
-  // A segunda alteração chega enquanto a cópia da primeira ainda está a caminho.
+  // A resposta da primeira alteração fica presa até a segunda ser salva.
+  let release = () => {};
+  const secondSaved = new Promise<void>((resolve) => (release = resolve));
+  let first = true;
   await context.route("**/api/colecao", async (route) => {
     const response = await route.fetch();
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const hold = first;
+    first = false;
+    if (hold) await secondSaved;
     await route.fulfill({ response }).catch(() => undefined);
   });
 
   await setQuantity(page, "Raio", "2");
   await setQuantity(page, "Raio", "3");
+  release();
 
   await expectCopy(context, (offline) =>
     expect(offline.getByRole("listitem")).toContainText("3 cópias", { timeout: 500 }),
+  );
+});
+
+test("se a cópia não se atualizar após uma alteração, avisa e deixa tentar de novo", async ({
+  page,
+  context,
+  images,
+}) => {
+  await useRealCards(context, images.url);
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [{ card: "bolt" }]);
+  await page.reload();
+  await expect(page.getByText(imagesReady(1, 1))).toBeVisible();
+  await context.route("**/api/colecao", (route) => route.fulfill({ status: 500, body: "{}" }));
+
+  await setQuantity(page, "Raio", "2");
+
+  await expect(page.getByRole("status").getByText(Offline.copyFailed)).toBeVisible();
+  await expect(page.getByText(/^Coleção disponível sem internet/)).toBeVisible();
+  await context.unroute("**/api/colecao");
+  await useRealCards(context, images.url);
+  await page.getByRole("button", { name: Offline.retry }).click();
+  await expect(page.getByText(Offline.copyFailed)).toHaveCount(0);
+  await expectCopy(context, (offline) =>
+    expect(offline.getByRole("listitem")).toContainText("2 cópias", { timeout: 500 }),
   );
 });
 
@@ -418,6 +449,10 @@ test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados
     await page.getByLabel(Offline.search).fill(name);
     await expect(items).toHaveCount(1);
     await expect(items).toContainText("Raio");
+  }
+  // Distingue itens da mesma carta sem precisar abrir cada um.
+  for (const text of [Collection.finishes.foil, "SP", Collection.languages.pt]) {
+    await expect(items).toContainText(text);
   }
   await items.getByRole("button").click();
   for (const text of [

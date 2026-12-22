@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CardFaces, CardFacts, CardHeading } from "@/components/collection/card-info";
-import { buttonClass, mutedClass } from "@/components/collection/ui";
+import { buttonClass, mutedClass, useCardLabels } from "@/components/collection/ui";
 import { applyView, DEFAULT_VIEW, displayName } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 import { readSnapshot } from "@/lib/offline/store";
@@ -18,6 +18,7 @@ type Copy = NonNullable<Awaited<ReturnType<typeof readSnapshot>>>;
 export function OfflineCollection() {
   const t = useTranslations("Offline");
   const locale = useLocale();
+  const labels = useCardLabels();
   const online = useOnline();
   // `undefined` enquanto lê o aparelho; `null` quando não há cópia.
   const [copy, setCopy] = useState<Copy | null>();
@@ -80,6 +81,10 @@ export function OfflineCollection() {
                           <span className={`block ${mutedClass}`}>{card.name}</span>
                         )}
                         <span className={`block ${mutedClass}`}>{card.setName}</span>
+                        <span className={`flex flex-wrap gap-x-2 ${mutedClass}`}>
+                          <span>{labels.finish(card.finish)}</span> <span>{card.condition}</span>{" "}
+                          <span>{labels.language(card.language)}</span>
+                        </span>
                       </span>
                       <span className="shrink-0 tabular-nums">
                         {t("quantity", { quantity: card.quantity })}
