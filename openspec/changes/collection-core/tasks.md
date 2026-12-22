@@ -123,18 +123,46 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
 
 ## 5. PR 5: offline com dados reais e aceite
 
-- [ ] 5.1 **Atualizar a cópia do aparelho após cada alteração.**
+- [x] 5.1 **Atualizar a cópia do aparelho após cada alteração.**
   - Arquivos: alterar `src/components/offline/collection-sync.tsx`, `src/lib/offline/sync.ts` e `tests/e2e/offline.spec.ts`.
   - O componente escuta `colecao-alterada`; se já houver uma sincronização em curso, faz outra em seguida. As imagens de frente e verso são baixadas.
   - Teste que falha primeiro: adicionar uma carta e ficar sem rede logo após a sincronização mostra a carta em `/offline`; duas alterações seguidas deixam a cópia com a última; remover um item apaga a imagem que ninguém mais usa.
   - Verificar: `npm run test:e2e` passa.
-- [ ] 5.2 **Consulta offline completa (REQ-PLA-04 e 05).**
+- [x] 5.2 **Consulta offline completa (REQ-PLA-04 e 05).**
   - Arquivos: alterar `src/components/offline/offline-collection.tsx`, `tests/e2e/offline.spec.ts` e `src/messages/pt-BR.json`.
   - Usa `applyView()` na busca e mostra nome impresso, edição, acabamento, condição, idioma, local, decks e verso, sem nenhuma ação de edição.
   - Teste que falha primeiro: sem rede, buscar pelo nome em português e pelo nome em inglês acha a mesma carta, e o detalhe mostra o local e a imagem.
   - Verificar: `npm run test:e2e` passa.
 - [ ] 5.3 **Aceite no celular com dados reais (CA-PLA-01).** O dono do projeto instala o app pelo `./scripts/celular.sh`, cadastra cartas suas, ativa o modo avião, abre a coleção, vê uma carta com imagem e a encontra pela busca. Verificar: resultado e data registrados aqui; sem isso, a tarefa fica aberta.
-- [ ] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
+- [x] 5.5 **Mostrar só português e inglês no resultado da busca [P12].**
+  - Arquivos: alterar `src/server/cards/search.ts`, `tests/integration/cards.test.ts`, `tests/support/cards.ts` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: o nome em espanhol acha a carta, que aparece só em inglês, mesmo que exista em português; as achadas em português ou inglês vêm antes, inclusive quando as de outros idiomas passam de 20.
+  - Verificar: `npm run test:integration` e `npm run test:e2e` passam, e a busca com 3 letras continua em até 200 ms com a base real.
+- [x] 5.6 **Nome em inglês abaixo da carta na grade.**
+  - Arquivos: alterar `src/components/collection/collection-grid.tsx` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: carta em português mostra o nome em inglês abaixo da imagem, em desktop e celular.
+  - Verificar: `npm run test:e2e` passa.
+- [x] 5.7 **Grade também na consulta sem internet.**
+  - Arquivos: criar `src/components/collection/view-mode-toggle.tsx`; alterar `offline-collection.tsx`, `collection-browser.tsx` e `tests/e2e/offline.spec.ts`.
+  - Teste que falha primeiro: quem deixou a coleção em grade a vê em grade sem rede, com as imagens; dá para buscar, abrir a carta e voltar à lista.
+  - Verificar: `npm run test:e2e` passa, em desktop e celular.
+- [x] 5.8 **Trocar a edição de uma carta pela tela (REQ-COL-10).** Lacuna achada na conferência final: a rota já aceitava, mas a tela da tarefa 4.4 não oferecia.
+  - Arquivos: criar `src/components/collection/printing-picker.tsx`; alterar `add-card.tsx`, `item-detail.tsx`, `item-fields.tsx` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: trocar a edição grava a nova e ajusta o acabamento que ela não tem; cancelar a escolha não muda nada; carta de uma só edição não oferece a troca.
+  - Verificar: `npm run test:e2e` passa, em desktop e celular.
+- [x] 5.9 **Busca sempre visível na tela de adicionar,** no lugar do botão "Trocar de carta".
+  - Arquivos: alterar `src/components/collection/add-card.tsx`, `src/messages/pt-BR.json` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: com uma carta escolhida, tocar na busca reabre os resultados sem perder o que foi preenchido; digitar substitui o texto anterior; escolher outra carta troca a atual.
+  - Verificar: `npm run test:e2e` passa, em desktop e celular.
+- [x] 5.10 **Texto da carta em inglês no detalhe (REQ-COL-14).**
+  - Arquivos: alterar `src/server/collection/items.ts`, `src/lib/offline/snapshot.ts`, `src/components/collection/card-info.tsx`, `item-detail.tsx`, `offline-collection.tsx`, `src/messages/pt-BR.json` e os testes da coleção e do modo sem internet.
+  - Teste que falha primeiro: cópia em português traz o texto em inglês; carta de duas faces traz o de cada uma; sem a impressão em inglês, vale a edição em inglês mais nova; sem internet, o texto também aparece.
+  - Verificar: `npm run test:integration` e `npm run test:e2e` passam, e a coleção continua respondendo em até 300 ms.
+- [x] 5.11 **Ordenar pelo nome em inglês (REQ-COL-09).**
+  - Arquivos: alterar `src/lib/collection-view.ts`, `src/lib/collection-view.test.ts`, `src/messages/pt-BR.json` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: cópias em português seguem a ordem do nome em inglês, na ordem por nome e no desempate das outras.
+  - Verificar: `npm test` e `npm run test:e2e` passam.
+- [x] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
 
 ## Workflow follow-up
 

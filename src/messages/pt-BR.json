@@ -61,7 +61,7 @@
       "none": "Nenhuma carta atende a esses filtros."
     },
     "sorts": {
-      "nome": "Nome",
+      "nome": "Nome em inglês",
       "edicao": "Edição e número",
       "quantidade": "Quantidade",
       "inclusao": "Data de inclusão"
@@ -127,7 +127,6 @@
       "choosePrinting": "Escolha a edição",
       "filterPrintings": "Filtrar edições",
       "noPrintings": "Nenhuma edição com esse nome.",
-      "otherCard": "Trocar de carta",
       "otherPrinting": "Trocar de edição",
       "submit": "Adicionar",
       "saving": "Salvando…",
@@ -148,6 +147,7 @@
     "printingYear": "{set} #{number} · {year}",
     "detail": {
       "where": "Onde está",
+      "englishText": "Texto em inglês",
       "inDeck": "{deck}: {quantity, plural, one {# cópia} other {# cópias}}",
       "showBack": "Ver o verso",
       "showFront": "Ver a frente",

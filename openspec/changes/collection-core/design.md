@@ -1,7 +1,9 @@
 # Design: collection-core
 
 > **Status: aprovado pelo dono do projeto em 22/12/2026,** com a opção A em P5 a P8 e os cinco PRs de P9.
-> P10, para preparar a comparação de cartas, e P11, sobre idiomas raros, foram acrescentadas por ele no mesmo dia
+> P10, para preparar a comparação de cartas, P11, sobre idiomas raros, e P12, sobre os idiomas da busca, foram
+> acrescentadas por ele no mesmo dia, assim como o nome em inglês na grade, a grade sem internet e o texto
+> em inglês no detalhe
 > (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)).
 
 ## Context
@@ -155,7 +157,7 @@ responde como inexistente (404), sem revelar que existe.
 
 | Rota | Uso |
 |---|---|
-| `GET /api/cartas?nome=` | Até 20 cartas, por nome em inglês ou impresso |
+| `GET /api/cartas?nome=` | Até 20 cartas, por nome em inglês ou impresso, com o nome em inglês e em português (P12) |
 | `GET /api/cartas/[oracleId]/impressoes` | Edições de uma carta, com idiomas e acabamentos |
 | `GET /api/colecao` | Coleção inteira; é também o snapshot offline |
 | `POST /api/colecao/itens` | Adicionar |
@@ -171,19 +173,28 @@ padroniza autorização e erros nas rotas, e o scan precisará delas.
 - **`/colecao`:** tabela no PC, lista compacta no celular e, nos dois, um botão para a grade de imagens
   (P3). A escolha fica guardada no aparelho.
 - **Filtros:** nome, edição, acabamento, condição, idioma e local. **Ordem:** nome, edição, quantidade e
-  data de inclusão. Filtros e ordem ficam no endereço da página, para voltar ao mesmo ponto.
+  data de inclusão. A ordem por nome usa o nome em inglês (decisão do dono do projeto em 22/12/2026), que também
+  desempata as outras. Filtros e ordem ficam no endereço da página, para voltar ao mesmo ponto.
 - **Tudo é filtrado no navegador,** sobre a coleção inteira. Com centenas de itens isso responde na hora
   e usa o mesmo código da consulta offline. Linhas fora da tela não são desenhadas, e as imagens só
   carregam ao aparecer.
 - **Adicionar:** digitar o nome, escolher a edição e preencher quantidade, acabamento, condição, idioma e
   local. Só aparecem os acabamentos que a impressão tem. Depois de salvar, o formulário volta à busca com
-  condição, idioma e local mantidos, para cadastrar várias em sequência.
+  condição, idioma e local mantidos, para cadastrar várias em sequência. A busca fica sempre na tela, para trocar
+  de carta a qualquer momento (decisão do dono do projeto em 22/12/2026, depois do teste das telas).
 - **Detalhe:** imagem, atributos, edição, remoção e onde a carta está. Com alocação, os decks aparecem
   primeiro; sem ela, o local ou "Sem local" (CA-COL-02).
 - **Locais:** criar durante o cadastro, e renomear ou excluir em uma tela própria.
 
 Na implementação, a tabela virou uma grade com papéis ARIA, porque `content-visibility` não vale em linhas
 de `<table>`. O conteúdo do detalhe é separado da janela, para poder aparecer em outro lugar da página.
+
+Na grade, o nome em inglês aparece abaixo de cada carta, com a quantidade (decisão do dono do projeto em
+22/12/2026, depois do teste das telas).
+
+O detalhe traz o texto da carta em inglês, seja qual for o idioma da cópia, também sem internet (decisão do dono
+do projeto em 22/12/2026). O texto vem de `faces`, que a base já guarda, e entra na cópia do aparelho, cujo formato
+passa à versão 3. Os símbolos aparecem como o Scryfall os escreve, por exemplo `{T}`.
 
 **Metas de desempenho** (REQ-NF-01 pede que nasçam aqui), com 642 itens no computador do dono do projeto:
 a coleção responde em até 300 ms no servidor, a busca de cartas em até 200 ms, e filtrar em até 100 ms.
@@ -195,7 +206,9 @@ leitura e até 56 ms nas seguintes.
 O snapshot passa à versão 2, com nome impresso, edição, número, acabamento, condição, idioma, local, decks
 e as duas imagens. Cópias da versão 1 já são ignoradas até a próxima sincronização. Depois de qualquer
 alteração, a tela avisa o `CollectionSync`, que atualiza a cópia; se uma sincronização estiver em curso,
-outra roda em seguida. Sem conexão, adicionar, editar e remover ficam desabilitados, com "requer conexão".
+ela é interrompida e outra roda em seguida, para a alteração não esperar centenas de imagens terminarem de
+baixar. As imagens já guardadas são mantidas. A consulta sem internet também tem lista e grade, com a escolha feita na
+coleção (decisão do dono do projeto em 22/12/2026, depois do teste das telas). Sem conexão, adicionar, editar e remover ficam desabilitados, com "requer conexão".
 
 ### 7. Testes
 
@@ -217,7 +230,8 @@ aceita o `import.meta` do formato padrão. O app não muda.
   mínimo de decks.
 - **Delta de `collection`:** passa a ter só o que muda. REQ-COL-01, 02, 04 e 06 ganham as decisões P2, P4,
   P6 e P7. REQ-COL-09 (ver, filtrar e ordenar) e REQ-COL-10 (editar) são novos: HU-COL-02 e HU-COL-03
-  estão no PDF, mas não tinham requisito. Os demais já estão na spec permanente, sem mudança.
+  estão no PDF, mas não tinham requisito. REQ-COL-14 (texto em inglês no detalhe) veio do teste das telas; 11 a 13
+  são da `collection-management-ui`. Os demais já estão na spec permanente, sem mudança.
 - **`tasks.md`:** refeito após a aprovação, seguindo P9.
 - **`decks-allocation`:** aproveita `Deck` e `Allocation`, e confere na tela os avisos que aqui só têm
   teste.
@@ -333,3 +347,12 @@ adicionar ao deck a partir da comparação neste momento. **Decisão em 22/12/20
 83 edições só existem em idiomas fora da nossa lista, como o phyrexiano. **Decisão em 22/12/2026: aceitar.** O
 cadastro aceita os idiomas da lista, mesmo que o Scryfall ainda não tenha a carta neles, e também qualquer outro
 em que aquela impressão exista.
+
+### P12. Idiomas no resultado da busca
+
+**Decisão do dono do projeto em 22/12/2026, depois do teste das telas.** O resultado da busca mostra só os nomes em português e em
+inglês. Quem digita o nome em outro idioma ainda encontra a carta, mas ela aparece só em inglês. Como o resultado
+para em 20 cartas, as achadas pelo nome em português ou em inglês vêm primeiro.
+
+O idioma da cópia não muda: uma carta em japonês continua podendo ser cadastrada e aparece na coleção com o nome
+impresso nela (REQ-COL-07).

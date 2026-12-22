@@ -33,12 +33,23 @@ export async function clearDevice() {
   await caches.delete(IMAGE_CACHE);
 }
 
-/** Troca a cópia inteira em uma transação: ou entra toda, ou a anterior continua. */
+/** Atraso máximo esperado de uma resposta. Diferença maior é relógio do servidor corrigido. */
+const LATE_MS = 60_000;
+
+/**
+ * Troca a cópia inteira em uma transação: ou entra toda, ou a anterior continua. Se outra aba já
+ * guardou uma mais nova, ela fica, e o resultado também é `true`.
+ */
 export async function saveSnapshot({ version, userId, syncedAt, cards }: Snapshot) {
   if (version !== SNAPSHOT_VERSION) return false;
 
   return db.transaction("rw", db.meta, db.cards, async () => {
     if (!(await isOwner(userId))) return false;
+    const saved = await db.meta.get("snapshot");
+    if (saved?.key === "snapshot" && saved.version === version) {
+      const lateBy = Date.parse(saved.syncedAt) - Date.parse(syncedAt);
+      if (lateBy > 0 && lateBy < LATE_MS) return true;
+    }
     await db.cards.clear();
     await db.cards.bulkPut(cards);
     await db.meta.put({ key: "snapshot", version, syncedAt });

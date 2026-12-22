@@ -1,10 +1,9 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { RequiresConnection } from "@/components/offline/connection-status";
-import { largeImage } from "@/lib/card-image";
 import {
   listPrintings,
   removeItem,
@@ -13,25 +12,19 @@ import {
 } from "@/lib/collection-client";
 import { displayName } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
+import type { Printing } from "@/server/cards/search";
 
+import { CardFaces, CardFacts, CardHeading, CardText } from "./card-info";
 import {
+  attributesFor,
   ItemFields,
   parseQuantity,
   toItemAttributes,
   type ItemErrors,
   type ItemValues,
 } from "./item-fields";
-import {
-  buttonClass,
-  CardImage,
-  Message,
-  mutedClass,
-  primaryClass,
-  StepPanel,
-  useCardLabels,
-  useErrorText,
-  useSave,
-} from "./ui";
+import { PrintingPicker } from "./printing-picker";
+import { buttonClass, Message, primaryClass, StepPanel, useErrorText, useSave } from "./ui";
 
 type DetailProps = {
   card: OfflineCard;
@@ -88,11 +81,9 @@ export function ItemDetail({
 }: DetailProps & { save: Save }) {
   const t = useTranslations("Collection");
   const format = useFormatter();
-  const labels = useCardLabels();
   const [step, setStep] = useState<"view" | "edit" | "remove">("view");
   // Fica aqui para continuar na lista mesmo que a edição seja cancelada.
   const [created, setCreated] = useState<StorageLocation[]>([]);
-  const name = displayName(card);
 
   function goTo(next: typeof step) {
     onStart();
@@ -103,30 +94,16 @@ export function ItemDetail({
 
   return (
     <div className="grid gap-6 sm:grid-cols-[14rem_1fr]">
-      <CardFaces key={`${card.imageUrl}|${card.imageBackUrl}`} card={card} />
+      <CardFaces key={`${card.imageUrl}|${card.imageBackUrl}`} card={card} large />
       <StepPanel step={step} className="min-w-0 space-y-4">
-        <div>
-          <h2 className="text-xl font-semibold">{name}</h2>
-          {card.printedName && <p className={mutedClass}>{card.name}</p>}
-          <p className={mutedClass}>
-            {card.setName}{" "}
-            {t("printing", { set: card.setCode.toUpperCase(), number: card.collectorNumber })}
-          </p>
-        </div>
+        <CardHeading card={card} />
         <Message role="status">
           {notices.length > 0 && notices.map((notice) => <p key={notice}>{notice}</p>)}
         </Message>
         {step === "view" && (
           <>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-              <Attribute label={t("columns.quantity")}>{card.quantity}</Attribute>
-              <Attribute label={t("columns.finish")}>{labels.finish(card.finish)}</Attribute>
-              <Attribute label={t("columns.condition")}>
-                {labels.condition(card.condition)}
-              </Attribute>
-              <Attribute label={t("columns.language")}>{labels.language(card.language)}</Attribute>
-            </dl>
-            <Places card={card} />
+            <CardFacts card={card} />
+            <CardText card={card} />
             <RequiresConnection>
               <div className="flex gap-2">
                 <button
@@ -185,57 +162,6 @@ export function ItemDetail({
   );
 }
 
-function Attribute({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className={mutedClass}>{label}</dt>
-      <dd>{children}</dd>
-    </>
-  );
-}
-
-function CardFaces({ card }: { card: OfflineCard }) {
-  const t = useTranslations("Collection");
-  const [back, setBack] = useState(false);
-  const name = displayName(card);
-  const url = back ? card.imageBackUrl : card.imageUrl;
-
-  return (
-    <div className="mx-auto w-56 space-y-2 sm:w-full">
-      <CardImage
-        key={url}
-        sources={[url && largeImage(url), url]}
-        alt={back ? t("detail.backOf", { name }) : name}
-      >
-        <span className="font-medium">{name}</span>
-        <span className={mutedClass}>{card.setName}</span>
-      </CardImage>
-      {card.imageBackUrl && (
-        <button type="button" onClick={() => setBack(!back)} className={`${buttonClass} w-full`}>
-          {t(back ? "detail.showFront" : "detail.showBack")}
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** Os decks vêm primeiro; "Sem local" só aparece quando não há nem deck nem local (CA-COL-02). */
-function Places({ card: { decks, location } }: { card: OfflineCard }) {
-  const t = useTranslations("Collection");
-  return (
-    <div className="space-y-1">
-      <h3 className="font-medium">{t("detail.where")}</h3>
-      <ul aria-label={t("detail.where")}>
-        {decks.map(({ name, quantity }, index) => (
-          <li key={index}>{t("detail.inDeck", { deck: name, quantity })}</li>
-        ))}
-        {location && <li>{location.name}</li>}
-        {!location && decks.length === 0 && <li>{t("noLocation")}</li>}
-      </ul>
-    </div>
-  );
-}
-
 type Saved = Extract<Awaited<ReturnType<typeof updateItem>>, { ok: true }>["data"];
 
 function EditForm({
@@ -261,11 +187,9 @@ function EditForm({
   const errorText = useErrorText();
   const [error, setError] = useState<string>();
   const [errors, setErrors] = useState<ItemErrors>({});
-  // Os valores atuais valem mesmo que o Scryfall tenha corrigido a impressão depois do cadastro.
-  const [printing, setPrinting] = useState({
-    finishes: [card.finish],
-    languages: [card.language],
-  });
+  const [printings, setPrintings] = useState<Printing[]>([]);
+  const [chosen, setChosen] = useState<Printing>();
+  const [picking, setPicking] = useState(false);
   // Guardado ao abrir: se os dados se atualizarem, o que não foi mexido não conta como mudança.
   const [initial] = useState<ItemValues>({
     quantity: String(card.quantity),
@@ -277,27 +201,42 @@ function EditForm({
   });
   const [values, setValues] = useState(initial);
 
-  const { oracleId, setCode, collectorNumber } = card;
+  const { oracleId } = card;
   useEffect(() => {
     let current = true;
     void listPrintings(oracleId).then((result) => {
       if (!current) return;
-      if (!result.ok) return setError(errorText(result.code));
-      const own = result.data.find(
-        (one) => one.setCode === setCode && one.collectorNumber === collectorNumber,
-      );
-      if (!own) return;
-      setPrinting((known) => ({
-        finishes: [...new Set([...known.finishes, ...own.finishes])],
-        languages: [...new Set([...known.languages, ...own.languages])],
-      }));
+      if (result.ok) setPrintings(result.data);
+      else setError(errorText(result.code));
     });
     return () => {
       current = false;
     };
     // Só ao abrir: `errorText` muda a cada desenho da tela.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [oracleId, setCode, collectorNumber]);
+  }, [oracleId]);
+
+  const own = printings.find(
+    (one) => one.setCode === card.setCode && one.collectorNumber === card.collectorNumber,
+  );
+  // Os valores atuais valem mesmo que o Scryfall tenha corrigido a impressão depois do cadastro.
+  const options = chosen ?? {
+    finishes: [...new Set([card.finish, ...(own?.finishes ?? [])])],
+    languages: [...new Set([card.language, ...(own?.languages ?? [])])],
+  };
+  const shown = chosen ?? card;
+
+  function choosePrinting(printing: Printing) {
+    const same = printing.cardId === own?.cardId;
+    setChosen(same ? undefined : printing);
+    setValues((current) => ({
+      ...current,
+      ...(same
+        ? { finish: initial.finish, language: initial.language }
+        : attributesFor(printing, current)),
+    }));
+    setPicking(false);
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -315,6 +254,7 @@ function EditForm({
       if (quantity === 0) return onRemove();
       changes = { ...changes, quantity };
     }
+    if (chosen) changes = { ...changes, cardId: chosen.cardId };
     if (Object.keys(changes).length === 0) return onCancel();
 
     const result = await save.run(() => updateItem(card.id, changes));
@@ -325,32 +265,68 @@ function EditForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4">
-      <ItemFields
-        values={values}
-        onChange={setValues}
-        printing={printing}
-        locations={locations}
-        onLocationCreated={onLocationCreated}
-        errors={errors}
-      />
-      <Message role="alert">{error}</Message>
-      <RequiresConnection>
-        <div className="flex gap-2">
-          <button type="submit" disabled={save.busy} className={`${primaryClass} flex-1`}>
-            {t("detail.save")}
-          </button>
+    <StepPanel step={picking ? "printing" : "fields"}>
+      {picking ? (
+        <div className="space-y-4">
+          <PrintingPicker
+            narrow
+            name={displayName(card)}
+            printings={printings}
+            onChoose={choosePrinting}
+          />
           <button
             type="button"
-            onClick={onCancel}
-            disabled={save.busy}
-            className={`${buttonClass} flex-1`}
+            onClick={() => setPicking(false)}
+            className={`${buttonClass} w-full`}
           >
             {t("detail.cancel")}
           </button>
         </div>
-      </RequiresConnection>
-    </form>
+      ) : (
+        <form onSubmit={submit} noValidate className="space-y-4">
+          {printings.length > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="min-w-0">
+                {shown.setName}{" "}
+                {t("printing", { set: shown.setCode.toUpperCase(), number: shown.collectorNumber })}
+              </p>
+              <button
+                type="button"
+                onClick={() => setPicking(true)}
+                disabled={save.busy}
+                className={buttonClass}
+              >
+                {t("addCard.otherPrinting")}
+              </button>
+            </div>
+          )}
+          <ItemFields
+            values={values}
+            onChange={setValues}
+            printing={options}
+            locations={locations}
+            onLocationCreated={onLocationCreated}
+            errors={errors}
+          />
+          <Message role="alert">{error}</Message>
+          <RequiresConnection>
+            <div className="flex gap-2">
+              <button type="submit" disabled={save.busy} className={`${primaryClass} flex-1`}>
+                {t("detail.save")}
+              </button>
+              <button
+                type="button"
+                onClick={onCancel}
+                disabled={save.busy}
+                className={`${buttonClass} flex-1`}
+              >
+                {t("detail.cancel")}
+              </button>
+            </div>
+          </RequiresConnection>
+        </form>
+      )}
+    </StepPanel>
   );
 }
 

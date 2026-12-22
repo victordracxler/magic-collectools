@@ -1,7 +1,7 @@
 // Contrato entre a API e a cópia da coleção guardada no aparelho.
 
 /** Aumente ao mudar o formato: cópias de outra versão são ignoradas até sincronizar de novo. */
-export const SNAPSHOT_VERSION = 2;
+export const SNAPSHOT_VERSION = 3;
 
 export const IMAGE_CACHE = "imagens-das-cartas";
 
@@ -26,6 +26,8 @@ export type OfflineCard = {
   decks: { name: string; quantity: number }[];
   imageUrl: string | null;
   imageBackUrl: string | null;
+  /** Texto de cada face que tem um, sempre em inglês. */
+  englishText: { name: string; text: string }[];
   /** Data e hora de inclusão, em ISO 8601. */
   addedAt: string;
 };

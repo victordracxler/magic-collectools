@@ -6,30 +6,40 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import messages from "../../src/messages/pt-BR.json" with { type: "json" };
 
+import { CARDS, giveItems, IMAGE_HOST, itemsOf } from "../support/cards";
+
 import { enterAsNewPerson } from "./account-steps";
 import { expect, test as base } from "./fixtures";
 
-const { App, Header, Offline } = messages;
+const { App, Collection, Header, Offline } = messages;
 
 /** Servidor de imagens de mentira, em outra origem, como o do Scryfall. */
-const test = base.extend<{ images: { url: (name: string) => string; failing: Set<string> } }>({
+type Images = {
+  url: (name: string) => string;
+  failing: Set<string>;
+  /** Imagens que nunca terminam de baixar. */
+  stuck: Set<string>;
+};
+const test = base.extend<{ images: Images }>({
   images: async ({}, provide) => {
     const image = readFileSync("public/icon-192.png");
     const failing = new Set<string>();
+    const stuck = new Set<string>();
     const server = createServer((request, response) => {
       response.setHeader("Access-Control-Allow-Origin", "*");
+      if (stuck.has(request.url!.slice(1))) return;
       if (failing.has(request.url!.slice(1))) return response.writeHead(503).end();
       response.writeHead(200, { "Content-Type": "image/png" }).end(image);
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const { port } = server.address() as AddressInfo;
-    await provide({ url: (name) => `http://127.0.0.1:${port}/${name}`, failing });
+    await provide({ url: (name) => `http://127.0.0.1:${port}/${name}`, failing, stuck });
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   },
 });
 
-/** Acrescenta cartas de exemplo à resposta real da API, que ainda não tem coleção. */
+/** Põe cartas fixas na resposta da API, para os testes que não dependem da coleção. */
 async function useSampleCards(context: BrowserContext, imageUrl: (name: string) => string) {
   const card = (id: string, name: string, quantity: number) => ({
     id,
@@ -48,6 +58,7 @@ async function useSampleCards(context: BrowserContext, imageUrl: (name: string) 
     decks: [],
     imageUrl: imageUrl(id),
     imageBackUrl: null,
+    englishText: [],
     addedAt: "2026-12-21T12:00:00.000Z",
   });
   await context.route("**/api/colecao", async (route) => {
@@ -58,6 +69,15 @@ async function useSampleCards(context: BrowserContext, imageUrl: (name: string) 
   });
 }
 
+/** Usa a coleção de verdade, só com as imagens vindas do servidor de mentira. */
+async function useRealCards(context: BrowserContext, imageUrl: (name: string) => string) {
+  await context.route("**/api/colecao", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replaceAll(`${IMAGE_HOST}/normal/`, imageUrl(""));
+    await route.fulfill({ response, body });
+  });
+}
+
 const fill = (text: string, values: Record<string, unknown>) =>
   text.replace(/\{(\w+)\}/g, (_match, key: string) => String(values[key]));
 const imagesReady = (ready: number, total: number) => fill(Offline.images, { ready, total });
@@ -65,9 +85,14 @@ const imagesReady = (ready: number, total: number) => fill(Offline.images, { rea
 const imageCaches = (page: Page) =>
   page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith("imagens")));
 
-/** Espera o service worker instalar tudo e assumir a página. */
+/**
+ * Espera o service worker guardar tudo e ativar. Não espera ele assumir a página aberta: se ativar
+ * durante uma navegação, só vale a partir da próxima, que é a que os testes fazem sem rede.
+ */
 const appInstalled = (page: Page) =>
-  page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
 
 test("sem rede, abre a coleção, busca e mostra uma carta com imagem", async ({
   page,
@@ -194,7 +219,7 @@ test("sessão expirada mantém a cópia, e outra conta não vê nada dela", asyn
   await page.goto("/offline");
   await expect(page.getByRole("listitem")).toHaveCount(2);
 
-  // A segunda conta tem a coleção vazia que a API responde hoje.
+  // A segunda conta tem a coleção vazia.
   await context.unroute("**/api/colecao");
   await enterAsNewPerson(page);
   await expect(page.getByText(/^Coleção disponível sem internet/)).toBeVisible();
@@ -239,4 +264,267 @@ test("o app pode ser instalado", async ({ page, context }) => {
   expect(errors).toEqual([]);
   const { installabilityErrors } = await devtools.send("Page.getInstallabilityErrors");
   expect(installabilityErrors.filter(({ errorId }) => errorId !== "in-incognito")).toEqual([]);
+});
+
+/** Abre a consulta sem internet em outra aba e espera a cópia ter o que se pede. */
+async function expectCopy(context: BrowserContext, check: (offline: Page) => Promise<void>) {
+  const offline = await context.newPage();
+  await expect(async () => {
+    await offline.goto("/offline");
+    await check(offline);
+  }).toPass({ timeout: 8000 });
+  await offline.close();
+}
+
+async function setQuantity(page: Page, name: string, quantity: string) {
+  const { detail, fields } = Collection;
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("table").getByRole("button", { name }).click();
+  await dialog.getByRole("button", { name: detail.edit }).click();
+  await dialog.getByLabel(fields.quantity).fill(quantity);
+  await dialog.getByRole("button", { name: detail.save }).click();
+  await dialog.getByRole("button", { name: detail.close }).click();
+}
+
+test("carta adicionada aparece sem rede logo depois", async ({ page, context, images }) => {
+  await useRealCards(context, images.url);
+  await enterAsNewPerson(page);
+  await appInstalled(page);
+  await page.goto("/colecao/adicionar");
+  await expect(page.getByText(/^Coleção disponível sem internet/)).toBeVisible();
+  await page.getByLabel(Collection.addCard.search).fill("anel");
+  await page.getByRole("button", { name: "Anel Solar" }).click();
+  await page.getByRole("button", { name: Collection.addCard.submit, exact: true }).click();
+  await expect(page.getByText(imagesReady(1, 1))).toBeVisible();
+
+  await context.setOffline(true);
+  await page.goto("/colecao");
+
+  await expect(page).toHaveURL("/offline");
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("listitem")).toContainText("Anel Solar");
+});
+
+test("duas alterações seguidas deixam a cópia com a última", async ({ page, context, images }) => {
+  await useRealCards(context, images.url);
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [{ card: "bolt" }]);
+  await page.reload();
+  await expect(page.getByText(imagesReady(1, 1))).toBeVisible();
+  // A resposta da primeira alteração fica presa até a segunda ser salva.
+  let release = () => {};
+  const secondSaved = new Promise<void>((resolve) => (release = resolve));
+  let first = true;
+  await context.route("**/api/colecao", async (route) => {
+    const response = await route.fetch();
+    const hold = first;
+    first = false;
+    if (hold) await secondSaved;
+    await route.fulfill({ response }).catch(() => undefined);
+  });
+
+  await setQuantity(page, "Raio", "2");
+  await setQuantity(page, "Raio", "3");
+  release();
+
+  await expectCopy(context, (offline) =>
+    expect(offline.getByRole("listitem")).toContainText("3 cópias", { timeout: 500 }),
+  );
+});
+
+test("se a cópia não se atualizar após uma alteração, avisa e deixa tentar de novo", async ({
+  page,
+  context,
+  images,
+}) => {
+  await useRealCards(context, images.url);
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [{ card: "bolt" }]);
+  await page.reload();
+  await expect(page.getByText(imagesReady(1, 1))).toBeVisible();
+  await context.route("**/api/colecao", (route) => route.fulfill({ status: 500, body: "{}" }));
+
+  await setQuantity(page, "Raio", "2");
+
+  await expect(page.getByRole("status").getByText(Offline.copyFailed)).toBeVisible();
+  await expect(page.getByText(/^Coleção disponível sem internet/)).toBeVisible();
+  await context.unroute("**/api/colecao");
+  await useRealCards(context, images.url);
+  await page.getByRole("button", { name: Offline.retry }).click();
+  await expect(page.getByText(Offline.copyFailed)).toHaveCount(0);
+  await expectCopy(context, (offline) =>
+    expect(offline.getByRole("listitem")).toContainText("2 cópias", { timeout: 500 }),
+  );
+});
+
+test("uma alteração não espera as imagens que ainda estão baixando", async ({
+  page,
+  context,
+  images,
+}) => {
+  images.stuck.add("anel-pt.jpg");
+  await useRealCards(context, images.url);
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [{ card: "solRing" }, { card: "bolt" }]);
+  await page.reload();
+  await expect(page.getByText(imagesReady(1, 2))).toBeVisible();
+
+  await setQuantity(page, "Raio", "4");
+
+  await expectCopy(context, (offline) =>
+    expect(offline.getByRole("listitem").filter({ hasText: "Raio" })).toContainText("4 cópias", {
+      timeout: 500,
+    }),
+  );
+});
+
+test("remover a última cópia apaga do aparelho a imagem que ninguém mais usa", async ({
+  page,
+  context,
+  images,
+}) => {
+  await useRealCards(context, images.url);
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [
+    { card: "bolt" },
+    { card: "bolt", condition: "SP" },
+    // Dupla face: guarda a frente e o verso.
+    { card: "delver", language: "en" },
+  ]);
+  await page.reload();
+  await expect(page.getByText(imagesReady(3, 3))).toBeVisible();
+  const storedImages = () =>
+    page.evaluate(async () => {
+      const [name] = (await caches.keys()).filter((key) => key.startsWith("imagens"));
+      const requests = await (await caches.open(name!)).keys();
+      return requests.map(({ url }) => new URL(url).pathname.slice(1)).sort();
+    });
+  const removeOneBolt = async () => {
+    const { detail } = Collection;
+    await page.getByRole("table").getByRole("button", { name: "Raio" }).first().click();
+    await page.getByRole("dialog").getByRole("button", { name: detail.remove }).click();
+    await page.getByRole("dialog").getByRole("button", { name: detail.confirmRemove }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  };
+
+  await removeOneBolt();
+  await expectCopy(context, (offline) =>
+    expect(offline.getByRole("listitem")).toHaveCount(2, { timeout: 500 }),
+  );
+  expect(await storedImages()).toEqual(["aberracao.jpg", "investigador.jpg", "raio.jpg"]);
+
+  await removeOneBolt();
+  await expect.poll(storedImages).toEqual(["aberracao.jpg", "investigador.jpg"]);
+  expect(await itemsOf(email)).toMatchObject([{ cardId: CARDS.delver.id }]);
+});
+
+test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados dela", async ({
+  page,
+  context,
+  images,
+}) => {
+  await useRealCards(context, images.url);
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [
+    {
+      card: "bolt",
+      quantity: 3,
+      finish: "foil",
+      condition: "SP",
+      location: "Pasta azul",
+      decks: { "World Shaper": 2 },
+    },
+    { card: "delver", language: "en" },
+    { card: "outpost", language: "en" },
+  ]);
+  await page.reload();
+  await expect(page.getByText(imagesReady(3, 3))).toBeVisible();
+  await appInstalled(page);
+  await context.setOffline(true);
+  await page.goto("/colecao");
+
+  const dialog = page.getByRole("dialog");
+  const items = page.getByRole("listitem");
+  await expect(items).toHaveCount(3);
+  for (const name of ["LIGHTNING", "ráio"]) {
+    await page.getByLabel(Offline.search).fill(name);
+    await expect(items).toHaveCount(1);
+    await expect(items).toContainText("Raio");
+  }
+  // Distingue itens da mesma carta sem precisar abrir cada um.
+  for (const text of [Collection.finishes.foil, "SP", Collection.languages.pt]) {
+    await expect(items).toContainText(text);
+  }
+  await items.getByRole("button").click();
+  for (const text of [
+    "Lightning Bolt",
+    "Double Masters 2022",
+    "2X2 #117",
+    Collection.finishes.foil,
+    Collection.conditions.SP,
+    Collection.languages.pt,
+    "World Shaper: 2 cópias",
+    "Pasta azul",
+  ]) {
+    await expect(dialog).toContainText(text);
+  }
+  const loaded = (name: string) =>
+    expect
+      .poll(() =>
+        dialog
+          .getByRole("img", { name, exact: true })
+          .evaluate((element: HTMLImageElement) => element.naturalWidth),
+      )
+      .toBeGreaterThan(0);
+  await loaded("Raio");
+  await expect(dialog.getByRole("button")).toHaveText([Offline.close]);
+  await dialog.getByRole("button", { name: Offline.close }).click();
+
+  const delver = "Delver of Secrets // Insectile Aberration";
+  await page.getByLabel(Offline.search).fill("delver");
+  await items.getByRole("button").click();
+  await loaded(delver);
+  await dialog.getByRole("button", { name: Collection.detail.showBack }).click();
+  await loaded(`Verso de ${delver}`);
+  await expect(dialog.getByText("Flying", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: Offline.close }).click();
+
+  await page.getByLabel(Offline.search).fill("outpost");
+  await items.getByRole("button").click();
+  await expect(dialog).toContainText(Offline.noImage);
+});
+
+test("sem rede, continua na grade escolhida na coleção e pode voltar à lista", async ({
+  page,
+  context,
+  images,
+}) => {
+  await useRealCards(context, images.url);
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [{ card: "bolt", quantity: 4 }, { card: "outpost" }]);
+  await page.reload();
+  await page.getByRole("button", { name: Collection.modes.grid }).click();
+  await expect(page.getByText(imagesReady(1, 1))).toBeVisible();
+  await appInstalled(page);
+  await context.setOffline(true);
+  await page.goto("/colecao");
+
+  await expect(page).toHaveURL("/offline");
+  const items = page.getByRole("list", { name: Offline.title }).getByRole("listitem");
+  const image = items.getByRole("img", { name: "Raio" });
+  await expect(items).toHaveCount(2);
+  await expect(items.getByText("Lightning Bolt", { exact: true })).toBeVisible();
+  await expect
+    .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+    .toBeGreaterThan(0);
+
+  await page.getByLabel(Offline.search).fill("raio");
+  await expect(items).toHaveCount(1);
+  await items.getByRole("button").click();
+  await expect(page.getByRole("dialog")).toContainText("Lightning Bolt");
+  await page.getByRole("dialog").getByRole("button", { name: Offline.close }).click();
+
+  await page.getByRole("button", { name: Collection.modes.list }).click();
+  await expect(items).toHaveCount(1);
+  await expect(image).toHaveCount(0);
 });

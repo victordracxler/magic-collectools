@@ -2,7 +2,7 @@
 
 Organizador de coleção e decks de **Magic: The Gathering** — no PC, pelo navegador, e no celular, por app instalado — com scan contínuo pela câmera e valor da coleção em reais.
 
-> **Status atual:** MVP aprovado em 04/12/2026. A change `mvp-foundation` foi concluída e [arquivada](openspec/changes/archive/2026-12-22-mvp-foundation). Já existem a base do app, o Docker com banco, as contas com e-mail e senha e o app instalável, com consulta sem internet; as cartas entram na próxima change, [`collection-core`](openspec/changes/collection-core).
+> **Status atual:** MVP aprovado em 04/12/2026. A change `mvp-foundation` foi concluída e [arquivada](openspec/changes/archive/2026-12-22-mvp-foundation). Já existem a base do app, o Docker com banco, as contas com e-mail e senha e o app instalável, com consulta sem internet. A change [`collection-core`](openspec/changes/collection-core) está em andamento e traz a coleção: cadastrar, filtrar, editar e guardar cartas em locais.
 
 ## O problema
 
@@ -126,7 +126,7 @@ magic-collectools/
 
 ## Como rodar
 
-> Por enquanto o app tem as contas (cadastro, login e recuperação de senha) e uma coleção vazia, que já pode ser aberta sem internet. As cartas chegam na change `collection-core`.
+> O app já tem as contas (cadastro, login e recuperação de senha) e a coleção, que pode ser consultada sem internet. Decks, preços, importação e scan chegam nas próximas changes.
 >
 > Ao criar uma conta, abra o e-mail de confirmação em http://localhost:8025: no ambiente local, nenhuma mensagem sai da máquina.
 
@@ -148,6 +148,8 @@ cp .env.example .env
 ```
 
 Abra o arquivo e preencha os dois campos marcados com `PREENCHA`, `POSTGRES_PASSWORD` e `BETTER_AUTH_SECRET`; ele sugere como gerar cada valor. Nunca commite o `.env`.
+
+**Base de cartas:** na primeira vez que sobe, o app baixa do Scryfall os dados de todas as cartas (cerca de 220 MB) e leva alguns minutos para gravá-los. Até lá, a tela de adicionar mostra "Preparando a base de cartas". Depois, ela é atualizada a cada semana. Para não baixar nada, use `CARDS_SYNC=off` no `.env`; sem a base, não dá para adicionar cartas.
 
 ### Durante o desenvolvimento
 
@@ -208,8 +210,8 @@ O navegador só permite instalar o app e usá-lo sem internet em endereços HTTP
 Se o `npm run dev` estiver aberto, pare-o antes: ele usa a mesma porta. Também dá para pedir a um agente de IA: "rode o app e me mande o link para acessar no celular".
 
 1. No Chrome do Android, abra o link e entre na sua conta. O e-mail de confirmação chega ao Mailpit, em http://localhost:8025 no computador.
-2. Espere aparecer "Coleção disponível sem internet" e, no menu **⋮** do Chrome, toque em **Adicionar à tela inicial** e em **Instalar**.
-3. Ative o modo avião e abra o app pelo ícone. Deve aparecer a tela "Coleção sem internet".
+2. Adicione algumas cartas e espere a página mostrar que todas as imagens estão no aparelho. No menu **⋮** do Chrome, toque em **Adicionar à tela inicial** e em **Instalar**.
+3. Ative o modo avião e abra o app pelo ícone. Deve aparecer a tela "Coleção sem internet", com as suas cartas, as imagens e a busca.
 
 Depois de mudar o código, rode o comando de novo: o app é atualizado e o link continua o mesmo. Para fechar o link e voltar o app a http://localhost:3000:
 

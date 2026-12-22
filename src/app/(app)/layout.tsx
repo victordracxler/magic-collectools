@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </nav>
       <PageMain>
         {children}
-        <CollectionSync userId={user.id} />
+        <CollectionSync key={user.id} userId={user.id} />
       </PageMain>
     </>
   );

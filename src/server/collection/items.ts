@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { Prisma, type Card, type CollectionItem } from "@/generated/prisma/client";
 import { pickImages } from "@/lib/card-image";
-import { CONDITIONS, FINISHES, LANGUAGES } from "@/lib/cards";
+import { CONDITIONS, FINISHES, LANGUAGES, type CardFace } from "@/lib/cards";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 
 import { findPrinting, type Printing } from "../cards/search";
@@ -56,6 +56,9 @@ export async function listItems(userId: string): Promise<OfflineCard[]> {
       AND NOT "own"."replaced"
     WHERE "item"."userId" = ${userId}`;
   const localized = new Map(rows.map((row) => [row.itemId, row]));
+  const otherFaces = await findEnglishFaces(
+    items.flatMap(({ card }) => (card.lang === "en" ? [] : card.oracleId)),
+  );
 
   return items.map(({ card, ...item }) => {
     const own = localized.get(item.id);
@@ -75,9 +78,31 @@ export async function listItems(userId: string): Promise<OfflineCard[]> {
       location: item.location,
       decks: item.allocations.map(({ deck, quantity }) => ({ name: deck.name, quantity })),
       ...pickImages(own, card),
+      englishText: toText(card.lang === "en" ? card.faces : otherFaces.get(card.oracleId)),
       addedAt: item.createdAt.toISOString(),
     };
   });
+}
+
+/** Faces da edição em inglês mais nova, para as cartas cuja impressão não existe em inglês. */
+async function findEnglishFaces(oracleIds: string[]) {
+  if (oracleIds.length === 0) return new Map<string, Prisma.JsonValue>();
+  const cards = await getDb().card.findMany({
+    where: { oracleId: { in: oracleIds }, lang: "en", replaced: false },
+    select: { oracleId: true, faces: true },
+    // A última de cada carta é a que fica no mapa.
+    orderBy: { releasedAt: "asc" },
+  });
+  return new Map(cards.map(({ oracleId, faces }) => [oracleId, faces]));
+}
+
+/** Cartas reversíveis trazem a mesma face duas vezes: o texto aparece uma só. */
+function toText(faces: Prisma.JsonValue | undefined): OfflineCard["englishText"] {
+  const texts = new Map<string, { name: string; text: string }>();
+  for (const { name, text } of (faces ?? []) as CardFace[]) {
+    if (text) texts.set(`${name}\n${text}`, { name, text });
+  }
+  return [...texts.values()];
 }
 
 /** Cria o item ou soma ao idêntico. */

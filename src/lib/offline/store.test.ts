@@ -22,6 +22,7 @@ const card = (id: string, name = `Carta ${id}`): OfflineCard => ({
   decks: [],
   imageUrl: null,
   imageBackUrl: null,
+  englishText: [],
   addedAt: "2026-12-21T12:00:00.000Z",
 });
 
@@ -59,6 +60,18 @@ describe("cópia da coleção no aparelho", () => {
     await expect(saveSnapshot(snapshot([card("3"), broken]))).rejects.toThrow();
 
     expect(await savedIds()).toEqual(["1", "2"]);
+  });
+
+  it("não troca a cópia por uma mais antiga, que chegou atrasada de outra aba", async () => {
+    const at = (syncedAt: string, id: string) => ({ ...snapshot([card(id)]), syncedAt });
+    await saveSnapshot(at("2026-12-21T12:00:05.000Z", "nova"));
+
+    expect(await saveSnapshot(at("2026-12-21T12:00:01.000Z", "velha"))).toBe(true);
+    expect(await savedIds()).toEqual(["nova"]);
+
+    // Uma diferença grande é relógio do servidor corrigido, e não atraso.
+    await saveSnapshot(at("2026-12-21T10:00:00.000Z", "depois do acerto"));
+    expect(await savedIds()).toEqual(["depois do acerto"]);
   });
 
   it("recusa uma cópia de outra versão", async () => {

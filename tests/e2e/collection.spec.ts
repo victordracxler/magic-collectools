@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import messages from "../../src/messages/pt-BR.json" with { type: "json" };
 import {
   allocate,
+  CARDS,
   deleteItem,
   deleteLocation,
   giveItems,
@@ -151,13 +152,26 @@ test.describe("ver a coleção", () => {
     await expect(page.getByLabel(filters.name)).toHaveValue("");
   });
 
+  test("na grade, o nome em inglês aparece abaixo da carta", async ({ page }) => {
+    await enterWithItems(page, [{ card: "bolt", quantity: 4 }]);
+    await page.getByRole("button", { name: Collection.modes.grid }).click();
+
+    const image = gridItems(page).getByRole("img", { name: "Raio" });
+    const name = gridItems(page).getByText("Lightning Bolt", { exact: true });
+    await expect(name).toBeVisible();
+    const [imageBox, nameBox] = [await image.boundingBox(), await name.boundingBox()];
+    expect(nameBox!.y).toBeGreaterThanOrEqual(imageBox!.y + imageBox!.height);
+  });
+
   test("carta sem imagem mostra nome e edição na grade", async ({ page }) => {
     await enterWithItems(page, [{ card: "outpost", language: "en" }]);
     await page.getByRole("button", { name: Collection.modes.grid }).click();
 
-    await expect(gridItems(page)).toContainText("Abandoned Outpost");
-    await expect(gridItems(page)).toContainText("Odyssey");
-    await expect(gridItems(page).getByRole("img")).toHaveCount(0);
+    // A edição no quadro da imagem, e o nome abaixo dele, uma vez só.
+    await expect(gridItems(page).getByRole("button")).toHaveAccessibleName(
+      "Odyssey Abandoned Outpost 1 cópia",
+    );
+    await expect(gridItems(page).locator("img")).toHaveCount(0);
   });
 
   test("coleção vazia convida a adicionar", async ({ page }) => {
@@ -223,12 +237,73 @@ test.describe("adicionar cartas", () => {
 
     await page.getByRole("link", { name: addCard.back }).click();
     await expect(rows(page)).toHaveCount(2);
-    await expect(rows(page).last()).toContainText("Raio");
-    await expect(rows(page).last()).toContainText("Pasta azul");
+    // A ordem é a do nome em inglês: Lightning Bolt antes de Sol Ring.
+    await expect(rows(page).first()).toContainText("Raio");
+    await expect(rows(page).first()).toContainText("Pasta azul");
     expect(await itemsOf(person.email)).toMatchObject([
       { quantity: 3, finish: "foil", condition: "SP", language: "pt" },
       { quantity: 1, finish: "nonfoil", condition: "SP", language: "pt" },
     ]);
+  });
+
+  test("a busca continua na tela para trocar de carta a qualquer momento", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    const results = page.getByRole("list", { name: addCard.results });
+    const search = page.getByLabel(addCard.search);
+    await choose(page, "raio", "Raio", "Double Masters 2022");
+    await page.getByLabel(fields.quantity).fill("3");
+    await page.getByLabel(fields.condition).selectOption("SP");
+    await expect(results).toBeHidden();
+
+    // Tocar na busca reabre os resultados, e voltar ao formulário não perde nada.
+    await search.click();
+    await expect(results).toBeVisible();
+    await page.getByLabel(fields.quantity).click();
+    await expect(results).toBeHidden();
+    await expect(page.getByLabel(fields.quantity)).toHaveValue("3");
+
+    // O texto anterior fica selecionado: digitar já o substitui.
+    await search.click();
+    await page.keyboard.type("anel");
+    await expect(search).toHaveValue("anel");
+    await results.getByRole("button", { name: "Anel Solar" }).click();
+    await expect(page.getByRole("heading", { name: "Anel Solar" })).toBeVisible();
+    await expect(results).toBeHidden();
+    await expect(page.getByLabel(fields.quantity)).toHaveValue("1");
+    await expect(page.getByLabel(fields.condition)).toHaveValue("SP");
+
+    await submit(page).click();
+    await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue("");
+  });
+
+  test("o erro ao trocar de carta some depois de salvar a atual", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    await choose(page, "anel", "Anel Solar");
+    await expect(submit(page)).toBeEnabled();
+    await page.route("**/impressoes", (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.getByLabel(addCard.search).fill("raio");
+    await page.getByRole("button", { name: "Raio" }).click();
+    const alert = page.getByRole("main").getByRole("alert").filter({ hasText: /./ });
+    await expect(alert).toHaveCount(1);
+
+    await submit(page).click();
+    await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
+    await expect(alert).toHaveCount(0);
+  });
+
+  test("nome em outro idioma acha a carta, mostrada só em inglês (P12)", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    const results = page.getByRole("list", { name: addCard.results }).getByRole("listitem");
+
+    await page.getByLabel(addCard.search).fill("rayo");
+    await expect(results).toHaveText(["Lightning Bolt"]);
+    await page.getByLabel(addCard.search).fill("raio");
+    await expect(results).toHaveText(["RaioLightning Bolt"]);
   });
 
   test("dois toques seguidos em Adicionar gravam uma vez", async ({ page }) => {
@@ -488,6 +563,73 @@ test.describe("detalhe da carta", () => {
     expect(await itemsOf(person.email)).toMatchObject([
       { finish: "etched", language: "en", location: { name: "Caixa" } },
     ]);
+  });
+
+  test("troca a edição e ajusta o acabamento que ela não tem (REQ-COL-10)", async ({ page }) => {
+    const person = await enterWithItems(page, [{ card: "bolt", finish: "foil", quantity: 2 }]);
+    const sent: unknown[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "PATCH") sent.push(request.postDataJSON());
+    });
+    await open(page, "Raio");
+    await press(page, detail.edit);
+    await press(page, Collection.addCard.otherPrinting);
+    await expect(dialog(page).locator(":focus")).toHaveCount(1);
+    await press(page, detail.cancel);
+    await expect(dialog(page).getByLabel(fields.finish)).toHaveValue("foil");
+
+    await press(page, Collection.addCard.otherPrinting);
+    await dialog(page).getByRole("button", { name: "Ravnica: Clue Edition" }).click();
+    await expect(dialog(page)).toContainText("CLU #141");
+    await expect(dialog(page).getByLabel(fields.finish).getByRole("option")).toHaveText([
+      Collection.finishes.nonfoil,
+    ]);
+    await press(page, detail.save);
+
+    await expect(dialog(page).getByRole("button", { name: detail.edit })).toBeVisible();
+    await expect(dialog(page)).toContainText("Ravnica: Clue Edition");
+    expect(sent).toEqual([{ finish: "nonfoil", cardId: CARDS.boltClue.id }]);
+    expect(await itemsOf(person.email)).toMatchObject([
+      { cardId: CARDS.boltClue.id, finish: "nonfoil", quantity: 2 },
+    ]);
+  });
+
+  test("carta de uma só edição não oferece trocar", async ({ page }) => {
+    await enterWithItems(page, [{ card: "solRing" }]);
+    await open(page, "Anel Solar");
+    await press(page, detail.edit);
+    // Os três acabamentos só aparecem depois que as edições chegam.
+    await expect(dialog(page).getByLabel(fields.finish).getByRole("option")).toHaveCount(3);
+
+    await expect(
+      dialog(page).getByRole("button", { name: Collection.addCard.otherPrinting }),
+    ).toHaveCount(0);
+  });
+
+  test("mostra o texto da carta em inglês, por face (REQ-COL-14)", async ({ page }) => {
+    await enterWithItems(page, [
+      { card: "solRing" },
+      { card: "delver", language: "en" },
+      { card: "bolt" },
+    ]);
+    const title = dialog(page).getByRole("heading", { name: detail.englishText });
+
+    // Cópia em português: o texto vem em inglês.
+    await open(page, "Anel Solar");
+    await expect(title).toBeVisible();
+    await expect(dialog(page).getByText("{T}: Add {C}{C}.", { exact: true })).toBeVisible();
+    await expect(dialog(page)).not.toContainText("Adicione");
+    await press(page, detail.close);
+
+    await open(page, "Delver of Secrets // Insectile Aberration");
+    for (const text of ["Delver of Secrets", "Insectile Aberration", "Flying"]) {
+      await expect(dialog(page).getByText(text, { exact: true })).toBeVisible();
+    }
+    await press(page, detail.close);
+
+    // Sem texto na base, a parte não aparece.
+    await open(page, "Raio");
+    await expect(title).toHaveCount(0);
   });
 
   test("mostra a imagem grande, volta à normal se ela falhar e vira a de duas faces", async ({
