@@ -195,6 +195,11 @@ de `<table>`. O conteúdo do detalhe é separado da janela, para poder aparecer 
 Na grade, o nome em inglês aparece abaixo de cada carta, com a quantidade (decisão do dono do projeto em
 22/12/2026, depois do teste das telas).
 
+"Agrupar edições" mostra cada carta uma vez, com o total de cópias (REQ-COL-15; decisão do dono do projeto em
+22/12/2026). O grupo é o `oracleId`, montado no navegador depois dos filtros e da ordem, e reúne também cópias da
+mesma edição que diferem em acabamento, condição, idioma ou local. A imagem e o nome são os do primeiro item na
+ordem escolhida. Uma carta de um só item abre direto no detalhe. A escolha fica no aparelho, como lista e grade.
+
 O detalhe traz o texto da carta em inglês, seja qual for o idioma da cópia, também sem internet (decisão do dono
 do projeto em 22/12/2026). O texto vem de `faces`, que a base já guarda, e entra na cópia do aparelho, cujo formato
 passa à versão 3. Os símbolos aparecem como o Scryfall os escreve, por exemplo `{T}`.

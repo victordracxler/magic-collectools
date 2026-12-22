@@ -163,6 +163,69 @@ test.describe("ver a coleção", () => {
     expect(nameBox!.y).toBeGreaterThanOrEqual(imageBox!.y + imageBox!.height);
   });
 
+  test("agrupa as edições da mesma carta, na lista e na grade (REQ-COL-15)", async ({ page }) => {
+    await enterWithItems(page, [
+      { card: "bolt", quantity: 4 },
+      { card: "boltClue", quantity: 2, language: "en" },
+      { card: "solRing" },
+    ]);
+    const table = page.getByRole("table");
+    const names = table.getByRole("button");
+    const toggle = page.getByRole("button", { name: Collection.modes.group });
+    const editions = page.getByRole("dialog", { name: "Edições de Raio" });
+    await expect(names).toHaveCount(3);
+
+    await toggle.click();
+    await expect(names).toHaveText(["Raio", "Anel Solar"]);
+    const bolt = table.getByRole("row").filter({ hasText: "Raio" });
+    await expect(bolt).toContainText("2 edições");
+    await expect(bolt.getByRole("cell").last()).toHaveText("6");
+    await expect(page.getByText("2 cartas, 7 cópias")).toBeVisible();
+
+    // Abre as edições, uma delas, e volta.
+    await names.first().click();
+    await expect(editions.getByRole("listitem")).toHaveCount(2);
+    await editions.getByRole("button", { name: "Ravnica: Clue Edition" }).click();
+    const item = page.getByRole("dialog", { name: "Lightning Bolt", exact: true });
+    await expect(item).toContainText("CLU #141");
+    await item.getByRole("button", { name: Collection.detail.close }).click();
+    await expect(item).toHaveCount(0);
+    await editions.getByRole("button", { name: Collection.detail.close }).click();
+    await expect(editions).toHaveCount(0);
+
+    // Um item só: vai direto ao detalhe.
+    await names.last().click();
+    await expect(page.getByRole("dialog")).toContainText(Collection.detail.where);
+    await page.getByRole("dialog").getByRole("button", { name: Collection.detail.close }).click();
+
+    await page.getByRole("button", { name: Collection.modes.grid }).click();
+    await page.reload();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(gridItems(page)).toHaveCount(2);
+    await expect(gridItems(page).first()).toContainText("2 edições, 6 cópias");
+    await toggle.click();
+    await expect(gridItems(page)).toHaveCount(3);
+  });
+
+  test("remover um item da carta agrupada atualiza as edições", async ({ page }) => {
+    await enterWithItems(page, [
+      { card: "bolt", quantity: 4 },
+      { card: "boltClue", quantity: 2, language: "en" },
+    ]);
+    const { detail } = Collection;
+    await page.getByRole("button", { name: Collection.modes.group }).click();
+    await page.getByRole("table").getByRole("button").click();
+    const editions = page.getByRole("dialog", { name: "Edições de Raio" });
+    await editions.getByRole("button", { name: "Ravnica: Clue Edition" }).click();
+    const item = page.getByRole("dialog", { name: "Lightning Bolt", exact: true });
+    await item.getByRole("button", { name: detail.remove }).click();
+    await item.getByRole("button", { name: detail.confirmRemove }).click();
+
+    await expect(item).toHaveCount(0);
+    await expect(editions.getByRole("listitem")).toHaveCount(1);
+    await expect(editions).toContainText("4 cópias");
+  });
+
   test("carta sem imagem mostra nome e edição na grade", async ({ page }) => {
     await enterWithItems(page, [{ card: "outpost", language: "en" }]);
     await page.getByRole("button", { name: Collection.modes.grid }).click();

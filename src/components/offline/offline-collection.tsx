@@ -6,10 +6,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CardFaces, CardFacts, CardHeading, CardText } from "@/components/collection/card-info";
 import { CollectionGrid } from "@/components/collection/collection-grid";
+import { GroupDialog } from "@/components/collection/group-dialog";
 import { CloseButton, mutedClass, useCardLabels } from "@/components/collection/ui";
-import { useViewMode } from "@/components/collection/use-view-mode";
+import { useGrouping, useViewMode } from "@/components/collection/use-view-mode";
 import { ViewModeToggle } from "@/components/collection/view-mode-toggle";
-import { applyView, DEFAULT_VIEW, displayName } from "@/lib/collection-view";
+import {
+  applyView,
+  asGroups,
+  DEFAULT_VIEW,
+  displayName,
+  groupCards,
+  type CardGroup,
+} from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 import { readSnapshot } from "@/lib/offline/store";
 
@@ -23,20 +31,29 @@ export function OfflineCollection() {
   const locale = useLocale();
   const labels = useCardLabels();
   const online = useOnline();
+  const tCollection = useTranslations("Collection");
   const [mode] = useViewMode();
+  const grouped = useGrouping()[0] === "card";
   // `undefined` enquanto lê o aparelho; `null` quando não há cópia.
   const [copy, setCopy] = useState<Copy | null>();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<OfflineCard>();
+  const [openGroup, setOpenGroup] = useState<CardGroup>();
 
   useEffect(() => {
     readSnapshot().then(setCopy, () => setCopy(null));
   }, []);
 
-  const cards = useMemo(
-    () => applyView(copy?.cards ?? [], { ...DEFAULT_VIEW, name: query }),
-    [copy, query],
-  );
+  const groups = useMemo(() => {
+    const view = { ...DEFAULT_VIEW, name: query };
+    const shown = applyView(copy?.cards ?? [], view);
+    return grouped ? groupCards(shown, view) : asGroups(shown);
+  }, [copy, query, grouped]);
+
+  function open(group: CardGroup) {
+    if (group.items.length === 1) setSelected(group.items[0]);
+    else setOpenGroup(group);
+  }
 
   return (
     <div className="space-y-6">
@@ -70,50 +87,67 @@ export function OfflineCollection() {
               </label>
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <p role="status" className={mutedClass}>
-                  {t("count", { count: cards.length })}
+                  {t("count", { count: groups.length })}
                 </p>
                 <ViewModeToggle />
               </div>
               {mode === "grid" ? (
-                <CollectionGrid
-                  label={t("title")}
-                  cards={cards}
-                  onOpen={(id) => setSelected(cards.find((card) => card.id === id))}
-                />
+                <CollectionGrid label={t("title")} groups={groups} onOpen={open} />
               ) : (
                 <ul
                   aria-label={t("title")}
                   className="divide-y divide-zinc-200 dark:divide-zinc-800"
                 >
-                  {cards.map((card) => (
-                    <li key={card.id}>
-                      <button
-                        type="button"
-                        onClick={() => setSelected(card)}
-                        className="flex min-h-14 w-full items-center justify-between gap-4 py-2 text-left"
-                      >
-                        <span className="min-w-0">
-                          <span className="block font-medium">{displayName(card)}</span>
-                          {card.printedName && (
-                            <span className={`block ${mutedClass}`}>{card.name}</span>
-                          )}
-                          <span className={`block ${mutedClass}`}>{card.setName}</span>
-                          <span className={`flex flex-wrap gap-x-2 ${mutedClass}`}>
-                            <span>{labels.finish(card.finish)}</span> <span>{card.condition}</span>{" "}
-                            <span>{labels.language(card.language)}</span>
+                  {groups.map((group) => {
+                    const {
+                      items: [card],
+                      copies,
+                      editions,
+                    } = group;
+                    return (
+                      <li key={card.id}>
+                        <button
+                          type="button"
+                          onClick={() => open(group)}
+                          className="flex min-h-14 w-full items-center justify-between gap-4 py-2 text-left"
+                        >
+                          <span className="min-w-0">
+                            <span className="block font-medium">{displayName(card)}</span>
+                            {card.printedName && (
+                              <span className={`block ${mutedClass}`}>{card.name}</span>
+                            )}
+                            <span className={`block ${mutedClass}`}>
+                              {editions > 1
+                                ? tCollection("editions", { count: editions })
+                                : card.setName}
+                            </span>
+                            {group.items.length === 1 && (
+                              <span className={`flex flex-wrap gap-x-2 ${mutedClass}`}>
+                                <span>{labels.finish(card.finish)}</span>{" "}
+                                <span>{card.condition}</span>{" "}
+                                <span>{labels.language(card.language)}</span>
+                              </span>
+                            )}
                           </span>
-                        </span>
-                        <span className="shrink-0 tabular-nums">
-                          {t("quantity", { quantity: card.quantity })}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                          <span className="shrink-0 tabular-nums">
+                            {t("quantity", { quantity: copies })}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </>
           )}
         </>
+      )}
+      {openGroup && (
+        <GroupDialog
+          group={openGroup}
+          onOpen={(id) => setSelected(openGroup.items.find((card) => card.id === id))}
+          onClose={() => setOpenGroup(undefined)}
+        />
       )}
       {selected && <CardDetail card={selected} onClose={() => setSelected(undefined)} />}
     </div>

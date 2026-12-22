@@ -540,3 +540,31 @@ test("sem rede, continua na grade escolhida na coleção e pode voltar à lista"
   await expect(items).toHaveCount(1);
   await expect(image).toHaveCount(0);
 });
+
+test("sem rede, mantém as edições agrupadas e abre cada uma", async ({ page, context, images }) => {
+  await useRealCards(context, images.url);
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [
+    { card: "bolt", quantity: 4 },
+    { card: "boltClue", quantity: 2, language: "en" },
+    { card: "solRing" },
+  ]);
+  await page.reload();
+  await page.getByRole("button", { name: Collection.modes.group }).click();
+  await expect(page.getByText(imagesReady(3, 3))).toBeVisible();
+  await appInstalled(page);
+  await context.setOffline(true);
+  await page.goto("/colecao");
+
+  const items = page.getByRole("list", { name: Offline.title }).getByRole("listitem");
+  await expect(items).toHaveCount(2);
+  await expect(items.first()).toContainText("2 edições");
+  await expect(items.first()).toContainText("6 cópias");
+  await items.first().getByRole("button").click();
+  const editions = page.getByRole("dialog", { name: "Edições de Raio" });
+  await editions.getByRole("button", { name: "Ravnica: Clue Edition" }).click();
+  const item = page.getByRole("dialog", { name: "Lightning Bolt", exact: true });
+  await expect(item).toContainText("CLU #141");
+  await item.getByRole("button", { name: Offline.close }).click();
+  await expect(editions.getByRole("listitem")).toHaveCount(2);
+});

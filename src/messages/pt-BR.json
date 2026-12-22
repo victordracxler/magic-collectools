@@ -28,7 +28,15 @@
     "summary": "{items, plural, one {# item} other {# itens}}, {copies, plural, one {# cópia} other {# cópias}}",
     "copies": "{quantity, plural, one {# cópia} other {# cópias}}",
     "noLocation": "Sem local",
+    "varied": "Vários",
+    "editions": "{count, plural, one {# edição} other {# edições}}",
+    "group": {
+      "title": "Edições de {name}",
+      "total": "{cards, plural, one {# carta} other {# cartas}}, {copies, plural, one {# cópia} other {# cópias}}",
+      "summary": "{editions, plural, one {# edição} other {# edições}}, {copies, plural, one {# cópia} other {# cópias}}"
+    },
     "modes": {
+      "group": "Agrupar edições",
       "label": "Ver como",
       "list": "Lista",
       "grid": "Grade"
