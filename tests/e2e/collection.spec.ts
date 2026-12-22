@@ -632,6 +632,114 @@ test.describe("detalhe da carta", () => {
     await expect(title).toHaveCount(0);
   });
 
+  test("tocar na foto abre a imagem maior, e fechar volta ao detalhe", async ({ page }) => {
+    await enterWithItems(page, [{ card: "delver", language: "en" }, { card: "outpost" }]);
+    const name = "Delver of Secrets // Insectile Aberration";
+    const enlarged = page.getByRole("dialog", { name: detail.enlarged });
+    const enlarge = page.getByRole("button", { name: detail.enlarge });
+    await open(page, name);
+    const small = (await page.getByRole("img", { name, exact: true }).boundingBox())!;
+    await enlarge.click();
+
+    const image = enlarged.getByRole("img");
+    await expect(image).toHaveAttribute("src", `${IMAGE_HOST}/large/investigador.jpg`);
+    await expect(image).toBeInViewport({ ratio: 0.99 });
+    expect((await image.boundingBox())!.width).toBeGreaterThan(small.width * 1.4);
+
+    // Fecha só a imagem, e não o detalhe.
+    await page.keyboard.press("Escape");
+    await expect(enlarged).toHaveCount(0);
+    await expect(enlarge).toBeFocused();
+    await press(page, detail.showBack);
+    await enlarge.click();
+    await expect(image).toHaveAttribute("src", `${IMAGE_HOST}/large/aberracao.jpg`);
+    await image.click();
+    await expect(enlarged).toHaveCount(0);
+    await enlarge.click();
+    await enlarged.getByRole("button", { name: detail.close }).click();
+    await expect(enlarged).toHaveCount(0);
+    await press(page, detail.close);
+
+    // Sem imagem, não há o que ampliar.
+    await open(page, "Abandoned Outpost");
+    await expect(dialog(page)).toBeVisible();
+    await expect(enlarge).toHaveCount(0);
+  });
+
+  test("o botão de fechar é pequeno e continua visível ao rolar o detalhe", async ({ page }) => {
+    await enterWithItems(page, [{ card: "delver", language: "en" }]);
+    const { width } = page.viewportSize()!;
+    await page.setViewportSize({ width, height: 420 });
+    await open(page, "Delver of Secrets // Insectile Aberration");
+    const close = dialog(page).getByRole("button", { name: detail.close });
+    const atTop = (await close.boundingBox())!;
+    expect(Math.max(atTop.width, atTop.height)).toBeLessThanOrEqual(44);
+
+    await dialog(page).evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await expect(dialog(page).getByRole("button", { name: detail.remove })).toBeInViewport();
+    await expect(close).toBeInViewport({ ratio: 1 });
+    // Continua por cima do conteúdo: o clique chega nele.
+    await close.click();
+    await expect(dialog(page)).toHaveCount(0);
+  });
+
+  test("com o detalhe aberto, a lista de trás não rola", async ({ page, context, isMobile }) => {
+    const conditions = ["M", "NM", "SP", "MP", "HP", "D"];
+    await enterWithItems(
+      page,
+      conditions.flatMap((condition) =>
+        ["pt", "en", "es", "fr"].map((language) => ({
+          card: "bolt" as const,
+          condition,
+          language,
+        })),
+      ),
+    );
+    const scrolled = () => page.evaluate(() => Math.round(window.scrollY));
+    // Um gesto de verdade: rolar por código funcionaria mesmo com o fundo travado.
+    const cdp = await context.newCDPSession(page);
+    const swipe = async (x: number, y: number) => {
+      const touch = (type: "touchStart" | "touchMove" | "touchEnd", ...touchPoints: object[]) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints: touchPoints as never });
+      if (isMobile) {
+        await touch("touchStart", { x, y });
+        for (let moved = 30; moved <= 300; moved += 30) {
+          await touch("touchMove", { x, y: y - moved });
+          await page.waitForTimeout(16);
+        }
+        await touch("touchEnd");
+      } else {
+        await page.mouse.move(x, y);
+        await page.mouse.wheel(0, 300);
+      }
+      // A rolagem continua um pouco depois do gesto.
+      await page.waitForTimeout(400);
+    };
+    const { width, height } = page.viewportSize()!;
+    await expect(rows(page)).toHaveCount(24);
+    await swipe(width / 2, height / 2);
+    await expect.poll(scrolled).toBeGreaterThan(0);
+
+    await rows(page).nth(12).getByRole("button").first().click();
+    await expect(dialog(page)).toBeVisible();
+    const opened = await scrolled();
+    // Sobre a janela, mais de uma vez para passar do fim dela, e sobre o fundo.
+    for (const [x, y] of [
+      [width / 2, height / 2],
+      [width / 2, height / 2],
+      [width / 2, height / 2],
+      [4, height / 2],
+    ] as const) {
+      await swipe(x, y);
+    }
+    expect(await scrolled()).toBe(opened);
+
+    await dialog(page).getByRole("button", { name: detail.close }).click();
+    expect(await scrolled()).toBe(opened);
+    await swipe(width / 2, height / 2);
+    await expect.poll(scrolled).toBeGreaterThan(opened);
+  });
+
   test("mostra a imagem grande, volta à normal se ela falhar e vira a de duas faces", async ({
     page,
   }) => {

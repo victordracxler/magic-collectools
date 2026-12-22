@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CardFaces, CardFacts, CardHeading, CardText } from "@/components/collection/card-info";
 import { CollectionGrid } from "@/components/collection/collection-grid";
-import { buttonClass, mutedClass, useCardLabels } from "@/components/collection/ui";
+import { CloseButton, mutedClass, useCardLabels } from "@/components/collection/ui";
 import { useViewMode } from "@/components/collection/use-view-mode";
 import { ViewModeToggle } from "@/components/collection/view-mode-toggle";
 import { applyView, DEFAULT_VIEW, displayName } from "@/lib/collection-view";
@@ -136,6 +136,7 @@ function CardDetail({ card, onClose }: { card: OfflineCard; onClose: () => void 
       onClose={onClose}
       className="m-auto w-[min(44rem,calc(100vw-2rem))] rounded-lg bg-white p-4 text-zinc-900 backdrop:bg-black/60 sm:p-6 dark:bg-zinc-900 dark:text-zinc-50"
     >
+      <CloseButton label={t("close")} onClick={() => dialog.current?.close()} />
       <div className="grid gap-6 sm:grid-cols-[14rem_1fr]">
         <CardFaces card={card} missing={t("noImage")} />
         <div className="min-w-0 space-y-4">
@@ -144,13 +145,6 @@ function CardDetail({ card, onClose }: { card: OfflineCard; onClose: () => void 
           <CardText card={card} />
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => dialog.current?.close()}
-        className={`${buttonClass} mt-4 w-full`}
-      >
-        {t("close")}
-      </button>
     </dialog>
   );
 }

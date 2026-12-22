@@ -456,6 +456,8 @@ test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados
     await expect(items).toContainText(text);
   }
   await items.getByRole("button").click();
+  // A lista de trás não rola com o detalhe aberto.
+  await expect(page.locator("html")).toHaveCSS("overflow-y", "hidden");
   for (const text of [
     "Lightning Bolt",
     "Double Masters 2022",
@@ -477,7 +479,17 @@ test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados
       )
       .toBeGreaterThan(0);
   await loaded("Raio");
-  await expect(dialog.getByRole("button")).toHaveText([Offline.close]);
+  // Nenhum botão que grave: só fechar e ampliar.
+  await expect(dialog.getByRole("button")).toHaveCount(2);
+  await dialog.getByRole("button", { name: Collection.detail.enlarge }).click();
+  const enlarged = page.getByRole("dialog", { name: Collection.detail.enlarged });
+  await expect
+    .poll(() =>
+      enlarged.getByRole("img").evaluate((element: HTMLImageElement) => element.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await enlarged.getByRole("button", { name: Offline.close }).click();
+  await expect(enlarged).toHaveCount(0);
   await dialog.getByRole("button", { name: Offline.close }).click();
 
   const delver = "Delver of Secrets // Insectile Aberration";

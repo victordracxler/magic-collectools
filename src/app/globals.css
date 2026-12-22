@@ -3,3 +3,10 @@
 :root {
   color-scheme: light dark;
 }
+
+/* O navegador escurece a página atrás de uma janela aberta, mas não impede que ela role. */
+html:has(dialog:modal) {
+  overflow: hidden;
+  /* Guarda o lugar da barra de rolagem, para a lista não se mexer quando ela some. */
+  scrollbar-gutter: stable;
+}
