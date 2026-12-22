@@ -22,13 +22,20 @@ export function CollectionBrowser({ cards }: { cards: OfflineCard[] }) {
   const [mode, setMode] = useViewMode();
   const shown = useMemo(() => applyView(cards, view), [cards, view]);
 
-  // Espera a digitação parar: o Safari limita quantas vezes o endereço pode mudar.
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const update = () => {
       const query = viewToParams(view).toString();
+      if (query === new URLSearchParams(window.location.search).toString()) return;
       window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
-    }, 200);
-    return () => clearTimeout(timer);
+    };
+    // Espera a digitação parar: o Safari limita quantas vezes o endereço pode mudar.
+    const timer = setTimeout(update, 200);
+    // Um clique pode levar a outra página, e mudar o endereço depois dele cancelaria a navegação.
+    document.addEventListener("click", update, { capture: true });
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("click", update, { capture: true });
+    };
   }, [view]);
 
   const add = (

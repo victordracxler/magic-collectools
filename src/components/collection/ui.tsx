@@ -135,3 +135,11 @@ export function useCardLabels() {
     language: (code: string) => label("languages", code),
   };
 }
+
+/** Texto de um código de erro da API. */
+export function useErrorText() {
+  const t = useTranslations("Collection.errors");
+  const generic = useTranslations("Errors");
+  return (code: string) =>
+    t.has(code as "INVALID_INPUT") ? t(code as "INVALID_INPUT") : generic("generic");
+}

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 
 import messages from "../../src/messages/pt-BR.json" with { type: "json" };
-import { giveItems, IMAGE_HOST } from "../support/cards";
+import { giveItems, IMAGE_HOST, itemsOf } from "../support/cards";
 
 import { enterAsNewPerson, heading } from "./account-steps";
 import { expect, test } from "./fixtures";
@@ -87,6 +87,25 @@ test.describe("ver a coleção", () => {
     await expect(page.getByLabel(filters.name)).toHaveValue("lightning");
   });
 
+  test("sair logo depois de filtrar não perde o clique, e voltar mantém o filtro", async ({
+    page,
+  }) => {
+    await enterWithItems(page, [...sample]);
+    await page.getByLabel(filters.name).fill("sol");
+    await expect(rows(page)).toHaveCount(1);
+    await page.getByLabel(filters.name).fill("lightning");
+    // Dispara o clique já, sem a espera do Playwright, antes de o endereço se atualizar.
+    await page.getByRole("link", { name: Collection.add }).evaluate((link: HTMLElement) => {
+      link.click();
+    });
+    await page.waitForTimeout(500);
+    await expect(heading(page)).toHaveText(Collection.addCard.title);
+
+    await page.goBack();
+    await expect(page.getByLabel(filters.name)).toHaveValue("lightning");
+    await expect(rows(page)).toHaveCount(1);
+  });
+
   test("combina filtros, ordena e limpa", async ({ page }) => {
     await enterWithItems(page, [...sample, { card: "delver", language: "en", location: "Caixa" }]);
     await openFilters(page);
@@ -125,5 +144,126 @@ test.describe("ver a coleção", () => {
       "href",
       "/colecao/adicionar",
     );
+  });
+});
+
+test.describe("adicionar cartas", () => {
+  const { addCard, fields } = Collection;
+
+  async function choose(page: Page, search: string, name: string, edition?: string) {
+    await page.getByLabel(addCard.search).fill(search);
+    await page.getByRole("button", { name }).click();
+    if (edition) await page.getByRole("button", { name: edition }).click();
+  }
+  const submit = (page: Page) => page.getByRole("button", { name: addCard.submit, exact: true });
+
+  test("busca em português, escolhe a edição, cria um local e mantém os dados para a próxima", async ({
+    page,
+  }) => {
+    const person = await enterAsNewPerson(page);
+    await page.getByRole("link", { name: Collection.add }).click();
+    await expect(heading(page)).toHaveText(addCard.title);
+
+    await choose(page, "rai", "Raio", "Double Masters 2022");
+    await expect(page.getByLabel(fields.finish).getByRole("option")).toHaveText([
+      Collection.finishes.nonfoil,
+      Collection.finishes.foil,
+    ]);
+    await expect(page.getByLabel(fields.condition)).toHaveValue("NM");
+    await expect(page.getByLabel(fields.language)).toHaveValue("pt");
+
+    await page.getByLabel(fields.quantity).fill("3");
+    await page.getByLabel(fields.finish).selectOption("foil");
+    await page.getByLabel(fields.condition).selectOption("SP");
+    await page.getByLabel(fields.location).selectOption({ label: fields.newLocation });
+    await page.getByLabel(fields.newLocationName).fill("Pasta azul");
+    await page.getByRole("button", { name: fields.createLocation }).click();
+    await expect(page.getByLabel(fields.location).locator("option:checked")).toHaveText(
+      "Pasta azul",
+    );
+    await submit(page).click();
+    await expect(page.getByRole("status").filter({ hasText: "Raio" })).toBeVisible();
+
+    // Uma só edição: vai direto aos dados da cópia.
+    await choose(page, "SOL r", "Anel Solar");
+    await expect(page.getByLabel(fields.quantity)).toHaveValue("1");
+    await expect(page.getByLabel(fields.finish)).toHaveValue("nonfoil");
+    await expect(page.getByLabel(fields.condition)).toHaveValue("SP");
+    await expect(page.getByLabel(fields.language)).toHaveValue("pt");
+    await expect(page.getByLabel(fields.location).locator("option:checked")).toHaveText(
+      "Pasta azul",
+    );
+    await submit(page).click();
+    await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
+
+    await page.getByRole("link", { name: addCard.back }).click();
+    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page).last()).toContainText("Raio");
+    await expect(rows(page).last()).toContainText("Pasta azul");
+    expect(await itemsOf(person.email)).toMatchObject([
+      { quantity: 3, finish: "foil", condition: "SP", language: "pt" },
+      { quantity: 1, finish: "nonfoil", condition: "SP", language: "pt" },
+    ]);
+  });
+
+  test("dois toques seguidos em Adicionar gravam uma vez", async ({ page }) => {
+    const person = await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    await page.route("**/api/colecao/itens", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await route.continue();
+    });
+    await choose(page, "anel", "Anel Solar");
+
+    await submit(page).dblclick();
+
+    await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
+    expect(await itemsOf(person.email)).toMatchObject([{ quantity: 1 }]);
+  });
+
+  test("recusa quantidade inválida e não busca com menos de 3 letras", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    let searches = 0;
+    page.on("request", (request) => {
+      if (request.url().includes("/api/cartas?")) searches++;
+    });
+
+    await page.getByLabel(addCard.search).fill("ra");
+    await expect(page.getByText(addCard.hint)).toBeVisible();
+    await page.waitForTimeout(600);
+    expect(searches).toBe(0);
+
+    await choose(page, "anel", "Anel Solar");
+    for (const quantity of ["0", "", "10000"]) {
+      await page.getByLabel(fields.quantity).fill(quantity);
+      await submit(page).click();
+      await expect(page.getByText(fields.quantityError)).toBeVisible();
+    }
+  });
+
+  test("avisa que a base de cartas está sendo preparada", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.route("**/api/cartas?*", (route) =>
+      route.fulfill({ status: 503, json: { code: "CARDS_NOT_READY" } }),
+    );
+    await page.goto("/colecao/adicionar");
+    await page.getByLabel(addCard.search).fill("raio");
+
+    await expect(page.getByText(Collection.errors.CARDS_NOT_READY)).toBeVisible();
+  });
+
+  test("sem conexão, não deixa adicionar e diz o motivo", async ({ page, context }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    await choose(page, "anel", "Anel Solar");
+    await expect(submit(page)).toBeEnabled();
+
+    await context.setOffline(true);
+
+    await expect(submit(page)).toBeDisabled();
+    await expect(
+      page.getByRole("main").getByText(messages.Offline.requiresConnection),
+    ).toBeVisible();
   });
 });

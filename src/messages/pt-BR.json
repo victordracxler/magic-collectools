@@ -100,8 +100,8 @@
     "fields": {
       "quantity": "Quantidade",
       "quantityError": "Informe uma quantidade de 1 a 9999.",
-      "less": "Diminuir a quantidade",
-      "more": "Aumentar a quantidade",
+      "less": "Uma cópia a menos",
+      "more": "Uma cópia a mais",
       "finish": "Acabamento",
       "condition": "Condição",
       "language": "Idioma",
@@ -139,7 +139,8 @@
       "LOCATION_EXISTS": "Você já tem um local com esse nome.",
       "LOCATION_NAME": "Use um nome de 1 a 60 caracteres.",
       "UNAUTHORIZED": "Sua sessão terminou. Entre de novo para continuar."
-    }
+    },
+    "printingYear": "{set} #{number} · {year}"
   },
   "Account": {
     "fields": {

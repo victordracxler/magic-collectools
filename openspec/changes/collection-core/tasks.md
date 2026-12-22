@@ -105,7 +105,7 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Linhas fora da tela usam `content-visibility`, e as imagens da grade, `loading="lazy"`.
   - Teste que falha primeiro, em desktop e celular: a coleção abre em tabela no PC e em lista no celular; alternar para a grade mantém o filtro; recarregar mantém a escolha e os filtros; carta sem imagem mostra nome e edição na grade; coleção vazia convida a adicionar.
   - Verificar: `npm run build && npm run test:e2e` passa, e capturas das três visões vão no PR.
-- [ ] 4.3 **Adicionar cartas pela tela (REQ-COL-01).**
+- [x] 4.3 **Adicionar cartas pela tela (REQ-COL-01).**
   - Arquivos: criar `src/app/(app)/colecao/adicionar/page.tsx`, `src/components/collection/add-card.tsx`, `src/components/collection/item-fields.tsx` e `src/lib/collection-client.ts`; alterar `tests/e2e/collection.spec.ts` e `src/messages/pt-BR.json`.
   - Interface: `item-fields.tsx` tem os campos usados também na edição, inclusive criar um local na hora; `collection-client.ts` chama as rotas, devolve o código de erro e emite o evento `colecao-alterada` após cada alteração.
   - Teste que falha primeiro: buscar em português, escolher a edição, criar um local e salvar mostra a carta na coleção; condição, idioma e local continuam preenchidos para a próxima; só aparecem os acabamentos da impressão; dois toques seguidos em "Adicionar" gravam uma vez; `CARDS_NOT_READY` mostra "Preparando a base de cartas"; sem conexão, o botão fica desabilitado com "Requer conexão".
