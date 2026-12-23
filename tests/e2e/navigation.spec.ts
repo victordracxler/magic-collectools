@@ -5,7 +5,14 @@ import type { Page } from "@playwright/test";
 import messages from "../../src/messages/pt-BR.json" with { type: "json" };
 import { giveItems, IMAGE_HOST } from "../support/cards";
 
-import { enterAsNewPerson, goToArea, heading } from "./account-steps";
+import {
+  cardDetail,
+  closeCard,
+  enterAsNewPerson,
+  goToArea,
+  heading,
+  seeCard,
+} from "./account-steps";
 import { APPEARANCES, expect, test } from "./fixtures";
 
 const { Collection, Header, Locations, Offline } = messages;
@@ -240,6 +247,7 @@ test("a consulta sem internet não tem a barra nem a navegação", async ({ page
 
 test("só com o teclado, abrir uma carta e fechá-la devolve o foco a ela (REQ-IFC-04)", async ({
   page,
+  isMobile,
 }) => {
   const { email } = await enterAsNewPerson(page);
   await giveItems(email, [{ card: "bolt" }, { card: "solRing" }]);
@@ -248,7 +256,9 @@ test("só com o teclado, abrir uma carta e fechá-la devolve o foco a ela (REQ-I
     await page.getByRole("button", { name: mode }).focus();
     await page.keyboard.press("Enter");
     const card = page.getByRole("button", { name: /Raio/ });
-    // De "Grade", o próximo é a primeira carta; de "Lista", passa antes por "Grade".
+    // De "Grade", o próximo é a aba escolhida, e depois dela a primeira carta; de "Lista", passa
+    // antes por "Grade".
+    await page.keyboard.press("Tab");
     if (mode === Collection.modes.list) await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await expect(card).toBeFocused();
@@ -256,9 +266,22 @@ test("só com o teclado, abrir uma carta e fechá-la devolve o foco a ela (REQ-I
     await expect(card).toHaveCSS("outline-style", "solid");
 
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("dialog", { name: "Raio" })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    if (isMobile) {
+      await expect(page.getByRole("dialog", { name: "Raio" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    } else {
+      const panel = cardDetail(page);
+      await expect(panel.getByRole("heading", { name: "Raio" })).toBeVisible();
+      // O foco vai para o painel, e "Fechar" vem logo depois da aba do local.
+      await expect(panel.locator(":focus")).toHaveCSS("outline-width", "3px");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      const close = panel.getByRole("button", { name: Collection.detail.close });
+      await expect(close).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(panel).toContainText(Collection.detail.choose);
+    }
     await expect(card).toBeFocused();
   }
 });
@@ -306,8 +329,9 @@ test("as telas com login têm controles com nome e fáceis de tocar (REQ-IFC-04)
   await press(modes.group);
   await page.getByRole("table").getByRole("button", { name: "Raio" }).click();
   await expectTouchable("edições agrupadas");
-  await page.keyboard.press("Escape");
+  await cardDetail(page).getByRole("button", { name: detail.close }).click();
   await page.getByRole("button", { name: /Delver/ }).click();
+  await seeCard(page);
   await expectTouchable("detalhe");
   await press(detail.edit);
   await expectTouchable("editar");
@@ -334,6 +358,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     reducedMotion === "reduce" ? "não se animam" : "se animam em até 150 ms"
   }`, async ({ page, isMobile }) => {
     await page.emulateMedia({ reducedMotion });
+    // Largura em que a carta abre em janelas também no PC.
+    if (!isMobile) await page.setViewportSize({ width: 1100, height: 800 });
     const { email } = await enterAsNewPerson(page);
     await giveItems(email, [{ card: "bolt" }]);
     await page.reload();
@@ -350,9 +376,9 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     });
 
     await page.getByRole("button", { name: /Raio/ }).click();
+    await seeCard(page);
     await expect(page.getByRole("dialog")).toHaveCSS("opacity", "1");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await closeCard(page);
     if (isMobile) {
       await more(page).click();
       await expect(page.getByRole("dialog")).toBeInViewport({ ratio: 0.9 });

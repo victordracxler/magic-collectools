@@ -17,20 +17,13 @@ import {
   groupCards,
   viewFromParams,
   viewToParams,
-  type CardGroup,
 } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 
+import { CollectionBinder, PageNotices, useOpenCard } from "./collection-binder";
 import { CollectionFilters } from "./collection-filters";
-import { CollectionGrid } from "./collection-grid";
-import { CollectionTable } from "./collection-table";
-import { GroupDialog } from "./group-dialog";
-import { ItemDialog } from "./item-detail";
-import { useGrouping, useViewMode } from "./use-view-mode";
+import { useGrouping } from "./use-view-mode";
 import { ViewModeToggle } from "./view-mode-toggle";
-
-/** Avisos da última gravação e o item a que se referem, se ele ainda existir. */
-type Notices = { itemId?: string; lines: string[] };
 
 /** A coleção inteira vem do servidor; filtrar e ordenar acontece aqui. */
 export function CollectionBrowser({
@@ -43,19 +36,12 @@ export function CollectionBrowser({
   const t = useTranslations("Collection");
   const params = useSearchParams();
   const [view, setView] = useState(() => viewFromParams(new URLSearchParams(params)));
-  const [mode] = useViewMode();
   const grouped = useGrouping()[0] === "card";
-  /** Carta agrupada cujos itens estão à mostra. */
-  const [openCard, setOpenCard] = useState<string>();
-  const [selectedId, setSelectedId] = useState<string>();
-  // Vale também para a página: se a janela fechar antes da resposta, o aviso não se perde.
-  const [notices, setNotices] = useState<Notices>();
-  const selected = cards.find((card) => card.id === selectedId);
   const groups = useMemo(() => {
     const shown = applyView(cards, view);
     return grouped ? groupCards(shown, view) : asGroups(shown);
   }, [cards, view, grouped]);
-  const openGroup = grouped && groups.find(({ items }) => items[0].oracleId === openCard);
+  const card = useOpenCard(cards, locations);
 
   // O endereço também muda por fora, como no menu. As mudanças feitas aqui voltam em `params` com
   // atraso e não podem desfazer o que a pessoa digitou nesse meio-tempo.
@@ -83,11 +69,6 @@ export function CollectionBrowser({
     };
   }, [view]);
 
-  const message = (
-    <Message role="status">
-      {notices && notices.lines.length > 0 && notices.lines.map((line) => <p key={line}>{line}</p>)}
-    </Message>
-  );
   const add = (
     <Link href="/colecao/adicionar" className={buttonClass("primary")}>
       {t("add")}
@@ -98,7 +79,11 @@ export function CollectionBrowser({
     return (
       <div className="space-y-6">
         <PageTitle>{t("title")}</PageTitle>
-        {message}
+        <Message role="status">
+          {card.notices?.lines.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </Message>
         <Sheet className="max-w-[672px] space-y-4 sm:p-6">
           <p className="font-semibold">{t("empty")}</p>
           <p className="text-muted">{t("next")}</p>
@@ -108,26 +93,23 @@ export function CollectionBrowser({
     );
   }
 
-  function open(id: string) {
-    setNotices(undefined);
-    setSelectedId(id);
-  }
-
-  function openGroupOrItem({ items }: CardGroup) {
-    if (items.length === 1) return open(items[0].id);
-    setNotices(undefined);
-    setOpenCard(items[0].oracleId);
-  }
-
   const copies = groups.reduce((sum, group) => sum + group.copies, 0);
   return (
-    <div className="space-y-6">
+    <CollectionBinder
+      label={t("title")}
+      cards={cards}
+      groups={groups}
+      card={card}
+      locationId={view.locationId}
+      locationName={locations.find(({ id }) => id === view.locationId)?.name}
+      onLocation={(locationId) => setView((current) => ({ ...current, locationId }))}
+    >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <PageTitle>{t("title")}</PageTitle>
         {add}
       </div>
-      {message}
-      <CollectionFilters cards={cards} locations={locations} view={view} onChange={setView} />
+      <PageNotices card={card} />
+      <CollectionFilters cards={cards} view={view} onChange={setView} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p role="status" className="text-sm text-muted">
           {groups.length === 0 && t("filters.none")}
@@ -144,32 +126,6 @@ export function CollectionBrowser({
         )}
         <ViewModeToggle />
       </div>
-      {groups.length > 0 && (
-        <Sheet className={mode === "grid" ? "" : "px-1 py-2 sm:px-2"}>
-          {mode === "grid" ? (
-            <CollectionGrid label={t("title")} groups={groups} onOpen={openGroupOrItem} />
-          ) : (
-            <CollectionTable label={t("title")} groups={groups} onOpen={openGroupOrItem} />
-          )}
-        </Sheet>
-      )}
-      {openGroup && (
-        <GroupDialog group={openGroup} onOpen={open} onClose={() => setOpenCard(undefined)} />
-      )}
-      {selected && (
-        <ItemDialog
-          card={selected}
-          locations={locations}
-          notices={notices?.itemId === selected.id ? notices.lines : []}
-          onClose={() => setSelectedId(undefined)}
-          onStart={() => setNotices(undefined)}
-          onChanged={(from, to, lines) => {
-            // Outra carta pode ter sido aberta antes de a resposta chegar.
-            setSelectedId((current) => (current === from ? to : current));
-            setNotices({ itemId: to, lines });
-          }}
-        />
-      )}
-    </div>
+    </CollectionBinder>
   );
 }

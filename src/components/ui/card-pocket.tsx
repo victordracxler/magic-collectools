@@ -6,16 +6,26 @@ import type { ReactNode } from "react";
  */
 export function CardPocket({
   fill = false,
+  small = false,
+  selected = false,
   children,
 }: {
   /** Em uma grade, ocupa a altura toda, para os bolsos da mesma fileira ficarem iguais. */
   fill?: boolean;
-  children: ReactNode;
+  /** Margem de miniatura. */
+  small?: boolean;
+  /** O contorno fica por dentro, onde a carta não chega. */
+  selected?: boolean;
+  children?: ReactNode;
 }) {
   return (
     <span
       data-card-pocket
-      className={`block rounded-pocket border border-line bg-pocket bg-linear-to-b from-(--pocket-shine) to-transparent to-[2rem] p-[7px] ${fill ? "h-full" : ""}`}
+      className={`block border border-line bg-pocket ${
+        small
+          ? "rounded-[5px] p-[2px]"
+          : "rounded-pocket bg-linear-to-b from-(--pocket-shine) to-transparent to-[2rem] p-[7px]"
+      } ${fill ? "h-full" : ""} ${selected ? "inset-ring-3 inset-ring-accent" : ""}`}
     >
       {children}
     </span>

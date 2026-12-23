@@ -31,32 +31,32 @@ de descartar o que mudou.
 - **Quando** ele escolhe outra carta da coleção
 - **Então** o sistema pergunta antes de descartar, e desistir mantém a edição como estava
 
-### Requirement: Painel rápido e detalhe completo em telas estreitas [MVP]
+### Requirement: Detalhe completo ao tocar em uma carta em telas estreitas [MVP]
 
-Em telas com menos de 1.200 px de largura, como as de celular, o sistema SHALL abrir um painel rápido ao
-tocar em uma carta e oferecer a ação “Ver carta” para mostrar seu detalhe completo, com a imagem oficial em
-destaque e os atributos da cópia. WHEN a carta agrupada tem mais de um item, THEN o painel rápido lista os
-itens dela, e tocar em um abre direto o detalhe completo dele. O painel e o detalhe funcionam também sem internet, só para leitura.
+Em telas com menos de 1.200 px de largura, como as de celular, o sistema SHALL abrir direto o detalhe
+completo ao tocar em uma carta, com a imagem oficial em destaque e os atributos da cópia. WHEN a carta
+agrupada tem mais de um item, THEN um painel lista os itens dela, e tocar em um abre o detalhe completo
+dele. O painel e o detalhe funcionam também sem internet, só para leitura.
 
 - **ID:** REQ-COL-12
-- **Rastreabilidade:** HU-COL-01..04 · RN-COL-01 · RN-COL-06 · RN-COL-07 · CA-COL-02 · decisão do dono do projeto em 22/12/2026
+- **Rastreabilidade:** HU-COL-01..04 · RN-COL-01 · RN-COL-06 · RN-COL-07 · CA-COL-02 · decisão do dono do projeto em 22/12/2026, alterada por ele em 23/12/2026
 
-#### Scenario: Abrir o detalhe completo pelo painel rápido
+#### Scenario: Abrir o detalhe completo com um toque
 
-- **Dado** um usuário com o painel rápido de uma carta aberto no celular
-- **Quando** ele escolhe “Ver carta”
+- **Dado** um usuário vendo a coleção no celular
+- **Quando** ele toca em uma carta
 - **Então** vê a imagem oficial em destaque e os dados da cópia, incluindo edição, acabamento, condição, idioma, quantidade e local de guarda
 
 #### Scenario: Tocar em uma carta agrupada
 
 - **Dada** a coleção agrupada no celular, com uma carta em duas edições
 - **Quando** o usuário toca na carta e depois em uma das edições
-- **Então** vê o detalhe completo daquele item, sem passar por outro painel
+- **Então** vê o detalhe completo daquele item
 
 #### Scenario: Consultar sem internet
 
 - **Dado** o aparelho sem internet, com a coleção guardada nele
-- **Quando** o usuário toca em uma carta e escolhe “Ver carta”
+- **Quando** o usuário toca em uma carta
 - **Então** vê os mesmos dados e a imagem guardada, sem ações que gravem
 
 #### Scenario: Preço disponível no detalhe completo

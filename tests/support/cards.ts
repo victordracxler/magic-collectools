@@ -189,6 +189,39 @@ export async function giveItems(email: string, items: SampleItem[]) {
   }
 }
 
+/**
+ * Põe na coleção muitos itens, cada um de uma carta com nome e imagem próprios: "Página 001",
+ * "Página 002" e assim por diante.
+ */
+export async function giveManyItems(email: string, count: number) {
+  const { id: userId } = await db().user.findUniqueOrThrow({ where: { email } });
+  const cards = Array.from({ length: count }, (_, index) => {
+    const number = String(index + 1).padStart(3, "0");
+    return card(1000 + index, {
+      oracleId: oracle(1000 + index),
+      name: `Página ${number}`,
+      setCode: "exe",
+      setName: "Edição de exemplo",
+      collectorNumber: number,
+      releasedAt: new Date("2020-01-01"),
+      imageUrl: image(`pagina-${number}`),
+      search: `pagina ${number}`,
+    });
+  });
+  // Outro teste, ao mesmo tempo, pode já ter criado as mesmas cartas.
+  await db().card.createMany({ data: cards as never, skipDuplicates: true });
+  await db().collectionItem.createMany({
+    data: cards.map(({ id }) => ({
+      userId,
+      cardId: id,
+      quantity: 1,
+      finish: "nonfoil",
+      condition: "NM",
+      language: "en",
+    })),
+  });
+}
+
 /** O que está no banco, para conferir o que a tela gravou. */
 export const itemsOf = (email: string) =>
   db().collectionItem.findMany({

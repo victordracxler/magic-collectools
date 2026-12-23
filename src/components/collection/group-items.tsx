@@ -3,20 +3,18 @@
 import { useTranslations } from "next-intl";
 
 import { CardImage } from "@/components/ui/card-image";
-import { Dialog } from "@/components/ui/dialog";
+import { CardPocket } from "@/components/ui/card-pocket";
 import { displayName, type CardGroup } from "@/lib/collection-view";
 
 import { useCardLabels } from "./ui";
 
-/** Os itens de uma carta agrupada; escolher um abre o detalhe dele por cima. */
-export function GroupDialog({
+/** Os itens de uma carta agrupada; escolher um abre o detalhe dele. */
+export function GroupItems({
   group: { items, copies, editions },
   onOpen,
-  onClose,
 }: {
   group: CardGroup;
   onOpen: (id: string) => void;
-  onClose: () => void;
 }) {
   const t = useTranslations("Collection");
   const labels = useCardLabels();
@@ -24,27 +22,24 @@ export function GroupDialog({
   const name = displayName(first);
 
   return (
-    <Dialog
-      label={t("group.title", { name })}
-      closeLabel={t("detail.close")}
-      width="medium"
-      onClose={onClose}
-    >
+    <>
       <div className="pr-10">
-        <h2 className="text-[1.5625rem] leading-tight font-bold">{name}</h2>
+        <h2 className="text-[1.5625rem] leading-tight font-bold break-words">{name}</h2>
         {first.printedName && <p className="text-sm text-muted">{first.name}</p>}
         <p className="text-sm text-muted">{t("group.summary", { editions, copies })}</p>
       </div>
-      <ul className="mt-4 divide-y divide-line">
+      <ul aria-label={t("group.title", { name })} className="mt-4 divide-y divide-line">
         {items.map((card) => (
           <li key={card.id}>
             <button
               type="button"
               onClick={() => onOpen(card.id)}
-              className="flex w-full items-center gap-4 py-2 text-left"
+              className="flex w-full items-center gap-3 py-2 text-left focus-visible:-outline-offset-3"
             >
-              <span className="w-12 shrink-0 overflow-hidden">
-                <CardImage key={card.imageUrl} sources={[card.imageUrl]} alt="" loading="lazy" />
+              <span className="w-12 shrink-0">
+                <CardPocket small>
+                  <CardImage key={card.imageUrl} sources={[card.imageUrl]} alt="" loading="lazy" />
+                </CardPocket>
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{card.setName}</span>
@@ -67,6 +62,6 @@ export function GroupDialog({
           </li>
         ))}
       </ul>
-    </Dialog>
+    </>
   );
 }

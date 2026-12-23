@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { largeImage, pickImages, smallImage } from "./card-image";
+import { artImage, largeImage, pickImages, smallImage } from "./card-image";
 
 const front = (name: string) => ({ imageUrl: `https://x/normal/${name}.jpg`, imageBackUrl: null });
 const none = { imageUrl: null, imageBackUrl: null };
@@ -36,6 +36,18 @@ describe("largeImage", () => {
 
   it("mantém endereços de outro formato", () => {
     expect(largeImage("https://example.com/a.jpg")).toBe("https://example.com/a.jpg");
+  });
+});
+
+describe("artImage", () => {
+  it("troca o tamanho no endereço do Scryfall", () => {
+    expect(artImage("https://cards.scryfall.io/normal/back/a/b/ab.jpg?1782853528")).toBe(
+      "https://cards.scryfall.io/art_crop/back/a/b/ab.jpg?1782853528",
+    );
+  });
+
+  it("em endereços de outro formato não há arte: a carta inteira não serve de fundo", () => {
+    expect(artImage("https://example.com/a.jpg")).toBeNull();
   });
 });
 

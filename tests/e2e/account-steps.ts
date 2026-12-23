@@ -67,3 +67,32 @@ export const sideScroll = (page: Page) =>
     // Com uma janela aberta, o lugar guardado para a barra de rolagem deixa a conta negativa.
     return Math.max(0, scrollWidth - clientWidth);
   });
+
+const { Collection } = messages;
+
+/** A partir de 1.200 px, a carta aparece ao lado da coleção; abaixo disso, em janelas. */
+const isSide = (page: Page) => page.viewportSize()!.width >= 1200;
+
+/** Onde a carta aparece: o painel ao lado, no PC, ou a janela de cima, no celular. */
+export const cardDetail = (page: Page) =>
+  isSide(page)
+    ? page.getByRole("complementary", { name: Collection.detail.panel })
+    : page.getByRole("dialog").last();
+
+/** Espera os dados da carta que acabou de ser escolhida. */
+export async function seeCard(page: Page) {
+  await expect(cardDetail(page).getByRole("list", { name: Collection.detail.where })).toBeVisible();
+}
+
+/** Fecha o detalhe: no celular, é a volta para a coleção. */
+export async function closeCard(page: Page) {
+  const { close, backToCollection } = Collection.detail;
+  const name = isSide(page) ? close : backToCollection;
+  await cardDetail(page).getByRole("button", { name, exact: true }).click();
+  await expectCardClosed(page);
+}
+
+export async function expectCardClosed(page: Page) {
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  if (isSide(page)) await expect(cardDetail(page)).toContainText(Collection.detail.choose);
+}
