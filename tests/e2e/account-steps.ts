@@ -7,7 +7,7 @@ import { waitForMail } from "../support/mailpit";
 
 import { expect } from "./fixtures";
 
-const { Account, Emails } = messages;
+const { Account, Emails, Header } = messages;
 export const PASSWORD = "senha-original-123";
 
 export function newPerson() {
@@ -42,3 +42,28 @@ export async function enterAsNewPerson(page: Page) {
 }
 
 export const heading = (page: Page) => page.getByRole("heading", { level: 1 });
+
+/** Abre o menu com o nome e "Sair": "Conta" no PC e "Mais" no celular. */
+export async function openAccount(page: Page) {
+  const more = page.getByRole("button", { name: Header.more });
+  const account = page.getByRole("button", { name: Header.account });
+  await expect(more.or(account)).toBeVisible();
+  await more.or(account).click();
+}
+
+/** Vai a uma área pela navegação; no celular, algumas ficam em "Mais". */
+export async function goToArea(page: Page, name: string) {
+  const link = page.getByRole("link", { name, exact: true });
+  const more = page.getByRole("button", { name: Header.more });
+  await expect(link.or(more).first()).toBeVisible();
+  if (!(await link.isVisible())) await more.click();
+  await link.click();
+}
+
+/** Quanto a página passa da largura da tela. */
+export const sideScroll = (page: Page) =>
+  page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    // Com uma janela aberta, o lugar guardado para a barra de rolagem deixa a conta negativa.
+    return Math.max(0, scrollWidth - clientWidth);
+  });

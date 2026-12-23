@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import messages from "../../src/messages/pt-BR.json" with { type: "json" };
 import {
@@ -13,7 +13,7 @@ import {
   itemsOf,
 } from "../support/cards";
 
-import { enterAsNewPerson, heading } from "./account-steps";
+import { enterAsNewPerson, goToArea, heading, sideScroll } from "./account-steps";
 import { expect, test } from "./fixtures";
 
 const { Collection } = messages;
@@ -33,10 +33,15 @@ test.beforeEach(async ({ context }) => {
   );
 });
 
-/** Entra com uma conta nova que já tem estes itens. */
-async function enterWithItems(page: Page, items: Parameters<typeof giveItems>[1]) {
+/** Entra com uma conta nova que já tem estes itens, na tabela, que a maioria dos testes usa. */
+async function enterWithItems(
+  page: Page,
+  items: Parameters<typeof giveItems>[1],
+  { list = true } = {},
+) {
   const person = await enterAsNewPerson(page);
   await giveItems(person.email, items);
+  if (list) await page.evaluate(() => localStorage.setItem("colecao-visao", "list"));
   await page.reload();
   return person;
 }
@@ -65,10 +70,48 @@ const sample = [
 ] as const satisfies Parameters<typeof giveItems>[1];
 
 test.describe("ver a coleção", () => {
-  test("abre em tabela no PC e em lista no celular, sem rolar para o lado", async ({
-    page,
-    isMobile,
-  }) => {
+  test("abre em grade e lembra a lista escolhida no aparelho (REQ-COL-09)", async ({ page }) => {
+    await enterWithItems(page, [...sample], { list: false });
+    await expect(gridItems(page)).toHaveCount(3);
+
+    await page.getByRole("button", { name: Collection.modes.list }).click();
+    await expect(rows(page)).toHaveCount(3);
+    await page.reload();
+    await expect(rows(page)).toHaveCount(3);
+    await expect(gridItems(page)).toHaveCount(0);
+  });
+
+  test("a carta aparece inteira dentro do bolso, na proporção oficial", async ({ page }) => {
+    await enterWithItems(page, [{ card: "bolt" }], { list: false });
+    /** `alone`: sem nada escrito no bolso, ele acompanha a carta dos quatro lados. */
+    const expectWhole = async (scope: Locator, { alone = true } = {}) => {
+      const image = scope.getByRole("img", { name: "Raio" });
+      const pocket = scope
+        .locator("[data-card-pocket]")
+        .filter({ has: page.getByRole("img", { name: "Raio" }) });
+      await expect(image).toBeVisible();
+      const [inner, outer] = [(await image.boundingBox())!, (await pocket.boundingBox())!];
+      expect(inner.width / inner.height).toBeCloseTo(488 / 680, 2);
+      expect(inner.x - outer.x).toBeGreaterThanOrEqual(7);
+      expect(inner.y - outer.y).toBeGreaterThanOrEqual(7);
+      expect(outer.x + outer.width - inner.x - inner.width).toBeGreaterThanOrEqual(7);
+      const below = outer.y + outer.height - inner.y - inner.height;
+      expect(below).toBeGreaterThanOrEqual(7);
+      if (alone) expect(below).toBeLessThanOrEqual(10);
+    };
+
+    await expectWhole(gridItems(page), { alone: false });
+    await gridItems(page).getByRole("button").click();
+    await expectWhole(page.getByRole("dialog"));
+
+    await page.goto("/colecao/adicionar");
+    await page.getByLabel(Collection.addCard.search).fill("raio");
+    await page.getByRole("button", { name: "Raio" }).click();
+    await page.getByRole("button", { name: "Double Masters 2022" }).click();
+    await expectWhole(page.locator("form"));
+  });
+
+  test("tabela no PC e lista no celular, sem rolar para o lado", async ({ page, isMobile }) => {
     await enterWithItems(page, [...sample]);
 
     await expect(rows(page)).toHaveCount(3);
@@ -78,10 +121,7 @@ test.describe("ver a coleção", () => {
     await expect(page.getByRole("columnheader", { name: columns.condition })).toBeVisible({
       visible: !isMobile,
     });
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBe(0);
+    expect(await sideScroll(page)).toBe(0);
   });
 
   test("a grade mantém o filtro, e recarregar mantém os dois", async ({ page }) => {
@@ -100,6 +140,16 @@ test.describe("ver a coleção", () => {
     await page.reload();
     await expect(gridItems(page)).toHaveCount(1);
     await expect(page.getByLabel(filters.name)).toHaveValue("lightning");
+  });
+
+  test("filtro sem resultado oferece limpar os filtros (REQ-IFC-03)", async ({ page }) => {
+    await enterWithItems(page, [...sample], { list: false });
+    await page.getByLabel(filters.name).fill("nada com este nome");
+    await expect(page.getByText(filters.none)).toBeVisible();
+    // No celular, os filtros continuam recolhidos: a saída tem de estar à vista.
+    await page.getByRole("button", { name: filters.clear }).click();
+    await expect(gridItems(page)).toHaveCount(3);
+    await expect(page.getByLabel(filters.name)).toHaveValue("");
   });
 
   test("sair logo depois de filtrar não perde o clique, e voltar mantém o filtro", async ({
@@ -145,7 +195,7 @@ test.describe("ver a coleção", () => {
     await enterWithItems(page, [...sample]);
     await page.getByLabel(filters.name).fill("lightning");
     await expect(page).toHaveURL("/colecao?nome=lightning");
-    await page.getByRole("link", { name: messages.Header.collection, exact: true }).click();
+    await goToArea(page, messages.Header.collection);
 
     await expect(page).toHaveURL("/colecao");
     await expect(rows(page)).toHaveCount(3);
@@ -237,6 +287,38 @@ test.describe("ver a coleção", () => {
     await expect(gridItems(page).locator("img")).toHaveCount(0);
   });
 
+  test("cabe em 360 px e usa a largura de uma tela de 1.440 px (REQ-IFC-02)", async ({ page }) => {
+    await enterWithItems(page, [...sample], { list: false });
+    const { addCard, fields, modes } = Collection;
+    await page.setViewportSize({ width: 360, height: 740 });
+    expect(await sideScroll(page), "grade").toBe(0);
+    await gridItems(page).getByRole("button").first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    expect(await sideScroll(page), "detalhe").toBe(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: modes.list }).click();
+    await expect(rows(page)).toHaveCount(3);
+    expect(await sideScroll(page), "lista").toBe(0);
+
+    const width = async (locator: Locator) => (await locator.boundingBox())!.width;
+    await page.setViewportSize({ width: 1440, height: 900 });
+    expect(await width(page.getByRole("table"))).toBeGreaterThan(1200);
+
+    for (const size of [360, 1440]) {
+      await page.setViewportSize({ width: size, height: 900 });
+      await page.goto("/locais");
+      await expect(heading(page)).toHaveText(messages.Locations.title);
+      expect(await sideScroll(page), "locais").toBe(0);
+      expect(await width(page.getByRole("main").getByRole("list"))).toBeLessThanOrEqual(672);
+      await page.goto("/colecao/adicionar");
+      await page.getByLabel(addCard.search).fill("anel");
+      await page.getByRole("button", { name: "Anel Solar" }).click();
+      await expect(page.getByLabel(fields.quantity)).toBeVisible();
+      expect(await sideScroll(page), "adicionar").toBe(0);
+      expect(await width(page.locator("form"))).toBeLessThanOrEqual(672);
+    }
+  });
+
   test("coleção vazia convida a adicionar", async ({ page }) => {
     await enterAsNewPerson(page);
 
@@ -299,6 +381,7 @@ test.describe("adicionar cartas", () => {
     await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
 
     await page.getByRole("link", { name: addCard.back }).click();
+    await page.getByRole("button", { name: Collection.modes.list }).click();
     await expect(rows(page)).toHaveCount(2);
     // A ordem é a do nome em inglês: Lightning Bolt antes de Sol Ring.
     await expect(rows(page).first()).toContainText("Raio");
@@ -587,6 +670,38 @@ test.describe("detalhe da carta", () => {
     await expect(rows(page).getByRole("cell").last()).toHaveText("1");
   });
 
+  test("falha ao salvar diz o que falhou e mantém o que foi digitado (REQ-IFC-03)", async ({
+    page,
+  }) => {
+    const person = await enterWithItems(page, [{ card: "bolt", quantity: 3 }]);
+    await open(page, "Raio");
+    await press(page, detail.edit);
+    await dialog(page).getByLabel(fields.quantity).fill("2");
+    await dialog(page).getByLabel(fields.condition).selectOption("SP");
+    let release = () => {};
+    const waiting = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/api/colecao/itens/*", async (route) => {
+      await waiting;
+      await route.fulfill({ status: 500, body: "{}" });
+    });
+    await press(page, detail.save);
+
+    // Enquanto espera, o botão diz isso e não aceita outro toque.
+    await expect(dialog(page).getByRole("button", { name: detail.saving })).toBeDisabled();
+    release();
+    await expect(dialog(page).getByRole("alert").filter({ hasText: /./ })).toHaveText(
+      Collection.errors.SAVE_FAILED,
+    );
+    await expect(dialog(page).getByLabel(fields.quantity)).toHaveValue("2");
+    await expect(dialog(page).getByLabel(fields.condition)).toHaveValue("SP");
+    expect(await itemsOf(person.email)).toMatchObject([{ quantity: 3, condition: "NM" }]);
+
+    await page.unroute("**/api/colecao/itens/*");
+    await press(page, detail.save);
+    await expect(dialog(page).getByRole("button", { name: detail.edit })).toBeVisible();
+    expect(await itemsOf(person.email)).toMatchObject([{ quantity: 2, condition: "SP" }]);
+  });
+
   test("de 1 para 0 pergunta antes; cancelar mantém 1 e confirmar remove", async ({ page }) => {
     const person = await enterWithItems(page, [{ card: "bolt" }]);
     await open(page, "Raio");
@@ -688,6 +803,11 @@ test.describe("detalhe da carta", () => {
     });
     await open(page, "Raio");
     await press(page, detail.edit);
+    // A edição atual já está no título da janela; não se repete no formulário.
+    await expect(
+      dialog(page).getByRole("button", { name: Collection.addCard.otherPrinting }),
+    ).toBeVisible();
+    await expect(dialog(page).getByText("2X2 #117")).toHaveCount(1);
     await press(page, Collection.addCard.otherPrinting);
     await expect(dialog(page).locator(":focus")).toHaveCount(1);
     await press(page, detail.cancel);
@@ -996,9 +1116,17 @@ test.describe("locais de guarda", () => {
   const place = (page: Page, name: string) =>
     page.getByRole("main").getByRole("listitem").filter({ hasText: name });
 
+  test("sem nenhum local, oferece adicionar uma carta (REQ-IFC-03)", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/locais");
+    await expect(page.getByText(Locations.empty)).toBeVisible();
+    await page.getByRole("link", { name: Collection.add }).click();
+    await expect(heading(page)).toHaveText(Collection.addCard.title);
+  });
+
   test("renomear um local aparece na coleção", async ({ page }) => {
     await enterWithItems(page, [{ card: "bolt", location: "Pasta azul" }]);
-    await page.getByRole("link", { name: Header.locations }).click();
+    await goToArea(page, Header.locations);
     await expect(heading(page)).toHaveText(Locations.title);
 
     await place(page, "Pasta azul").getByRole("button", { name: Locations.rename }).click();
@@ -1006,7 +1134,7 @@ test.describe("locais de guarda", () => {
     await page.getByRole("button", { name: Locations.save }).click();
     await expect(place(page, "Pasta verde")).toBeVisible();
 
-    await page.getByRole("link", { name: Header.collection, exact: true }).click();
+    await goToArea(page, Header.collection);
     await expect(rows(page)).toContainText("Pasta verde");
   });
 

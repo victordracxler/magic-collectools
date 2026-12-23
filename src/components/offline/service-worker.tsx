@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { textLinkClass } from "@/components/ui/button";
+
 /** Registra o service worker e avisa quando há uma versão nova do app. */
 export function ServiceWorker() {
   const t = useTranslations("Offline");
@@ -74,15 +76,11 @@ export function ServiceWorker() {
   }, []);
 
   return (
-    <div role="status" className="sticky bottom-0">
+    <div role="status" className="sticky bottom-(--bar-clear) z-20 px-4">
       {update && (
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-zinc-300 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="mx-auto mb-4 flex w-fit flex-wrap items-center justify-center gap-x-4 rounded-sheet border border-line bg-sheet px-4 py-2 shadow-sheet">
           <span>{t("newVersion")}</span>
-          <button
-            type="button"
-            onClick={update.apply}
-            className="min-h-11 font-medium underline underline-offset-4"
-          >
+          <button type="button" onClick={update.apply} className={`${textLinkClass} font-semibold`}>
             {t("reload")}
           </button>
         </div>

@@ -1,7 +1,109 @@
 @import "tailwindcss";
 
+/*
+ * As cores têm nome de função, e os componentes só usam estes nomes. `line` é decorativa: não tem
+ * contraste para ser o único contorno de um controle, que usa `muted`.
+ */
 :root {
   color-scheme: light dark;
+
+  /* Galeria de colecionador */
+  --background: #e6e4df;
+  --sheet: #f8f7f4;
+  --pocket: #d8d5ce;
+  --ink: #25222a;
+  --muted: #5b5660;
+  --line: #bdb8b1;
+  --accent: #79531f;
+  --on-accent: #ffffff;
+  --danger: #9b1c1c;
+  --on-danger: #ffffff;
+  --warning: #f3dfae;
+  --on-warning: #4a3208;
+  --texture: url("./texture-light.png");
+  --sheet-shadow: 0 12px 28px -8px rgb(37 34 42 / 0.22);
+  --pocket-shine: rgb(255 255 255 / 0.55);
+
+  /* Altura da barra do celular e a do botão do scan, que passa dela; zero onde não há barra. */
+  --bar-space: 0px;
+  --bar-clear: 0px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Obsidiana & champanhe */
+    --background: #1d1b22;
+    --sheet: #292630;
+    --pocket: #37333f;
+    --ink: #f4f0e8;
+    --muted: #bbb4be;
+    --line: #4a4553;
+    --accent: #e6cb96;
+    --on-accent: #241d10;
+    --danger: #f2a79e;
+    --on-danger: #2a0f0c;
+    --warning: #4a3a16;
+    --on-warning: #f4dda8;
+    --texture: url("./texture-dark.png");
+    --sheet-shadow: 0 12px 28px -8px rgb(0 0 0 / 0.5);
+    --pocket-shine: rgb(255 255 255 / 0.12);
+  }
+}
+
+@theme inline {
+  /* Sem as cores prontas do Tailwind, um tom fora dos tokens nem chega a ser gerado. */
+  --color-*: initial;
+  --color-black: #000;
+  --color-white: #fff;
+  --color-background: var(--background);
+  --color-sheet: var(--sheet);
+  --color-pocket: var(--pocket);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-warning: var(--warning);
+  --color-on-warning: var(--on-warning);
+
+  --font-sans: var(--font-familjen), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sheet: 12px;
+  --radius-control: 10px;
+  --radius-pocket: 8px;
+  --shadow-sheet: var(--sheet-shadow);
+}
+
+@layer base {
+  body {
+    background: var(--background) var(--texture);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  dialog {
+    transition: opacity 150ms ease-out;
+
+    @starting-style {
+      &[open] {
+        opacity: 0;
+      }
+    }
+  }
+}
+
+@media (width < 64rem) {
+  html:has([data-mobile-bar]) {
+    --bar-space: calc(4.5rem + env(safe-area-inset-bottom));
+    --bar-clear: calc(var(--bar-space) + 1.5rem);
+    /* Ao andar com Tab, o que recebe o foco não para atrás da barra. */
+    scroll-padding-bottom: var(--bar-clear);
+  }
 }
 
 /* O navegador escurece a página atrás de uma janela aberta, mas não impede que ela role. */
@@ -9,4 +111,14 @@ html:has(dialog:modal) {
   overflow: hidden;
   /* Guarda o lugar da barra de rolagem, para a lista não se mexer quando ela some. */
   scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
 }

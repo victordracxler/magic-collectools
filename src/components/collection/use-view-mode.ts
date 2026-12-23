@@ -41,6 +41,6 @@ function devicePreference<Option extends string>(key: string, options: [Option, 
   };
 }
 
-export const useViewMode = devicePreference("colecao-visao", ["list", "grid"]);
+export const useViewMode = devicePreference("colecao-visao", ["grid", "list"]);
 /** Cada item em separado ou as edições da mesma carta juntas. */
 export const useGrouping = devicePreference("colecao-agrupar", ["item", "card"]);

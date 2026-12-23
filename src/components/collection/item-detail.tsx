@@ -1,9 +1,12 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { RequiresConnection } from "@/components/offline/connection-status";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Message } from "@/components/ui/message";
 import {
   listPrintings,
   removeItem,
@@ -24,15 +27,7 @@ import {
   type ItemValues,
 } from "./item-fields";
 import { PrintingPicker } from "./printing-picker";
-import {
-  buttonClass,
-  CloseButton,
-  Message,
-  primaryClass,
-  StepPanel,
-  useErrorText,
-  useSave,
-} from "./ui";
+import { StepPanel, useErrorText, useSave } from "./ui";
 
 type DetailProps = {
   card: OfflineCard;
@@ -48,30 +43,17 @@ type Save = ReturnType<typeof useSave>;
 
 export function ItemDialog({ onClose, ...detail }: DetailProps & { onClose: () => void }) {
   const t = useTranslations("Collection");
-  const dialog = useRef<HTMLDialogElement>(null);
   const save = useSave();
 
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-
   return (
-    <dialog
-      ref={dialog}
-      aria-label={displayName(detail.card)}
-      onCancel={(event) => {
-        if (save.busy) event.preventDefault();
-      }}
+    <Dialog
+      label={displayName(detail.card)}
+      closeLabel={t("detail.close")}
+      busy={save.busy}
       onClose={onClose}
-      className="m-auto w-[min(44rem,calc(100vw-2rem))] rounded-lg bg-white p-4 text-zinc-900 backdrop:bg-black/60 sm:p-6 dark:bg-zinc-900 dark:text-zinc-50"
     >
-      <CloseButton
-        label={t("detail.close")}
-        onClick={() => dialog.current?.close()}
-        disabled={save.busy}
-      />
       <ItemDetail {...detail} save={save} />
-    </dialog>
+    </Dialog>
   );
 }
 
@@ -111,20 +93,12 @@ export function ItemDetail({
             <CardText card={card} />
             <RequiresConnection>
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => goTo("edit")}
-                  className={`${primaryClass} flex-1`}
-                >
+                <Button variant="primary" onClick={() => goTo("edit")} className="flex-1">
                   {t("detail.edit")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => goTo("remove")}
-                  className={`${buttonClass} flex-1`}
-                >
+                </Button>
+                <Button onClick={() => goTo("remove")} className="flex-1">
                   {t("detail.remove")}
-                </button>
+                </Button>
               </div>
             </RequiresConnection>
           </>
@@ -212,7 +186,7 @@ function EditForm({
     void listPrintings(oracleId).then((result) => {
       if (!current) return;
       if (result.ok) setPrintings(result.data);
-      else setError(errorText(result.code));
+      else setError(errorText(result.code, "SEARCH_FAILED"));
     });
     return () => {
       current = false;
@@ -229,7 +203,6 @@ function EditForm({
     finishes: [...new Set([card.finish, ...(own?.finishes ?? [])])],
     languages: [...new Set([card.language, ...(own?.languages ?? [])])],
   };
-  const shown = chosen ?? card;
 
   function choosePrinting(printing: Printing) {
     const same = printing.cardId === own?.cardId;
@@ -265,8 +238,8 @@ function EditForm({
     const result = await save.run(() => updateItem(card.id, changes));
     if (!result) return;
     if (result.ok) return onSaved(result.data);
-    if (result.code === "ITEM_NOT_FOUND") return onGone(errorText(result.code));
-    setError(errorText(result.code));
+    if (result.code === "ITEM_NOT_FOUND") return onGone(errorText(result.code, "SAVE_FAILED"));
+    setError(errorText(result.code, "SAVE_FAILED"));
   }
 
   return (
@@ -279,30 +252,26 @@ function EditForm({
             printings={printings}
             onChoose={choosePrinting}
           />
-          <button
-            type="button"
-            onClick={() => setPicking(false)}
-            className={`${buttonClass} w-full`}
-          >
+          <Button onClick={() => setPicking(false)} className="w-full">
             {t("detail.cancel")}
-          </button>
+          </Button>
         </div>
       ) : (
         <form onSubmit={submit} noValidate className="space-y-4">
           {printings.length > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="min-w-0">
-                {shown.setName}{" "}
-                {t("printing", { set: shown.setCode.toUpperCase(), number: shown.collectorNumber })}
-              </p>
-              <button
-                type="button"
-                onClick={() => setPicking(true)}
-                disabled={save.busy}
-                className={buttonClass}
-              >
+              {chosen && (
+                <p className="min-w-0">
+                  {chosen.setName}{" "}
+                  {t("printing", {
+                    set: chosen.setCode.toUpperCase(),
+                    number: chosen.collectorNumber,
+                  })}
+                </p>
+              )}
+              <Button onClick={() => setPicking(true)} disabled={save.busy}>
                 {t("addCard.otherPrinting")}
-              </button>
+              </Button>
             </div>
           )}
           <ItemFields
@@ -316,17 +285,12 @@ function EditForm({
           <Message role="alert">{error}</Message>
           <RequiresConnection>
             <div className="flex gap-2">
-              <button type="submit" disabled={save.busy} className={`${primaryClass} flex-1`}>
-                {t("detail.save")}
-              </button>
-              <button
-                type="button"
-                onClick={onCancel}
-                disabled={save.busy}
-                className={`${buttonClass} flex-1`}
-              >
+              <Button type="submit" variant="primary" disabled={save.busy} className="flex-1">
+                {save.busy ? t("detail.saving") : t("detail.save")}
+              </Button>
+              <Button onClick={onCancel} disabled={save.busy} className="flex-1">
                 {t("detail.cancel")}
-              </button>
+              </Button>
             </div>
           </RequiresConnection>
         </form>
@@ -363,9 +327,9 @@ function RemoveForm({
     });
     if (!result) return;
     if (result.ok) return onGone(t("detail.removed", { name }));
-    if (result.code === "ITEM_NOT_FOUND") return onGone(errorText(result.code));
+    if (result.code === "ITEM_NOT_FOUND") return onGone(errorText(result.code, "REMOVE_FAILED"));
     if (result.code === "HAS_ALLOCATIONS" && result.decks) return setDecks(result.decks);
-    setError(errorText(result.code));
+    setError(errorText(result.code, "REMOVE_FAILED"));
   }
 
   return (
@@ -376,23 +340,13 @@ function RemoveForm({
         {error ?? (decks.length > 0 && t("detail.removeDecks", { decks: format.list(decks) }))}
       </Message>
       <RequiresConnection>
-        <button
-          type="button"
-          onClick={confirm}
-          disabled={save.busy}
-          className="min-h-11 w-full rounded-md bg-red-700 px-4 font-medium text-white disabled:opacity-60"
-        >
-          {t("detail.confirmRemove")}
-        </button>
+        <Button variant="danger" onClick={confirm} disabled={save.busy} className="w-full">
+          {save.busy ? t("detail.removing") : t("detail.confirmRemove")}
+        </Button>
       </RequiresConnection>
-      <button
-        type="button"
-        onClick={onCancel}
-        disabled={save.busy}
-        className={`${buttonClass} w-full`}
-      >
+      <Button onClick={onCancel} disabled={save.busy} className="w-full">
         {t("detail.cancel")}
-      </button>
+      </Button>
     </div>
   );
 }

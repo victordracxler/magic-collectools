@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { textLinkClass } from "@/components/ui/button";
+import { Message } from "@/components/ui/message";
 import { checkEmail } from "@/lib/account-errors";
 import { authClient } from "@/lib/auth-client";
 
-import { AccountPage, Field, FormError, Notice, SubmitButton } from "./ui";
+import { AccountPage, Field, FormError, SubmitButton } from "./ui";
 import { useAccountForm } from "./use-account-form";
 
 export function ForgotPasswordForm() {
@@ -22,7 +24,7 @@ export function ForgotPasswordForm() {
   return (
     <AccountPage title={t("forgot.title")}>
       {sent ? (
-        <Notice>{t("forgot.done")}</Notice>
+        <Message role="status">{t("forgot.done")}</Message>
       ) : (
         <>
           <p>{t("forgot.intro")}</p>
@@ -39,8 +41,8 @@ export function ForgotPasswordForm() {
           </form>
         </>
       )}
-      <p className="text-sm">
-        <Link href="/entrar" className="underline underline-offset-4">
+      <p>
+        <Link href="/entrar" className={textLinkClass}>
           {t("forgot.back")}
         </Link>
       </p>

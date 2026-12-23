@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { textLinkClass } from "@/components/ui/button";
 import { COLLECTION_CHANGED } from "@/lib/collection-client";
 import type { ImageProgress } from "@/lib/offline/images";
 import { syncCollection } from "@/lib/offline/sync";
@@ -68,7 +69,7 @@ export function CollectionSync({ userId }: { userId: string }) {
   return (
     <section
       aria-label={t("copyTitle")}
-      className="mt-12 space-y-1 border-t border-zinc-200 pt-4 text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400"
+      className="mt-12 space-y-1 border-t border-line pt-4 text-sm text-muted"
     >
       {copy ? (
         <p>{t("copyReady", { date: formatSyncedAt(copy.syncedAt, locale) })}</p>
@@ -83,7 +84,7 @@ export function CollectionSync({ userId }: { userId: string }) {
         </p>
       )}
       {!status.running && (status.failed || missing > 0) && (
-        <button type="button" onClick={sync} className="min-h-11 underline underline-offset-4">
+        <button type="button" onClick={sync} className={textLinkClass}>
           {t("retry")}
         </button>
       )}

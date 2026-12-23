@@ -1,47 +1,55 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
 import { RequiresConnection } from "@/components/offline/connection-status";
+import { ReadingWidth } from "@/components/page-main";
+import { Button, buttonClass } from "@/components/ui/button";
+import { TextField } from "@/components/ui/field";
+import { Message } from "@/components/ui/message";
+import { PageTitle } from "@/components/ui/page-title";
+import { Sheet } from "@/components/ui/sheet";
 import { removeLocation, renameLocation, type StorageLocation } from "@/lib/collection-client";
 
-import {
-  buttonClass,
-  Message,
-  mutedClass,
-  primaryClass,
-  StepPanel,
-  TextField,
-  useErrorText,
-  useSave,
-} from "./ui";
+import { StepPanel, useErrorText, useSave } from "./ui";
 
 type ListedLocation = StorageLocation & { itemCount: number };
 
 export function Locations({ locations }: { locations: ListedLocation[] }) {
   const t = useTranslations("Locations");
+  const tCollection = useTranslations("Collection");
   const errorText = useErrorText();
   const [error, setError] = useState<string>();
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+    <ReadingWidth>
+      <PageTitle>{t("title")}</PageTitle>
       <Message role="alert">{error}</Message>
-      {locations.length === 0 && <p>{t("empty")}</p>}
       <StepPanel step={String(locations.length)}>
-        <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-          {locations.map((location) => (
-            <LocationRow
-              key={location.id}
-              location={location}
-              onStart={() => setError(undefined)}
-              onFail={(code) => setError(errorText(code))}
-            />
-          ))}
-        </ul>
+        <Sheet className="py-2">
+          {locations.length === 0 && (
+            <div className="space-y-4 py-2">
+              <p>{t("empty")}</p>
+              <Link href="/colecao/adicionar" className={buttonClass("primary")}>
+                {tCollection("add")}
+              </Link>
+            </div>
+          )}
+          <ul className="divide-y divide-line">
+            {locations.map((location) => (
+              <LocationRow
+                key={location.id}
+                location={location}
+                onStart={() => setError(undefined)}
+                onFail={(code) => setError(errorText(code, "REMOVE_FAILED"))}
+              />
+            ))}
+          </ul>
+        </Sheet>
       </StepPanel>
-    </div>
+    </ReadingWidth>
   );
 }
 
@@ -78,7 +86,9 @@ function LocationRow({
     } else if (result.code === "LOCATION_NOT_FOUND") {
       refresh(() => onFail(result.code));
     } else {
-      setNameError(errorText(result.code === "INVALID_INPUT" ? "LOCATION_NAME" : result.code));
+      setNameError(
+        errorText(result.code === "INVALID_INPUT" ? "LOCATION_NAME" : result.code, "SAVE_FAILED"),
+      );
     }
   }
 
@@ -91,9 +101,9 @@ function LocationRow({
   }
 
   const cancel = (
-    <button type="button" onClick={() => goTo("view")} disabled={busy} className={buttonClass}>
+    <Button onClick={() => goTo("view")} disabled={busy}>
       {t("cancel")}
-    </button>
+    </Button>
   );
   return (
     <li>
@@ -110,9 +120,9 @@ function LocationRow({
             />
             <RequiresConnection>
               <div className="flex gap-2">
-                <button type="submit" disabled={busy} className={primaryClass}>
-                  {t("save")}
-                </button>
+                <Button type="submit" variant="primary" disabled={busy}>
+                  {busy ? t("saving") : t("save")}
+                </Button>
                 {cancel}
               </div>
             </RequiresConnection>
@@ -120,18 +130,14 @@ function LocationRow({
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="font-medium break-words">{location.name}</p>
-              <p className={mutedClass}>{t("items", { count: location.itemCount })}</p>
+              <p className="font-semibold break-words">{location.name}</p>
+              <p className="text-sm text-muted">{t("items", { count: location.itemCount })}</p>
             </div>
             {step === "view" && (
               <RequiresConnection>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => goTo("rename")} className={buttonClass}>
-                    {t("rename")}
-                  </button>
-                  <button type="button" onClick={() => goTo("remove")} className={buttonClass}>
-                    {t("remove")}
-                  </button>
+                  <Button onClick={() => goTo("rename")}>{t("rename")}</Button>
+                  <Button onClick={() => goTo("remove")}>{t("remove")}</Button>
                 </div>
               </RequiresConnection>
             )}
@@ -142,14 +148,9 @@ function LocationRow({
             <p role="alert">{t("removeText", { count: location.itemCount })}</p>
             <RequiresConnection>
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={remove}
-                  disabled={busy}
-                  className="min-h-11 rounded-md bg-red-700 px-4 font-medium text-white disabled:opacity-60"
-                >
-                  {t("confirmRemove")}
-                </button>
+                <Button variant="danger" onClick={remove} disabled={busy}>
+                  {busy ? t("removing") : t("confirmRemove")}
+                </Button>
                 {cancel}
               </div>
             </RequiresConnection>

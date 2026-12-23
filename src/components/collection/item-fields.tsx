@@ -4,10 +4,12 @@ import { useTranslations } from "next-intl";
 import { useState, type Dispatch, type SetStateAction } from "react";
 
 import { RequiresConnection } from "@/components/offline/connection-status";
+import { Button, textLinkClass } from "@/components/ui/button";
+import { SelectField, TextField } from "@/components/ui/field";
 import { CONDITIONS, FINISHES, LANGUAGES, type Condition, type Finish } from "@/lib/cards";
 import { createLocation, type StorageLocation } from "@/lib/collection-client";
 
-import { buttonClass, SelectField, TextField, useAction, useCardLabels, useErrorText } from "./ui";
+import { useAction, useCardLabels, useErrorText } from "./ui";
 
 export type ItemValues = {
   /** Texto do campo, que pode estar vazio enquanto a pessoa digita. */
@@ -100,15 +102,14 @@ export function ItemFields({
           />
         </div>
         {([-1, 1] as const).map((change) => (
-          <button
+          <Button
             key={change}
-            type="button"
             aria-label={t(change < 0 ? "fields.less" : "fields.more")}
             onClick={() => step(change)}
-            className={`${buttonClass} mt-[1.625rem] text-lg`}
+            className="mt-[1.625rem] text-lg"
           >
             {change < 0 ? "−" : "+"}
-          </button>
+          </Button>
         ))}
       </div>
       <SelectField
@@ -172,7 +173,9 @@ function LocationField({
     const result = await run(() => createLocation(name ?? ""));
     if (!result) return;
     if (!result.ok) {
-      setError(errorText(result.code === "INVALID_INPUT" ? "LOCATION_NAME" : result.code));
+      setError(
+        errorText(result.code === "INVALID_INPUT" ? "LOCATION_NAME" : result.code, "SAVE_FAILED"),
+      );
       return;
     }
     onCreated(result.data);
@@ -196,7 +199,7 @@ function LocationField({
         }}
       />
       {name !== null && (
-        <div className="space-y-3 rounded-md border border-zinc-300 p-3 dark:border-zinc-700">
+        <div className="space-y-3 rounded-control border border-line p-3">
           <TextField
             label={t("fields.newLocationName")}
             value={name}
@@ -213,9 +216,9 @@ function LocationField({
           />
           <div className="flex flex-wrap gap-2">
             <RequiresConnection>
-              <button type="button" onClick={create} disabled={saving} className={buttonClass}>
-                {t("fields.createLocation")}
-              </button>
+              <Button onClick={create} disabled={saving}>
+                {saving ? t("detail.saving") : t("fields.createLocation")}
+              </Button>
             </RequiresConnection>
             <button
               type="button"
@@ -224,7 +227,7 @@ function LocationField({
                 onName(null);
               }}
               disabled={saving}
-              className="min-h-11 px-2 underline"
+              className={`${textLinkClass} px-2`}
             >
               {t("fields.cancelLocation")}
             </button>

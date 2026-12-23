@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { textLinkClass } from "@/components/ui/button";
+import { Message } from "@/components/ui/message";
 import { checkEmail } from "@/lib/account-errors";
 import { authClient } from "@/lib/auth-client";
 
 import { ResendVerification } from "./resend-verification";
-import { AccountPage, Field, FormError, Notice, SubmitButton } from "./ui";
+import { AccountPage, Field, FormError, SubmitButton } from "./ui";
 import { useAccountForm } from "./use-account-form";
 
 export type SignInNotice = "verified" | "badLink" | "passwordChanged";
@@ -32,7 +34,7 @@ export function SignInForm({ notice }: { notice?: SignInNotice }) {
 
   return (
     <AccountPage title={t("signIn.title")}>
-      {notice && <Notice>{t(`signIn.${notice}`)}</Notice>}
+      {notice && <Message role="status">{t(`signIn.${notice}`)}</Message>}
       <form method="post" noValidate onSubmit={form.onSubmit} className="space-y-5">
         <Field
           name="email"
@@ -52,15 +54,15 @@ export function SignInForm({ notice }: { notice?: SignInNotice }) {
         <SubmitButton pending={form.pending}>{t("signIn.submit")}</SubmitButton>
       </form>
       {form.formError === "emailNotVerified" && <ResendVerification email={email} />}
-      <div className="space-y-2 text-sm">
+      <div>
         <p>
-          <Link href="/esqueci-senha" className="underline underline-offset-4">
+          <Link href="/esqueci-senha" className={textLinkClass}>
             {t("signIn.forgot")}
           </Link>
         </p>
-        <p>
+        <p className="flex flex-wrap items-center gap-x-2">
           {t("signIn.noAccount")}{" "}
-          <Link href="/criar-conta" className="underline underline-offset-4">
+          <Link href="/criar-conta" className={textLinkClass}>
             {t("signIn.signUp")}
           </Link>
         </p>

@@ -3,12 +3,14 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import { SelectField, TextField, type Option } from "@/components/ui/field";
 import { CONDITIONS, FINISHES } from "@/lib/cards";
 import type { StorageLocation } from "@/lib/collection-client";
 import { DEFAULT_VIEW, NO_LOCATION, SORTS, type CollectionView } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 
-import { buttonClass, SelectField, TextField, useCardLabels, type Option } from "./ui";
+import { useCardLabels } from "./ui";
 
 /** Um valor de cada, em ordem alfabética. */
 function distinct(options: Option[]) {
@@ -88,22 +90,21 @@ export function CollectionFilters({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <TextField
         type="search"
         label={t("filters.name")}
         value={view.name}
         onChange={(event) => onChange({ ...view, name: event.target.value })}
       />
-      <button
-        type="button"
+      <Button
         aria-expanded={open}
         aria-controls="filtros-da-colecao"
         onClick={() => setOpen(!open)}
-        className={`${buttonClass} w-full md:hidden`}
+        className="w-full md:hidden"
       >
         {t("filters.toggle")}
-      </button>
+      </Button>
       <div
         id="filtros-da-colecao"
         className={`grid-cols-2 gap-4 md:grid md:grid-cols-4 ${open ? "grid" : "hidden"}`}
@@ -131,13 +132,9 @@ export function CollectionFilters({
           }
         />
         {changed && (
-          <button
-            type="button"
-            onClick={() => onChange(DEFAULT_VIEW)}
-            className={`${buttonClass} self-end`}
-          >
+          <Button onClick={() => onChange(DEFAULT_VIEW)} className="self-end">
             {t("filters.clear")}
-          </button>
+          </Button>
         )}
       </div>
     </div>

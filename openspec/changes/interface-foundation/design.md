@@ -134,6 +134,26 @@ Quem nunca escolheu uma visão no aparelho vê a grade, no PC, no celular e sem 
 
 No código, a primeira opção de `useViewMode` é a padrão; basta inverter a ordem e ajustar os testes que contam com a lista na abertura. Estava na `collection-management-ui` e veio para cá para valer desde a primeira entrega do Fichário.
 
+### 11. Ajustes feitos na implementação
+
+Em 23/12/2026. Nenhum muda requisito.
+
+- **Largura de leitura:** é um bloco, `ReadingWidth`, usado dentro de `PageMain`, e não uma opção dele. O layout com login envolve todas as páginas e não sabe qual vai mostrar.
+- **Cores fora dos tokens:** o tema apaga as cores prontas do Tailwind. Uma classe `zinc-*` não gera estilo nenhum. A cor da barra do navegador fica em `src/lib/theme-colors.ts`, e o teste de contraste confere se é igual a `background`.
+- **Fonte sem internet:** a lista padrão do service worker não inclui `.woff2`. `serwist/[path]/route.ts` passou a declarar a lista, com ele.
+- **Área segura:** a página usa `viewport-fit=cover`; sem isso, o iPhone informa zero, e a barra ficaria sob o traço do sistema.
+- **Espaço da barra:** `--bar-space` e `--bar-clear`, em `globals.css`, valem zero onde não há barra. O fim da página, o aviso de versão nova, o do scan e a rolagem pelo teclado usam essas medidas.
+- **Lado do scan:** `navigation.ts` diz só se a área fica na barra ou em "Mais". O ícone e o lado em relação ao scan ficam em `app-navigation.tsx`, e o TypeScript recusa uma área da barra sem os dois.
+- **Renovar a sessão:** a consulta que faz isso estava no botão "Sair", que agora só existe com o menu aberto. Foi para `KeepSession`, no layout.
+- **Espera e falha (REQ-IFC-03):** salvar, remover e sair mostram a espera no botão. Sem um código da API que explique a falha, a mensagem diz qual ação não deu certo, no lugar de "Algo deu errado". Sair da conta falhava em silêncio e agora avisa.
+- **Também em `components/ui`:** `Dialog`, que as três janelas da coleção repetiam, e `PageTitle`.
+- **Revisão visual, com as telas prontas:** nenhuma cor, fonte ou regra mudou.
+  - Na grade, a quantidade é um número à direita do nome; o leitor de tela continua ouvindo "4 cópias".
+  - Sem resultado nos filtros, "Limpar filtros" aparece junto do aviso no celular, onde os filtros ficam recolhidos. Sem locais, a tela oferece "Adicionar carta".
+  - A edição atual não se repete ao editar: já está no título da janela. Só a edição recém-escolhida aparece ali.
+  - Avisos e folhas de tela vazia seguem a largura de leitura, e um aviso vazio não ocupa espaço.
+  - O aviso do scan diz também o que fazer enquanto isso: adicionar cartas pelo nome.
+
 ## Decisões do dono do projeto
 
 ### Já decidido

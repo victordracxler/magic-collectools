@@ -2,29 +2,25 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { RequiresConnection } from "@/components/offline/connection-status";
+import { Button } from "@/components/ui/button";
+import { Message } from "@/components/ui/message";
 import { authClient } from "@/lib/auth-client";
 import { clearDevice } from "@/lib/offline/store";
 
 export function SignOutButton() {
   const t = useTranslations("Header");
   const router = useRouter();
-  const [pending, setPending] = useState(false);
-
-  // Páginas não podem gravar cookies; esta consulta é que renova a sessão com o uso.
-  useEffect(() => {
-    void authClient.getSession().catch(() => undefined);
-  }, []);
+  const [state, setState] = useState<"idle" | "pending" | "failed">("idle");
+  const pending = state === "pending";
 
   async function signOut() {
-    setPending(true);
+    if (pending) return;
+    setState("pending");
     const { error } = await authClient.signOut().catch(() => ({ error: {} }));
-    if (error) {
-      setPending(false);
-      return;
-    }
+    if (error) return setState("failed");
     // Se falhar, a cópia ainda é apagada quando outra conta entrar neste aparelho.
     await clearDevice().catch(() => undefined);
     router.push("/entrar");
@@ -32,15 +28,14 @@ export function SignOutButton() {
   }
 
   return (
-    <RequiresConnection>
-      <button
-        type="button"
-        onClick={signOut}
-        disabled={pending}
-        className="min-h-8 underline-offset-4 hover:underline disabled:opacity-60"
-      >
-        {t("signOut")}
-      </button>
-    </RequiresConnection>
+    <div className="space-y-3">
+      <Message role="alert">{state === "failed" && t("signOutFailed")}</Message>
+      <RequiresConnection>
+        {/* Não usa `disabled`, que tiraria o foco daqui: o menu da conta fecharia antes da resposta. */}
+        <Button onClick={signOut} aria-disabled={pending} className="w-full">
+          {pending ? t("signingOut") : t("signOut")}
+        </Button>
+      </RequiresConnection>
+    </div>
   );
 }

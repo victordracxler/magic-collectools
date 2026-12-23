@@ -8,8 +8,8 @@ import messages from "../../src/messages/pt-BR.json" with { type: "json" };
 
 import { CARDS, giveItems, IMAGE_HOST, itemsOf } from "../support/cards";
 
-import { enterAsNewPerson } from "./account-steps";
-import { expect, test as base } from "./fixtures";
+import { enterAsNewPerson, openAccount } from "./account-steps";
+import { APPEARANCES, expect, test as base } from "./fixtures";
 
 const { App, Collection, Header, Offline } = messages;
 
@@ -165,6 +165,11 @@ test("não guarda páginas com sessão nem respostas da API", async ({ page, con
     return found;
   });
 
+  // A fonte e as texturas vão junto, para a consulta sem internet ter a mesma cara.
+  for (const file of [/\.woff2$/, /texture-light.*\.png$/, /texture-dark.*\.png$/]) {
+    expect(entries.filter(({ url }) => file.test(new URL(url).pathname))).toHaveLength(1);
+  }
+
   const allowed = /^\/(_next\/static\/|offline$|icon-[\w-]+\.png$)/;
   const sameOrigin = entries.filter(
     ({ url }) => new URL(url).origin === new URL(page.url()).origin,
@@ -176,6 +181,7 @@ test("não guarda páginas com sessão nem respostas da API", async ({ page, con
 
 test("sem conexão, avisa e bloqueia ações que gravam dados", async ({ page, context }) => {
   await enterAsNewPerson(page);
+  await openAccount(page);
   const signOut = page.getByRole("button", { name: Header.signOut });
   await expect(signOut).toBeEnabled();
 
@@ -196,6 +202,7 @@ test("sair apaga a cópia do aparelho", async ({ page, context, images }) => {
   await expect(page.getByText(imagesReady(2, 2))).toBeVisible();
   expect(await imageCaches(page)).toHaveLength(1);
 
+  await openAccount(page);
   await page.getByRole("button", { name: Header.signOut }).click();
   await expect(page).toHaveURL("/entrar");
 
@@ -276,9 +283,14 @@ async function expectCopy(context: BrowserContext, check: (offline: Page) => Pro
   await offline.close();
 }
 
+/** As telas abrem em grade; estes testes usam a tabela. */
+const chooseList = (page: Page) =>
+  page.getByRole("button", { name: Collection.modes.list }).click();
+
 async function setQuantity(page: Page, name: string, quantity: string) {
   const { detail, fields } = Collection;
   const dialog = page.getByRole("dialog");
+  await chooseList(page);
   await page.getByRole("table").getByRole("button", { name }).click();
   await dialog.getByRole("button", { name: detail.edit }).click();
   await dialog.getByLabel(fields.quantity).fill(quantity);
@@ -302,7 +314,7 @@ test("carta adicionada aparece sem rede logo depois", async ({ page, context, im
 
   await expect(page).toHaveURL("/offline");
   await expect(page.getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByRole("listitem")).toContainText("Anel Solar");
+  await expect(page.getByRole("listitem").getByRole("img", { name: "Anel Solar" })).toBeVisible();
 });
 
 test("duas alterações seguidas deixam a cópia com a última", async ({ page, context, images }) => {
@@ -392,6 +404,7 @@ test("remover a última cópia apaga do aparelho a imagem que ninguém mais usa"
     { card: "delver", language: "en" },
   ]);
   await page.reload();
+  await chooseList(page);
   await expect(page.getByText(imagesReady(3, 3))).toBeVisible();
   const storedImages = () =>
     page.evaluate(async () => {
@@ -438,6 +451,7 @@ test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados
     { card: "outpost", language: "en" },
   ]);
   await page.reload();
+  await chooseList(page);
   await expect(page.getByText(imagesReady(3, 3))).toBeVisible();
   await appInstalled(page);
   await context.setOffline(true);
@@ -506,7 +520,7 @@ test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados
   await expect(dialog).toContainText(Offline.noImage);
 });
 
-test("sem rede, continua na grade escolhida na coleção e pode voltar à lista", async ({
+test("sem rede, abre em grade, e a lista escolhida continua ao recarregar (REQ-COL-09)", async ({
   page,
   context,
   images,
@@ -515,7 +529,6 @@ test("sem rede, continua na grade escolhida na coleção e pode voltar à lista"
   const { email } = await enterAsNewPerson(page);
   await giveItems(email, [{ card: "bolt", quantity: 4 }, { card: "outpost" }]);
   await page.reload();
-  await page.getByRole("button", { name: Collection.modes.grid }).click();
   await expect(page.getByText(imagesReady(1, 1))).toBeVisible();
   await appInstalled(page);
   await context.setOffline(true);
@@ -536,8 +549,11 @@ test("sem rede, continua na grade escolhida na coleção e pode voltar à lista"
   await expect(page.getByRole("dialog")).toContainText("Lightning Bolt");
   await page.getByRole("dialog").getByRole("button", { name: Offline.close }).click();
 
-  await page.getByRole("button", { name: Collection.modes.list }).click();
+  await chooseList(page);
   await expect(items).toHaveCount(1);
+  await expect(image).toHaveCount(0);
+  await page.reload();
+  await expect(items).toHaveCount(2);
   await expect(image).toHaveCount(0);
 });
 
@@ -567,4 +583,30 @@ test("sem rede, mantém as edições agrupadas e abre cada uma", async ({ page, 
   await expect(item).toContainText("CLU #141");
   await item.getByRole("button", { name: Offline.close }).click();
   await expect(editions.getByRole("listitem")).toHaveCount(2);
+});
+
+test("sem rede, a tela usa a fonte do app e a aparência do dispositivo (REQ-IFC-05)", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/offline");
+  await appInstalled(page);
+  await page.close();
+  await context.setOffline(true);
+  const offline = await context.newPage();
+
+  for (const { scheme, background, texture } of APPEARANCES) {
+    await offline.emulateMedia({ colorScheme: scheme });
+    await offline.goto("/offline");
+    await expect(offline.locator("body")).toHaveCSS("background-color", background);
+    await expect(offline.locator("body")).toHaveCSS("background-image", texture);
+  }
+  await expect(offline.getByRole("heading", { level: 1 })).toHaveCSS("font-family", /familjen/i);
+  const loaded = await offline.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter(
+      ({ family, status }) => /familjen/i.test(family) && status === "loaded",
+    ).length;
+  });
+  expect(loaded).toBeGreaterThan(0);
 });

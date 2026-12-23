@@ -6,6 +6,11 @@ import { createSerwistRoute } from "@serwist/turbopack";
 export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } = createSerwistRoute(
   {
     swSrc: "src/sw.ts",
+    // A lista padrão deixa as fontes de fora, e a consulta sem internet ficaria sem a do app.
+    globPatterns: [
+      ".next/static/**/*.{js,css,html,ico,apng,png,avif,jpg,jpeg,jfif,pjpeg,pjp,gif,svg,webp,json,webmanifest,woff2}",
+      "public/**/*",
+    ],
     useNativeEsbuild: true,
     // Script clássico: nem todo navegador aceita service worker em módulo.
     esbuildOptions: { format: "iife" },

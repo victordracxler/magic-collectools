@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { displayName, type CardGroup } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 
-import { mutedClass, useCardLabels } from "./ui";
+import { useCardLabels } from "./ui";
 
 const COLUMNS =
   "md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_6rem_5rem_6rem_minmax(0,1.5fr)_3rem] md:gap-x-4";
@@ -29,7 +29,7 @@ export function CollectionTable({
       <div role="rowgroup" className="hidden md:block">
         <div
           role="row"
-          className={`grid border-b border-zinc-300 py-2 text-sm font-medium dark:border-zinc-700 ${COLUMNS}`}
+          className={`grid border-b border-line px-3 py-2 text-sm font-medium text-muted ${COLUMNS}`}
         >
           {(["name", "set", "finish", "condition", "language", "location"] as const).map(
             (column) => (
@@ -45,7 +45,7 @@ export function CollectionTable({
           </span>
         </div>
       </div>
-      <div role="rowgroup" className="divide-y divide-zinc-200 dark:divide-zinc-800">
+      <div role="rowgroup" className="divide-y divide-line">
         {groups.map((group) => (
           <Row key={group.items[0].id} group={group} onOpen={() => onOpen(group)} />
         ))}
@@ -68,15 +68,15 @@ function Row({ group, onOpen }: { group: CardGroup; onOpen: () => void }) {
       role="row"
       // A linha inteira abre a carta; pelo teclado, é o botão com o nome.
       onClick={onOpen}
-      className={`grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2 [contain-intrinsic-size:auto_4rem] [content-visibility:auto] ${COLUMNS}`}
+      className={`grid min-h-11 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-2 hover:bg-pocket [contain-intrinsic-size:auto_4rem] [content-visibility:auto] ${COLUMNS}`}
     >
       <span role="cell" className="min-w-0">
-        <button type="button" className="block max-w-full truncate text-left font-medium">
+        <button type="button" className="block max-w-full truncate text-left font-semibold">
           {displayName(card)}
         </button>
-        {card.printedName && <span className={`block truncate ${mutedClass}`}>{card.name}</span>}
+        {card.printedName && <span className="block truncate text-sm text-muted">{card.name}</span>}
       </span>
-      <span className={`col-start-1 flex min-w-0 flex-wrap gap-x-2 md:contents ${mutedClass}`}>
+      <span className="col-start-1 flex min-w-0 flex-wrap gap-x-2 text-sm text-muted md:contents">
         {editions > 1 ? (
           <Cell>{t("editions", { count: editions })}</Cell>
         ) : (

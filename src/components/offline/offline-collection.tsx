@@ -2,14 +2,19 @@
 
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { CardFaces, CardFacts, CardHeading, CardText } from "@/components/collection/card-info";
 import { CollectionGrid } from "@/components/collection/collection-grid";
 import { GroupDialog } from "@/components/collection/group-dialog";
-import { CloseButton, mutedClass, useCardLabels } from "@/components/collection/ui";
+import { useCardLabels } from "@/components/collection/ui";
 import { useGrouping, useViewMode } from "@/components/collection/use-view-mode";
 import { ViewModeToggle } from "@/components/collection/view-mode-toggle";
+import { textLinkClass } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { TextField } from "@/components/ui/field";
+import { PageTitle } from "@/components/ui/page-title";
+import { Sheet } from "@/components/ui/sheet";
 import {
   applyView,
   asGroups,
@@ -57,11 +62,11 @@ export function OfflineCollection() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+      <PageTitle>{t("title")}</PageTitle>
       {online && (
-        <p>
+        <p className="flex flex-wrap items-center gap-x-2">
           {t("online")}{" "}
-          <Link href="/colecao" className="underline underline-offset-4">
+          <Link href="/colecao" className={textLinkClass}>
             {t("openCollection")}
           </Link>
         </p>
@@ -69,74 +74,72 @@ export function OfflineCollection() {
       {copy === null && <p>{t("noCopy")}</p>}
       {copy && (
         <>
-          <p className="text-zinc-600 dark:text-zinc-400">
+          <p className="text-muted">
             {t("readOnly", { date: formatSyncedAt(copy.syncedAt, locale) })}
           </p>
           {copy.cards.length === 0 ? (
-            <p>{t("empty")}</p>
+            <p className="font-semibold">{t("empty")}</p>
           ) : (
             <>
-              <label className="block space-y-1.5">
-                <span className="block text-sm font-medium">{t("search")}</span>
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  className="block min-h-11 w-full rounded-md border border-zinc-400 bg-transparent px-3 text-base dark:border-zinc-600"
-                />
-              </label>
+              <TextField
+                type="search"
+                label={t("search")}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <p role="status" className={mutedClass}>
+                <p role="status" className="text-sm text-muted">
                   {t("count", { count: groups.length })}
                 </p>
                 <ViewModeToggle />
               </div>
-              {mode === "grid" ? (
-                <CollectionGrid label={t("title")} groups={groups} onOpen={open} />
-              ) : (
-                <ul
-                  aria-label={t("title")}
-                  className="divide-y divide-zinc-200 dark:divide-zinc-800"
-                >
-                  {groups.map((group) => {
-                    const {
-                      items: [card],
-                      copies,
-                      editions,
-                    } = group;
-                    return (
-                      <li key={card.id}>
-                        <button
-                          type="button"
-                          onClick={() => open(group)}
-                          className="flex min-h-14 w-full items-center justify-between gap-4 py-2 text-left"
-                        >
-                          <span className="min-w-0">
-                            <span className="block font-medium">{displayName(card)}</span>
-                            {card.printedName && (
-                              <span className={`block ${mutedClass}`}>{card.name}</span>
-                            )}
-                            <span className={`block ${mutedClass}`}>
-                              {editions > 1
-                                ? tCollection("editions", { count: editions })
-                                : card.setName}
-                            </span>
-                            {group.items.length === 1 && (
-                              <span className={`flex flex-wrap gap-x-2 ${mutedClass}`}>
-                                <span>{labels.finish(card.finish)}</span>{" "}
-                                <span>{card.condition}</span>{" "}
-                                <span>{labels.language(card.language)}</span>
+              {groups.length > 0 && (
+                <Sheet>
+                  {mode === "grid" ? (
+                    <CollectionGrid label={t("title")} groups={groups} onOpen={open} />
+                  ) : (
+                    <ul aria-label={t("title")} className="divide-y divide-line">
+                      {groups.map((group) => {
+                        const {
+                          items: [card],
+                          copies,
+                          editions,
+                        } = group;
+                        return (
+                          <li key={card.id}>
+                            <button
+                              type="button"
+                              onClick={() => open(group)}
+                              className="flex min-h-14 w-full items-center justify-between gap-4 py-2 text-left"
+                            >
+                              <span className="min-w-0">
+                                <span className="block font-semibold">{displayName(card)}</span>
+                                {card.printedName && (
+                                  <span className="block text-sm text-muted">{card.name}</span>
+                                )}
+                                <span className="block text-sm text-muted">
+                                  {editions > 1
+                                    ? tCollection("editions", { count: editions })
+                                    : card.setName}
+                                </span>
+                                {group.items.length === 1 && (
+                                  <span className="flex flex-wrap gap-x-2 text-sm text-muted">
+                                    <span>{labels.finish(card.finish)}</span>{" "}
+                                    <span>{card.condition}</span>{" "}
+                                    <span>{labels.language(card.language)}</span>
+                                  </span>
+                                )}
                               </span>
-                            )}
-                          </span>
-                          <span className="shrink-0 tabular-nums">
-                            {t("quantity", { quantity: copies })}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                              <span className="shrink-0 tabular-nums">
+                                {t("quantity", { quantity: copies })}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </Sheet>
               )}
             </>
           )}
@@ -157,20 +160,9 @@ export function OfflineCollection() {
 /** Os mesmos dados do detalhe da coleção, sem nenhuma ação que grave. */
 function CardDetail({ card, onClose }: { card: OfflineCard; onClose: () => void }) {
   const t = useTranslations("Offline");
-  const dialog = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
 
   return (
-    <dialog
-      ref={dialog}
-      aria-label={displayName(card)}
-      onClose={onClose}
-      className="m-auto w-[min(44rem,calc(100vw-2rem))] rounded-lg bg-white p-4 text-zinc-900 backdrop:bg-black/60 sm:p-6 dark:bg-zinc-900 dark:text-zinc-50"
-    >
-      <CloseButton label={t("close")} onClick={() => dialog.current?.close()} />
+    <Dialog label={displayName(card)} closeLabel={t("close")} onClose={onClose}>
       <div className="grid gap-6 sm:grid-cols-[14rem_1fr]">
         <CardFaces card={card} missing={t("noImage")} />
         <div className="min-w-0 space-y-4">
@@ -179,6 +171,6 @@ function CardDetail({ card, onClose }: { card: OfflineCard; onClose: () => void 
           <CardText card={card} />
         </div>
       </div>
-    </dialog>
+    </Dialog>
   );
 }
