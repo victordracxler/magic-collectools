@@ -2,7 +2,7 @@
 
 Telas escolhidas pelo dono do projeto em 22/12/2026 para orientar o desenvolvimento. A direção se chama **Fichário**: a coleção é uma folha de fichário, com cartas em bolsos e abas por local de guarda.
 
-**O que vale em caso de dúvida:** o comportamento é o das specs em [`openspec/`](../../openspec/). Cores, fonte, medidas e componentes estão no [design da `interface-foundation`](../../openspec/changes/interface-foundation/design.md). Estas imagens mostram o resultado esperado, não medidas exatas.
+**O que vale em caso de dúvida:** o comportamento é o das specs em [`openspec/`](../../openspec/). Cores, fonte, medidas e componentes estão no [design da `interface-foundation`](../../openspec/changes/archive/2026-12-23-interface-foundation/design.md). Estas imagens mostram o resultado esperado, não medidas exatas.
 
 | Tela | Escuro: Obsidiana & champanhe | Claro: Galeria de colecionador | Change que constrói |
 |---|---|---|---|

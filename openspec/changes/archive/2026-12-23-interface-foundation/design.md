@@ -33,7 +33,7 @@ O motivo e o escopo estão em `proposal.md`; os requisitos, nos deltas. O que co
 
 A coleção é tratada como um fichário de cartas: uma **folha** guarda o conteúdo, cada carta fica em um **bolso** e as **abas** separam o que está guardado em cada lugar. A metáfora só aparece onde ajuda a organizar. O resto é neutro, porque as cartas já trazem cor demais.
 
-As telas de referência estão em [`docs/interface/`](../../../docs/interface/README.md).
+As telas de referência estão em [`docs/interface/`](../../../../docs/interface/README.md).
 
 **Alternativas apresentadas ao dono do projeto:**
 

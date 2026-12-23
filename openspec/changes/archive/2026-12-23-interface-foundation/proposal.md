@@ -30,7 +30,7 @@ As telas do app não têm uma base comum: as cores estão fixas em 19 arquivos, 
 - **Código:** `src/app/globals.css`, os layouts em `src/app/`, os componentes em `src/components/` e `src/messages/pt-BR.json`.
 - **Dados e dependências:** nenhuma tabela, rota de API nem pacote novo. A fonte entra como arquivo no repositório, com sua licença.
 - **Ordem:** vem antes da `card-comparison`, da `collection-binder` e da `selectable-themes`, que partem desta base.
-- **Referência visual:** [`docs/interface/`](../../../docs/interface/README.md).
+- **Referência visual:** [`docs/interface/`](../../../../docs/interface/README.md).
 - **Fora desta change:**
   - escolher o tema e guardar a escolha, que é da `selectable-themes`;
   - abas por local, miniaturas na lista, argolas, painel ao lado e detalhe com a arte ao fundo, que são da `collection-binder`;

@@ -2,7 +2,7 @@
 
 Organizador de coleção e decks de **Magic: The Gathering** — no PC, pelo navegador, e no celular, por app instalado — com scan contínuo pela câmera e valor da coleção em reais.
 
-> **Status atual:** MVP aprovado em 04/12/2026. As changes [`mvp-foundation`](openspec/changes/archive/2026-12-22-mvp-foundation) e [`collection-core`](openspec/changes/archive/2026-12-22-collection-core) foram concluídas e arquivadas. Já existem a base do app, o Docker com banco, as contas com e-mail e senha, o app instalável, com consulta sem internet, e a coleção: cadastrar, filtrar, editar e guardar cartas em locais. A próxima change é a [`interface-foundation`](openspec/changes/interface-foundation), a base visual e de navegação, com design aprovado; depois dela vem a [`card-comparison`](openspec/changes/card-comparison), para comparar cartas lado a lado.
+> **Status atual:** MVP aprovado em 04/12/2026. As changes [`mvp-foundation`](openspec/changes/archive/2026-12-22-mvp-foundation), [`collection-core`](openspec/changes/archive/2026-12-22-collection-core) e [`interface-foundation`](openspec/changes/archive/2026-12-23-interface-foundation) foram concluídas e arquivadas. Já existem a base do app, o Docker com banco, as contas com e-mail e senha, o app instalável, com consulta sem internet, a coleção (cadastrar, filtrar, editar e guardar cartas em locais) e a base visual e de navegação, com aparência clara e escura. A próxima change é a [`card-comparison`](openspec/changes/card-comparison), para comparar cartas lado a lado, com design aprovado.
 
 ## O problema
 
@@ -105,6 +105,7 @@ magic-collectools/
     │   ├── search/spec.md
     │   ├── pricing/spec.md
     │   ├── import-export/spec.md
+    │   ├── interface/spec.md
     │   ├── platform/spec.md
     │   ├── friends-privacy/spec.md
     │   ├── friend-interests/spec.md
@@ -113,8 +114,7 @@ magic-collectools/
     │   ├── trade-stats/spec.md
     │   └── infra/spec.md
     └── changes/              # changes do MVP (proposal + tasks + deltas de spec)
-        ├── archive/          # changes concluídas: mvp-foundation e collection-core
-        ├── interface-foundation/
+        ├── archive/          # changes concluídas: mvp-foundation, collection-core e interface-foundation
         ├── card-comparison/
         ├── collection-binder/
         ├── collection-management-ui/  # adiada para depois do MVP

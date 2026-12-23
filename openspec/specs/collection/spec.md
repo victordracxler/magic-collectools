@@ -191,7 +191,8 @@ vê-la sem amizade aceita e liberação explícita, THEN ele não vê nada (ver 
 ### Requirement: Ver, filtrar e ordenar a coleção [MVP]
 
 O sistema SHALL exibir a coleção em tabela ou lista e em grade de imagens, com um botão para
-alternar, no PC e no celular. WHEN o usuário filtra por nome, edição, acabamento, condição,
+alternar, no PC e no celular. WHEN o usuário ainda não escolheu uma visão no aparelho, THEN a
+coleção abre em grade. WHEN ele filtra por nome, edição, acabamento, condição,
 idioma ou local, THEN vê apenas os itens que atendem a todos os filtros. WHEN escolhe uma ordem,
 THEN os itens seguem nome, edição, quantidade ou data de inclusão. A ordem por nome SHALL usar o nome em
 inglês, seja qual for o idioma da cópia, e é a ordem inicial, também sem internet. Na grade, o nome em inglês SHALL
@@ -199,7 +200,7 @@ aparecer abaixo de cada carta. WHEN a coleção é consultada sem internet, THEN
 disponíveis, na visão escolhida por último.
 
 - **ID:** REQ-COL-09
-- **Rastreabilidade:** HU-COL-02
+- **Rastreabilidade:** HU-COL-02 · decisão do dono do projeto em 22/12/2026 (visão inicial)
 
 #### Scenario: Filtros combinados na coleção
 
@@ -212,6 +213,18 @@ disponíveis, na visão escolhida por último.
 - **Dadas** as cópias em português "Anel Solar" (Sol Ring) e "Raio" (Lightning Bolt)
 - **Quando** o usuário ordena a coleção por nome
 - **Então** "Raio" vem antes de "Anel Solar"
+
+#### Scenario: Primeira visão da coleção
+
+- **Dado** um usuário que nunca escolheu entre lista e grade no aparelho
+- **Quando** ele abre a coleção, no PC ou no celular
+- **Então** vê as cartas em grade
+
+#### Scenario: Escolha guardada no aparelho
+
+- **Dado** um usuário que escolheu a lista
+- **Quando** ele volta à coleção no mesmo aparelho
+- **Então** vê a lista
 
 #### Scenario: Alternar entre tabela e grade
 
