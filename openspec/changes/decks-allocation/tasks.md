@@ -2,9 +2,11 @@
 
 ## Pré-requisitos
 
-- Implementar depois das telas da `collection-core`, da `card-comparison` e da
-  `collection-management-ui`, nessa ordem. A `collection-management-ui` entrega o detalhe
-  da carta (REQ-COL-11/12) e a barra fixa no celular (REQ-PLA-13) usados pelas tarefas 2.3 e 3.3.
+- Implementar depois da `interface-foundation`, da `card-comparison` e da
+  `collection-management-ui`, nessa ordem; a `collection-core` já está pronta. A
+  `interface-foundation` entrega a navegação do PC (REQ-IFC-01) e a barra fixa no celular
+  (REQ-PLA-13), usadas pela tarefa 3.3, e a `collection-management-ui`, o detalhe da carta
+  (REQ-COL-11/12), usado pela 2.3.
 
 ## Pendência de design
 
@@ -33,13 +35,13 @@
 
 - [ ] 3.1 Exibir o valor total estimado de cada deck.
 - [ ] 3.2 Excluir deck desaloca as cartas sem excluir itens da coleção.
-- [ ] 3.3 Ligar a entrada “Decks” da navegação fixa no celular à tela de decks
-      (REQ-PLA-13), mantendo o scan no centro.
-  - Arquivos: `src/components/app-navigation.tsx`, `src/messages/pt-BR.json` e
-    `tests/e2e/collection.spec.ts`.
-  - Teste que falha primeiro: em viewport de celular, tocar em “Decks” na barra fixa abre
-    a lista de decks; o botão de scan permanece no centro.
-  - Verificar: `npm run build && npm run test:e2e` em viewport de celular.
+- [ ] 3.3 Acrescentar “Decks” à navegação do PC e à barra do celular (REQ-IFC-01 e
+      REQ-PLA-13), mantendo o scan no centro.
+  - Arquivos: `src/lib/navigation.ts`, `src/messages/pt-BR.json` e
+    `tests/e2e/navigation.spec.ts`.
+  - Teste que falha primeiro: no PC e no celular, “Decks” abre a lista de decks; na barra, o
+    botão de scan permanece no centro.
+  - Verificar: `npm run build && npm run test:e2e` em PC e celular.
 
 ## 4. Validação
 

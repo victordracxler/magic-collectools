@@ -1,7 +1,8 @@
 # Design: card-comparison
 
 > **Status: aprovado pelo dono do projeto em 22/12/2026,** com a opção A em P1 a P4 e a ordem de P5
-> (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)).
+> (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)). No mesmo dia, ele mudou a ordem e definiu o visual;
+> as mudanças estão em P5 e P6.
 
 ## Context
 
@@ -10,9 +11,11 @@ O motivo e o escopo estão em `proposal.md`; os requisitos, no delta desta chang
 - **A `collection-core` vem antes** e entrega o que esta tela consome: `Card.faces`, com os dados de jogo em
   inglês e português, a coleção em `GET /api/colecao`, `applyView()`, para buscar nela, `pickImages()` e as
   tabelas `Deck` e `Allocation`.
+- **A `interface-foundation` também vem antes** e entrega as cores, a folha, o bolso de carta, a página de até
+  1.440 px e a navegação.
 - **Decks só aparecem de fato após a `decks-allocation`.** Até lá, a parte de decks fica vazia.
 - **Nem toda carta tem texto em português:** das 38.404 impressões em português com regras, 31.161 trazem.
-- **A página ocupa até 1.024 px.** Quatro colunas ficam com cerca de 230 px cada. No celular, duas ficam com
+- **A página ocupa até 1.440 px.** Quatro colunas ficam com cerca de 300 px cada. No celular, duas ficam com
   cerca de 170 px, largura em que o texto impresso na imagem não é legível.
 
 ## Goals / Non-Goals
@@ -54,10 +57,12 @@ da mesma carta que tenha; senão, inglês, com aviso. A imagem segue a regra da 
 
 ### 3. Uma tabela de verdade
 
-As cartas são colunas, e cada informação é uma linha com seu título acima dos valores, sem gastar uma coluna
-no celular. Assim as linhas se alinham sozinhas, e leitores de tela anunciam carta e informação.
+As cartas são colunas, e cada informação é uma linha. No PC, o título da linha fica em uma coluna à esquerda; no
+celular, acima dos valores, sem gastar uma coluna. Assim as linhas se alinham sozinhas, e leitores de tela anunciam carta e informação.
 
 - Ordem: imagem, nome, custo, tipo, texto, atributos, cópias e decks. Linhas vazias em todas as cartas somem.
+- A tabela fica em uma folha, e cada imagem, em um bolso, com o botão de retirar ao lado. No PC, com menos de
+  quatro cartas, o lugar livre é o botão "Adicionar carta"; com quatro, um aviso diz para retirar uma.
 - No celular, com mais de duas cartas no endereço, a tabela rola para o lado, e nada é perdido.
 - Tocar na imagem a amplia; cartas de duas faces têm "Ver verso".
 - Símbolos de mana (`{2}{G}`) viram pequenos selos com letra e cor, com nome para leitores de tela. São
@@ -127,3 +132,13 @@ com a escolha entre as duas origens; entra no MVP.
 
 **Decisão em 22/12/2026:** logo depois da `collection-core` e antes da `decks-allocation`, em um único PR
 de implementação.
+
+**Mudança em 22/12/2026, pelo dono do projeto:** a `interface-foundation` passa na frente, para a comparação já nascer
+com a navegação, os componentes e as cores definitivas. A comparação continua antes da `decks-allocation` e em um
+único PR.
+
+### P6. Visual
+
+**Decisão em 22/12/2026:** a direção Fichário, com as telas de referência em
+[`docs/interface/`](../../../docs/interface/README.md). No PC, os títulos das linhas ficam à esquerda. O que a tela mostra
+não muda.
