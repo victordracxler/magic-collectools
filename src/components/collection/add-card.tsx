@@ -7,6 +7,7 @@ import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction
 
 import { RequiresConnection } from "@/components/offline/connection-status";
 import { addItem, listPrintings, searchCards, type StorageLocation } from "@/lib/collection-client";
+import { smallImage } from "@/lib/card-image";
 import { displayName } from "@/lib/collection-view";
 import type { CardMatch, Printing } from "@/server/cards/search";
 
@@ -187,7 +188,8 @@ function CardSearch({
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !floating) return;
         event.preventDefault();
-        setUsing(false);
+        // Fecha a lista por `onBlur`; com o foco no campo, tocar nele não a abriria de novo.
+        (event.target as HTMLElement).blur();
       }}
       className="relative space-y-4 outline-none"
     >
@@ -236,10 +238,13 @@ function CardSearch({
                   type="button"
                   onClick={() => void onChoose(match).then(() => setUsing(false))}
                   disabled={disabled}
-                  className="block min-h-14 w-full py-2 text-left"
+                  className="flex min-h-14 w-full items-center gap-4 py-2 text-left"
                 >
-                  <span className="block font-medium">{displayName(match)}</span>
-                  {match.printedName && <span className={mutedClass}>{match.name}</span>}
+                  <ResultPhoto imageUrl={match.imageUrl} />
+                  <span className="min-w-0">
+                    <span className="block font-medium">{displayName(match)}</span>
+                    {match.printedName && <span className={mutedClass}>{match.name}</span>}
+                  </span>
                 </button>
               </li>
             ))}
@@ -247,6 +252,59 @@ function CardSearch({
         )}
       </div>
     </div>
+  );
+}
+
+const ENLARGED = { width: 320, height: 446, margin: 8 };
+
+/** Foto de um resultado. Com o mouse sobre ela, a carta aparece ampliada depois do nome. */
+function ResultPhoto({ imageUrl }: { imageUrl: string | null }) {
+  const [position, setPosition] = useState<{ left: number; top: number }>();
+  const small = imageUrl && smallImage(imageUrl);
+
+  function enlarge(photo: HTMLElement) {
+    const { width, height, margin } = ENLARGED;
+    const { top, bottom } = photo.getBoundingClientRect();
+    const { right } = (photo.nextElementSibling ?? photo).getBoundingClientRect();
+    const fit = (value: number, limit: number) => Math.max(margin, Math.min(value, limit - margin));
+    setPosition({
+      left: fit(right + 2 * margin, window.innerWidth - width),
+      top: fit((top + bottom - height) / 2, window.innerHeight - height),
+    });
+  }
+
+  return (
+    <span
+      className="w-16 shrink-0"
+      onPointerEnter={(event) => {
+        // No toque, a foto faz parte do botão que escolhe a carta.
+        if (event.pointerType === "mouse") enlarge(event.currentTarget);
+      }}
+      onPointerLeave={() => setPosition(undefined)}
+    >
+      <CardImage
+        key={imageUrl}
+        sources={[small]}
+        alt=""
+        loading="lazy"
+        className="aspect-[488/680] w-full rounded bg-zinc-200 dark:bg-zinc-800"
+      />
+      {imageUrl && position && (
+        // `fixed` para não ser cortada pela rolagem da lista.
+        <span
+          className="pointer-events-none fixed z-20"
+          style={{ ...position, width: ENLARGED.width }}
+        >
+          <CardImage
+            sources={[imageUrl, small]}
+            alt=""
+            // A foto pequena já está carregada: aparece até a grande chegar.
+            style={{ backgroundImage: `url("${small}")` }}
+            className="aspect-[488/680] w-full rounded-xl bg-zinc-200 bg-cover shadow-2xl dark:bg-zinc-800"
+          />
+        </span>
+      )}
+    </span>
   );
 }
 

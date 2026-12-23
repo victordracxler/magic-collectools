@@ -319,10 +319,14 @@ test.describe("adicionar cartas", () => {
     await page.getByLabel(fields.condition).selectOption("SP");
     await expect(results).toBeHidden();
 
-    // Tocar na busca reabre os resultados, e voltar ao formulário não perde nada.
+    // Tocar na busca reabre os resultados; tocar fora ou usar Esc volta ao formulário sem perder nada.
     await search.click();
     await expect(results).toBeVisible();
-    await page.getByLabel(fields.quantity).click();
+    await heading(page).click();
+    await expect(results).toBeHidden();
+    await search.click();
+    await expect(results).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(results).toBeHidden();
     await expect(page.getByLabel(fields.quantity)).toHaveValue("3");
 
@@ -356,6 +360,54 @@ test.describe("adicionar cartas", () => {
     await submit(page).click();
     await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
     await expect(alert).toHaveCount(0);
+  });
+
+  test("os resultados da busca mostram a foto de cada carta", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    const results = page.getByRole("list", { name: addCard.results }).getByRole("listitem");
+
+    await page.getByLabel(addCard.search).fill("anel");
+    const photo = results.filter({ hasText: "Anel Solar" }).locator("img");
+    await expect(photo).toHaveAttribute("src", `${IMAGE_HOST}/small/anel-pt.jpg`);
+    await expect
+      .poll(() => photo.evaluate((element: HTMLImageElement) => element.naturalWidth))
+      .toBeGreaterThan(0);
+
+    // Sem imagem, a carta continua no resultado, com o nome.
+    await page.getByLabel(addCard.search).fill("outpost");
+    await expect(results).toHaveText(["Abandoned Outpost"]);
+    await expect(results.locator("img")).toHaveCount(0);
+  });
+
+  test("passar o mouse na foto do resultado mostra a carta ampliada", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    // Janela baixa: a ampliação do último resultado não caberia abaixo dele.
+    await page.setViewportSize({ width: 1000, height: 480 });
+    await page.getByLabel(addCard.search).fill("ing");
+    const list = page.getByRole("list", { name: addCard.results });
+    const enlarged = list.locator('img[src*="/normal/"]');
+
+    for (const name of ["Raio", "Anel Solar"]) {
+      const result = list.getByRole("listitem").filter({ hasText: name });
+      const photo = result.locator('img[src*="/small/"]');
+      await photo.hover();
+      await expect(enlarged).toHaveCount(1);
+      await expect(enlarged).toBeInViewport({ ratio: 1 });
+      const [small, large, text] = await Promise.all(
+        [photo, enlarged, result.getByText(name, { exact: true })].map((it) => it.boundingBox()),
+      );
+      expect(large!.width).toBeGreaterThan(small!.width * 3);
+      expect(large!.x).toBeGreaterThan(text!.x + text!.width);
+    }
+    await page.mouse.move(0, 0);
+    await expect(enlarged).toHaveCount(0);
+
+    // No toque, a foto faz parte do botão que escolhe a carta.
+    const photo = list.locator('img[src*="/small/"]').first();
+    await photo.dispatchEvent("pointerover", { pointerType: "touch" });
+    await expect(enlarged).toHaveCount(0);
   });
 
   test("nome em outro idioma acha a carta, mostrada só em inglês (P12)", async ({ page }) => {

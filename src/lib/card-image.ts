@@ -9,3 +9,6 @@ export function pickImages(localized: CardImages | null | undefined, base: CardI
 
 /** Versão maior da imagem do Scryfall, para o detalhe com internet. */
 export const largeImage = (url: string) => url.replace("/normal/", "/large/");
+
+/** Versão pequena, para listas com muitas cartas. */
+export const smallImage = (url: string) => url.replace("/normal/", "/small/");

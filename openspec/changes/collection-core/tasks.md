@@ -1,8 +1,9 @@
 # Tasks: collection-core
 
-> Segue o design aprovado em 22/12/2026; as marcas [P1] a [P10] remetem às decisões em `design.md`.
+> Segue o design aprovado em 22/12/2026; as marcas [P1] a [P12] remetem às decisões em `design.md`.
 > Os grupos 2 a 5 correspondem aos PRs 2 a 5 de P9, cada um em sua branch
-> (`change/collection-core-cartas`, `-itens`, `-telas` e `-offline`) e deixando `main` funcionando.
+> (`change/collection-core-cartas`, `-itens`, `-telas` e `-offline`) e deixando `main` funcionando. Os ajustes
+> pedidos no teste das telas (5.5 a 5.16) entraram no grupo 5, e parte deles saiu em PRs posteriores ao PR 5.
 >
 > **Como executar:** pela etapa `openspec-apply-change`, uma tarefa por vez. Em cada uma: escrever o teste
 > citado, vê-lo falhar, implementar o mínimo, vê-lo passar e fazer um commit. Marcar a tarefa só depois da
@@ -133,7 +134,7 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Usa `applyView()` na busca e mostra nome impresso, edição, acabamento, condição, idioma, local, decks e verso, sem nenhuma ação de edição.
   - Teste que falha primeiro: sem rede, buscar pelo nome em português e pelo nome em inglês acha a mesma carta, e o detalhe mostra o local e a imagem.
   - Verificar: `npm run test:e2e` passa.
-- [ ] 5.3 **Aceite no celular com dados reais (CA-PLA-01).** O dono do projeto instala o app pelo `./scripts/celular.sh`, cadastra cartas suas, ativa o modo avião, abre a coleção, vê uma carta com imagem e a encontra pela busca. Verificar: resultado e data registrados aqui; sem isso, a tarefa fica aberta.
+- [x] 5.3 **Aceite no celular com dados reais (CA-PLA-01).** O dono do projeto instala o app pelo `./scripts/celular.sh`, cadastra cartas suas, ativa o modo avião, abre a coleção, vê uma carta com imagem e a encontra pela busca. Verificar: resultado e data registrados aqui; sem isso, a tarefa fica aberta. **Resultado: aprovado pelo dono do projeto em 22/12/2026, no celular Android dele.**
 - [x] 5.5 **Mostrar só português e inglês no resultado da busca [P12].**
   - Arquivos: alterar `src/server/cards/search.ts`, `tests/integration/cards.test.ts`, `tests/support/cards.ts` e `tests/e2e/collection.spec.ts`.
   - Teste que falha primeiro: o nome em espanhol acha a carta, que aparece só em inglês, mesmo que exista em português; as achadas em português ou inglês vêm antes, inclusive quando as de outros idiomas passam de 20.
@@ -174,10 +175,19 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Arquivos: criar `src/components/collection/group-dialog.tsx`; alterar `src/lib/collection-view.ts` e o teste dele, `use-view-mode.ts`, `view-mode-toggle.tsx`, `collection-browser.tsx`, `collection-table.tsx`, `collection-grid.tsx`, `offline-collection.tsx`, `src/messages/pt-BR.json`, `tests/e2e/collection.spec.ts` e `tests/e2e/offline.spec.ts`.
   - Teste que falha primeiro: duas edições viram uma carta com o total de cópias; a ordem por quantidade usa o total; abrir o grupo leva a cada item e volta; a escolha sobrevive a recarregar e vale sem internet.
   - Verificar: `npm test` e `npm run test:e2e` passam, em desktop e celular.
+- [x] 5.15 **Foto da carta nos resultados da busca (REQ-COL-01).**
+  - Arquivos: alterar `src/server/cards/search.ts`, `src/lib/card-image.ts` e o teste dele, `src/components/collection/add-card.tsx`, `tests/integration/cards.test.ts` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: o resultado traz a imagem mais nova no idioma do nome mostrado, ou a do outro idioma se faltar; nunca a de um terceiro idioma nem a de registro substituído; carta sem imagem continua no resultado; depois de Esc, tocar na busca reabre a lista.
+  - Verificar: `npm run test:integration` e `npm run test:e2e` passam, e a busca com 3 letras continua em até 200 ms com a base real.
+- [x] 5.16 **Foto ampliada ao passar o mouse nos resultados da busca (REQ-COL-01).**
+  - Arquivos: alterar `src/components/collection/add-card.tsx` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: com o mouse sobre a foto, a carta aparece maior, inteira na janela e sem cobrir o nome, também no último resultado; some quando o mouse sai; com toque, não aparece.
+  - Verificar: `npm run test:e2e` passa.
 - [x] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
 
 ## Workflow follow-up
 
-- Arquivar após o merge do PR 5, pela etapa `openspec-archive-change`, incorporando o delta à spec de
-  `collection`: desta vez há requisitos novos e modificados, então `--skip-specs` não se aplica.
+- Arquivar após o aceite da 5.3 e o merge do último PR, pela etapa `openspec-archive-change`. O delta foi
+  incorporado à spec de `collection` em 22/12/2026, então o arquivamento usa `--skip-specs`. Antes, conferir se o
+  delta não mudou desde então; se mudou, sincronizar de novo.
 - Seguir para `decks-allocation`, que confere na tela os avisos de CA-COL-01 e CA-COL-02 com decks reais.

@@ -1,6 +1,6 @@
 # Delta: collection (change collection-core)
 
-> Só o que muda. REQ-COL-03, 05, 07 e 08 são entregues como já estão na spec permanente.
+> Só o que muda. REQ-COL-03, 05 e 08 são entregues como já estão na spec permanente.
 
 ## MODIFIED Requirements
 
@@ -10,7 +10,9 @@ O sistema SHALL permitir adicionar uma carta informando quantidade, edição,
 acabamento, condição, idioma e onde ela está guardada. WHEN o usuário adiciona a carta, THEN o
 item registra: carta (impressão), quantidade, acabamento (normal, foil ou foil etched), condição,
 idioma e local de guarda. WHEN o usuário busca a carta pelo nome, THEN o resultado mostra o nome só em
-português e em inglês; se o nome digitado for de outro idioma, a carta aparece só em inglês.
+português e em inglês; se o nome digitado for de outro idioma, a carta aparece só em inglês. Cada
+resultado SHALL mostrar a imagem oficial da carta, quando houver. WHEN o usuário passa o mouse sobre a
+imagem de um resultado, THEN ela aparece ampliada ao lado, até o mouse sair.
 
 - **ID:** REQ-COL-01
 - **Rastreabilidade:** HU-COL-01 · RN-COL-01
@@ -26,6 +28,18 @@ português e em inglês; se o nome digitado for de outro idioma, a carta aparece
 - **Dada** uma carta que existe em inglês, português e espanhol
 - **Quando** o usuário digita o nome em espanhol na tela de adição
 - **Então** a carta aparece no resultado só com o nome em inglês
+
+#### Scenario: Foto da carta no resultado da busca
+
+- **Dadas** uma carta com imagem oficial e outra sem nenhuma imagem
+- **Quando** o usuário busca cada uma pelo nome na tela de adição
+- **Então** a primeira aparece com a foto, e a segunda continua no resultado, só com o nome
+
+#### Scenario: Ampliar a foto com o mouse
+
+- **Dado** um resultado da busca com foto
+- **Quando** o usuário passa o mouse sobre a foto
+- **Então** vê a carta ampliada ao lado, sem cobrir o nome dela, e a ampliação some quando o mouse sai
 
 ### Requirement: Condição padrão Near Mint; itens distintos por atributo [MVP]
 

@@ -2,9 +2,8 @@
 
 > **Status: aprovado pelo dono do projeto em 22/12/2026,** com a opção A em P5 a P8 e os cinco PRs de P9.
 > P10, para preparar a comparação de cartas, P11, sobre idiomas raros, e P12, sobre os idiomas da busca, foram
-> acrescentadas por ele no mesmo dia, assim como o nome em inglês na grade, a grade sem internet e o texto
-> em inglês no detalhe
-> (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)).
+> acrescentadas por ele no mesmo dia (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)). Os
+> ajustes que ele pediu ao testar as telas estão nas seções 5 e 6 e em P12, cada um com a data.
 
 ## Context
 
@@ -119,7 +118,8 @@ migration. Testado: o Prisma 7.10.1 não tenta desfazê-lo. A quantidade tem `CH
 
 **Imagem,** na ordem: a do idioma da cópia; a da impressão de base; um aviso com nome e edição. Imagens
 marcadas pelo Scryfall como `missing` ou `placeholder` contam como ausentes. A lista e o offline usam o
-tamanho `normal`; o detalhe com internet, o `large`. Cartas de dupla face guardam as duas imagens.
+tamanho `normal`; o detalhe com internet, o `large`; e o resultado da busca, o `small` (P12).
+Cartas de dupla face guardam as duas imagens.
 
 **Dados de jogo (P10):** `faces` é um campo JSON com uma entrada por face: nome, custo de mana, tipo, texto de
 regras, poder, resistência, lealdade e defesa, só com os valores que a face tem. Uma carta de duas faces tem
@@ -129,7 +129,8 @@ custos e textos distintos, que colunas simples misturariam.
   português. Isso evita a maior parte dos 160 MB medidos.
 - Em inglês, o texto é o oficial e atualizado. Em português, é o impresso na carta, que pode estar
   desatualizado em impressões antigas. Sem texto em português, o campo fica ausente, e quem exibe usa o inglês.
-- Nada disso aparece nas telas desta change nem entra na cópia offline.
+- Nas telas desta change e na cópia offline entra só o texto em inglês, no detalhe da carta (REQ-COL-14). Os
+  demais dados ficam para a comparação.
 
 **Acentos e maiúsculas** são ignorados na busca pelo `normalizeText()` que já existe, com índice `pg_trgm`.
 A consulta procura antes os nomes que começam pelo texto e só depois, se houver menos de 20, os que o têm no
@@ -157,7 +158,7 @@ responde como inexistente (404), sem revelar que existe.
 
 | Rota | Uso |
 |---|---|
-| `GET /api/cartas?nome=` | Até 20 cartas, por nome em inglês ou impresso, com o nome em inglês e em português (P12) |
+| `GET /api/cartas?nome=` | Até 20 cartas, por nome em inglês ou impresso, com o nome em inglês e em português (P12) e uma imagem |
 | `GET /api/cartas/[oracleId]/impressoes` | Edições de uma carta, com idiomas e acabamentos |
 | `GET /api/colecao` | Coleção inteira; é também o snapshot offline |
 | `POST /api/colecao/itens` | Adicionar |
@@ -211,9 +212,9 @@ leitura e até 56 ms nas seguintes.
 
 ### 6. Offline com dados reais
 
-O snapshot passa à versão 2, com nome impresso, edição, número, acabamento, condição, idioma, local, decks
-e as duas imagens. Cópias da versão 1 já são ignoradas até a próxima sincronização. Depois de qualquer
-alteração, a tela avisa o `CollectionSync`, que atualiza a cópia; se uma sincronização estiver em curso,
+O snapshot traz nome impresso, edição, número, acabamento, condição, idioma, local, decks e as duas imagens
+(versão 2) e o texto em inglês (versão 3, a atual). Cópias de versões anteriores são ignoradas até a próxima
+sincronização. Depois de qualquer alteração, a tela avisa o `CollectionSync`, que atualiza a cópia; se uma sincronização estiver em curso,
 ela é interrompida e outra roda em seguida, para a alteração não esperar centenas de imagens terminarem de
 baixar. As imagens já guardadas são mantidas. A consulta sem internet também tem lista e grade, com a escolha feita na
 coleção (decisão do dono do projeto em 22/12/2026, depois do teste das telas). Sem conexão, adicionar, editar e remover ficam desabilitados, com "requer conexão".
@@ -237,10 +238,11 @@ aceita o `import.meta` do formato padrão. O app não muda.
 - **`proposal.md`:** entram a base de cartas (REQ-INF-05), a busca por nome para cadastrar e o modelo
   mínimo de decks.
 - **Delta de `collection`:** passa a ter só o que muda. REQ-COL-01, 02, 04 e 06 ganham as decisões P2, P4,
-  P6 e P7. REQ-COL-09 (ver, filtrar e ordenar) e REQ-COL-10 (editar) são novos: HU-COL-02 e HU-COL-03
+  P6, P7 e P12. REQ-COL-09 (ver, filtrar e ordenar) e REQ-COL-10 (editar) são novos: HU-COL-02 e HU-COL-03
   estão no PDF, mas não tinham requisito. Do teste das telas vieram
-  REQ-COL-14 (texto em inglês no detalhe) e a imagem ampliada em REQ-COL-07; 11 a 13
-  são da `collection-management-ui`. Os demais já estão na spec permanente, sem mudança.
+  REQ-COL-14 (texto em inglês no detalhe), REQ-COL-15 (agrupar edições), a imagem ampliada em REQ-COL-07 e a
+  foto nos resultados da busca em REQ-COL-01; 11 a 13 são da `collection-management-ui`. Os demais já
+  estão na spec permanente, sem mudança.
 - **`tasks.md`:** refeito após a aprovação, seguindo P9.
 - **`decks-allocation`:** aproveita `Deck` e `Allocation`, e confere na tela os avisos que aqui só têm
   teste.
@@ -362,6 +364,15 @@ em que aquela impressão exista.
 **Decisão do dono do projeto em 22/12/2026, depois do teste das telas.** O resultado da busca mostra só os nomes em português e em
 inglês. Quem digita o nome em outro idioma ainda encontra a carta, mas ela aparece só em inglês. Como o resultado
 para em 20 cartas, as achadas pelo nome em português ou em inglês vêm primeiro.
+
+Cada resultado mostra a foto da carta (decisão do dono do projeto em 22/12/2026, durante o aceite no celular). É a
+da edição mais nova, no idioma do nome mostrado ou, sem ela, no outro. A tela usa o tamanho `small` do Scryfall,
+para uma busca não baixar 20 imagens grandes.
+
+Passar o mouse sobre a foto a amplia (decisão do dono do projeto em 22/12/2026), no tamanho `normal`, baixado só
+nesse momento. A ampliação fica depois do nome, para não cobri-lo, sempre inteira na janela, e não recebe o mouse,
+para não atrapalhar a passagem de um resultado a outro. No toque ela não existe: tocar no resultado escolhe a carta,
+e a foto pode ser ampliada no detalhe do item, depois de adicionado.
 
 O idioma da cópia não muda: uma carta em japonês continua podendo ser cadastrada e aparece na coleção com o nome
 impresso nela (REQ-COL-07).

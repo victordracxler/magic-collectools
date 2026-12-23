@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { largeImage, pickImages } from "./card-image";
+import { largeImage, pickImages, smallImage } from "./card-image";
 
 const front = (name: string) => ({ imageUrl: `https://x/normal/${name}.jpg`, imageBackUrl: null });
 const none = { imageUrl: null, imageBackUrl: null };
@@ -36,5 +36,14 @@ describe("largeImage", () => {
 
   it("mantém endereços de outro formato", () => {
     expect(largeImage("https://example.com/a.jpg")).toBe("https://example.com/a.jpg");
+  });
+});
+
+describe("smallImage", () => {
+  it("troca o tamanho no endereço do Scryfall e mantém os de outro formato", () => {
+    expect(smallImage("https://cards.scryfall.io/normal/front/a/b/ab.jpg?1782853528")).toBe(
+      "https://cards.scryfall.io/small/front/a/b/ab.jpg?1782853528",
+    );
+    expect(smallImage("https://example.com/a.jpg")).toBe("https://example.com/a.jpg");
   });
 });
