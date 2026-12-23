@@ -380,6 +380,36 @@ test.describe("adicionar cartas", () => {
     await expect(results.locator("img")).toHaveCount(0);
   });
 
+  test("passar o mouse na foto do resultado mostra a carta ampliada", async ({ page }) => {
+    await enterAsNewPerson(page);
+    await page.goto("/colecao/adicionar");
+    // Janela baixa: a ampliação do último resultado não caberia abaixo dele.
+    await page.setViewportSize({ width: 1000, height: 480 });
+    await page.getByLabel(addCard.search).fill("ing");
+    const list = page.getByRole("list", { name: addCard.results });
+    const enlarged = list.locator('img[src*="/normal/"]');
+
+    for (const name of ["Raio", "Anel Solar"]) {
+      const result = list.getByRole("listitem").filter({ hasText: name });
+      const photo = result.locator('img[src*="/small/"]');
+      await photo.hover();
+      await expect(enlarged).toHaveCount(1);
+      await expect(enlarged).toBeInViewport({ ratio: 1 });
+      const [small, large, text] = await Promise.all(
+        [photo, enlarged, result.getByText(name, { exact: true })].map((it) => it.boundingBox()),
+      );
+      expect(large!.width).toBeGreaterThan(small!.width * 3);
+      expect(large!.x).toBeGreaterThan(text!.x + text!.width);
+    }
+    await page.mouse.move(0, 0);
+    await expect(enlarged).toHaveCount(0);
+
+    // No toque, a foto faz parte do botão que escolhe a carta.
+    const photo = list.locator('img[src*="/small/"]').first();
+    await photo.dispatchEvent("pointerover", { pointerType: "touch" });
+    await expect(enlarged).toHaveCount(0);
+  });
+
   test("nome em outro idioma acha a carta, mostrada só em inglês (P12)", async ({ page }) => {
     await enterAsNewPerson(page);
     await page.goto("/colecao/adicionar");

@@ -240,15 +240,7 @@ function CardSearch({
                   disabled={disabled}
                   className="flex min-h-14 w-full items-center gap-4 py-2 text-left"
                 >
-                  <span className="w-16 shrink-0">
-                    <CardImage
-                      key={match.imageUrl}
-                      sources={[match.imageUrl && smallImage(match.imageUrl)]}
-                      alt=""
-                      loading="lazy"
-                      className="aspect-[488/680] w-full rounded bg-zinc-200 dark:bg-zinc-800"
-                    />
-                  </span>
+                  <ResultPhoto imageUrl={match.imageUrl} />
                   <span className="min-w-0">
                     <span className="block font-medium">{displayName(match)}</span>
                     {match.printedName && <span className={mutedClass}>{match.name}</span>}
@@ -260,6 +252,59 @@ function CardSearch({
         )}
       </div>
     </div>
+  );
+}
+
+const ENLARGED = { width: 320, height: 446, margin: 8 };
+
+/** Foto de um resultado. Com o mouse sobre ela, a carta aparece ampliada depois do nome. */
+function ResultPhoto({ imageUrl }: { imageUrl: string | null }) {
+  const [position, setPosition] = useState<{ left: number; top: number }>();
+  const small = imageUrl && smallImage(imageUrl);
+
+  function enlarge(photo: HTMLElement) {
+    const { width, height, margin } = ENLARGED;
+    const { top, bottom } = photo.getBoundingClientRect();
+    const { right } = (photo.nextElementSibling ?? photo).getBoundingClientRect();
+    const fit = (value: number, limit: number) => Math.max(margin, Math.min(value, limit - margin));
+    setPosition({
+      left: fit(right + 2 * margin, window.innerWidth - width),
+      top: fit((top + bottom - height) / 2, window.innerHeight - height),
+    });
+  }
+
+  return (
+    <span
+      className="w-16 shrink-0"
+      onPointerEnter={(event) => {
+        // No toque, a foto faz parte do botão que escolhe a carta.
+        if (event.pointerType === "mouse") enlarge(event.currentTarget);
+      }}
+      onPointerLeave={() => setPosition(undefined)}
+    >
+      <CardImage
+        key={imageUrl}
+        sources={[small]}
+        alt=""
+        loading="lazy"
+        className="aspect-[488/680] w-full rounded bg-zinc-200 dark:bg-zinc-800"
+      />
+      {imageUrl && position && (
+        // `fixed` para não ser cortada pela rolagem da lista.
+        <span
+          className="pointer-events-none fixed z-20"
+          style={{ ...position, width: ENLARGED.width }}
+        >
+          <CardImage
+            sources={[imageUrl, small]}
+            alt=""
+            // A foto pequena já está carregada: aparece até a grande chegar.
+            style={{ backgroundImage: `url("${small}")` }}
+            className="aspect-[488/680] w-full rounded-xl bg-zinc-200 bg-cover shadow-2xl dark:bg-zinc-800"
+          />
+        </span>
+      )}
+    </span>
   );
 }
 

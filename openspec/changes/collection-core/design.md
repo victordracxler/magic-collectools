@@ -367,5 +367,10 @@ Cada resultado mostra a foto da carta (decisão do dono do projeto em 22/12/2026
 da edição mais nova, no idioma do nome mostrado ou, sem ela, no outro. A tela usa o tamanho `small` do Scryfall,
 para uma busca não baixar 20 imagens grandes.
 
+Passar o mouse sobre a foto a amplia (decisão do dono do projeto em 22/12/2026), no tamanho `normal`, baixado só
+nesse momento. A ampliação fica depois do nome, para não cobri-lo, sempre inteira na janela, e não recebe o mouse,
+para não atrapalhar a passagem de um resultado a outro. No toque ela não existe: tocar no resultado escolhe a carta,
+e a foto pode ser ampliada no detalhe do item, depois de adicionado.
+
 O idioma da cópia não muda: uma carta em japonês continua podendo ser cadastrada e aparece na coleção com o nome
 impresso nela (REQ-COL-07).

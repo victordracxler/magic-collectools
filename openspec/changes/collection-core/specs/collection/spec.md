@@ -11,7 +11,8 @@ acabamento, condição, idioma e onde ela está guardada. WHEN o usuário adicio
 item registra: carta (impressão), quantidade, acabamento (normal, foil ou foil etched), condição,
 idioma e local de guarda. WHEN o usuário busca a carta pelo nome, THEN o resultado mostra o nome só em
 português e em inglês; se o nome digitado for de outro idioma, a carta aparece só em inglês. Cada
-resultado SHALL mostrar a imagem oficial da carta, quando houver.
+resultado SHALL mostrar a imagem oficial da carta, quando houver. WHEN o usuário passa o mouse sobre a
+imagem de um resultado, THEN ela aparece ampliada ao lado, até o mouse sair.
 
 - **ID:** REQ-COL-01
 - **Rastreabilidade:** HU-COL-01 · RN-COL-01

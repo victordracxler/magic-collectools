@@ -178,6 +178,10 @@ A spec não as cita, mas são as mais prováveis de incomodar quem usa. Cada uma
   - Arquivos: alterar `src/server/cards/search.ts`, `src/lib/card-image.ts` e o teste dele, `src/components/collection/add-card.tsx`, `tests/integration/cards.test.ts` e `tests/e2e/collection.spec.ts`.
   - Teste que falha primeiro: o resultado traz a imagem mais nova no idioma do nome mostrado, ou a do outro idioma se faltar; nunca a de um terceiro idioma nem a de registro substituído; carta sem imagem continua no resultado; depois de Esc, tocar na busca reabre a lista.
   - Verificar: `npm run test:integration` e `npm run test:e2e` passam, e a busca com 3 letras continua em até 200 ms com a base real.
+- [x] 5.16 **Foto ampliada ao passar o mouse nos resultados da busca (REQ-COL-01).**
+  - Arquivos: alterar `src/components/collection/add-card.tsx` e `tests/e2e/collection.spec.ts`.
+  - Teste que falha primeiro: com o mouse sobre a foto, a carta aparece maior, inteira na janela e sem cobrir o nome, também no último resultado; some quando o mouse sai; com toque, não aparece.
+  - Verificar: `npm run test:e2e` passa.
 - [x] 5.4 **Conferência final da change.** Verificar: lista no PR com cada requisito e o teste que o comprova; nenhum valor ou campo de preço pago em tela, rota ou banco (CA-COL-03); outra conta não vê a coleção (REQ-COL-08); README atualizado com a base de cartas e `CARDS_SYNC`; `openspec validate --all` e gitleaks sem achados.
 
 ## Workflow follow-up
