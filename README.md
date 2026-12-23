@@ -2,7 +2,7 @@
 
 Organizador de coleção e decks de **Magic: The Gathering** — no PC, pelo navegador, e no celular, por app instalado — com scan contínuo pela câmera e valor da coleção em reais.
 
-> **Status atual:** MVP aprovado em 04/12/2026. A change `mvp-foundation` foi concluída e [arquivada](openspec/changes/archive/2026-12-22-mvp-foundation). Já existem a base do app, o Docker com banco, as contas com e-mail e senha e o app instalável, com consulta sem internet. A change [`collection-core`](openspec/changes/collection-core) está em andamento e traz a coleção: cadastrar, filtrar, editar e guardar cartas em locais.
+> **Status atual:** MVP aprovado em 04/12/2026. As changes [`mvp-foundation`](openspec/changes/archive/2026-12-22-mvp-foundation) e [`collection-core`](openspec/changes/archive/2026-12-22-collection-core) foram concluídas e arquivadas. Já existem a base do app, o Docker com banco, as contas com e-mail e senha, o app instalável, com consulta sem internet, e a coleção: cadastrar, filtrar, editar e guardar cartas em locais. A próxima change é a [`card-comparison`](openspec/changes/card-comparison), para comparar cartas lado a lado.
 
 ## O problema
 
@@ -112,8 +112,7 @@ magic-collectools/
     │   ├── trade-stats/spec.md
     │   └── infra/spec.md
     └── changes/              # changes do MVP (proposal + tasks + deltas de spec)
-        ├── archive/          # changes concluídas, como a mvp-foundation
-        ├── collection-core/
+        ├── archive/          # changes concluídas: mvp-foundation e collection-core
         ├── card-comparison/
         ├── collection-management-ui/
         ├── decks-allocation/
