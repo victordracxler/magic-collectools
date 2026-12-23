@@ -44,6 +44,10 @@
   - Arquivos: alterar `src/components/page-main.tsx`, `src/components/site-header.tsx` e as páginas de `src/app/`.
   - Teste que falha primeiro: com 360 px, nenhuma tela rola para o lado; com 1.440 px, a coleção ocupa mais que os 1.024 px atuais, e os formulários continuam estreitos.
   - Verificar: `npm run test:e2e` passa em desktop e celular.
+- [ ] 3.4 **Abrir a coleção em grade (REQ-COL-09).**
+  - Arquivos: alterar `src/components/collection/use-view-mode.ts`, `tests/e2e/collection.spec.ts` e `tests/e2e/offline.spec.ts`.
+  - Teste que falha primeiro: em um aparelho sem escolha guardada, a coleção e a consulta sem internet abrem em grade; depois de escolher a lista e recarregar, abrem em lista.
+  - Verificar: `npm run test:e2e` passa em desktop e celular.
 
 ## 4. Navegação
 
@@ -68,4 +72,4 @@
 
 ## Workflow follow-up
 
-- Arquivar após o merge, pela etapa `openspec-archive-change`; o delta cria a spec `interface` e acrescenta o REQ-PLA-13 à `platform`.
+- Arquivar após o merge, pela etapa `openspec-archive-change`; o delta cria a spec `interface` e acrescenta o REQ-PLA-13 à `platform` e atualiza o REQ-COL-09 na `collection`.
