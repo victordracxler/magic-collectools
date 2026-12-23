@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { textLinkClass } from "@/components/ui/button";
+import { Message } from "@/components/ui/message";
 import { checkEmail, checkNewPassword, checkUsername } from "@/lib/account-errors";
 import { PASSWORD_MIN, USERNAME_MAX, USERNAME_MIN } from "@/lib/account-rules";
 import { authClient } from "@/lib/auth-client";
 
 import { ResendVerification } from "./resend-verification";
-import { AccountPage, Field, FormError, Notice, SubmitButton } from "./ui";
+import { AccountPage, Field, FormError, SubmitButton } from "./ui";
 import { useAccountForm } from "./use-account-form";
 
 export function SignUpForm() {
@@ -31,7 +33,7 @@ export function SignUpForm() {
   if (sentTo) {
     return (
       <AccountPage title={t("signUp.doneTitle")}>
-        <Notice>{t("signUp.done", { email: sentTo })}</Notice>
+        <Message role="status">{t("signUp.done", { email: sentTo })}</Message>
         <ResendVerification email={sentTo} />
       </AccountPage>
     );
@@ -67,9 +69,9 @@ export function SignUpForm() {
         <FormError error={form.formError} />
         <SubmitButton pending={form.pending}>{t("signUp.submit")}</SubmitButton>
       </form>
-      <p className="text-sm">
+      <p className="flex flex-wrap items-center gap-x-2">
         {t("signUp.haveAccount")}{" "}
-        <Link href="/entrar" className="underline underline-offset-4">
+        <Link href="/entrar" className={textLinkClass}>
           {t("signUp.signIn")}
         </Link>
       </p>

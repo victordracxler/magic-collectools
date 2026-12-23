@@ -6,6 +6,14 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 
 import { RequiresConnection } from "@/components/offline/connection-status";
+import { ReadingWidth } from "@/components/page-main";
+import { Button, textLinkClass } from "@/components/ui/button";
+import { CardImage } from "@/components/ui/card-image";
+import { CardPocket } from "@/components/ui/card-pocket";
+import { TextField } from "@/components/ui/field";
+import { Message } from "@/components/ui/message";
+import { PageTitle } from "@/components/ui/page-title";
+import { Sheet } from "@/components/ui/sheet";
 import { addItem, listPrintings, searchCards, type StorageLocation } from "@/lib/collection-client";
 import { smallImage } from "@/lib/card-image";
 import { displayName } from "@/lib/collection-view";
@@ -20,16 +28,7 @@ import {
   type ItemValues,
 } from "./item-fields";
 import { PrintingPicker } from "./printing-picker";
-import {
-  CardImage,
-  Message,
-  mutedClass,
-  primaryClass,
-  StepPanel,
-  TextField,
-  useAction,
-  useErrorText,
-} from "./ui";
+import { StepPanel, useAction, useErrorText } from "./ui";
 
 const MIN_LETTERS = 3;
 
@@ -61,7 +60,7 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
     setError(undefined);
     const result = await run(() => listPrintings(match.oracleId));
     if (!result) return;
-    if (!result.ok) return setError(errorText(result.code));
+    if (!result.ok) return setError(errorText(result.code, "SEARCH_FAILED"));
     setCard(match);
     setPrinting(undefined);
     setPrintings(result.data);
@@ -79,21 +78,27 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
 
   return (
     <div className="space-y-6">
-      <Link href="/colecao" className="inline-flex min-h-11 items-center underline">
-        {t("addCard.back")}
-      </Link>
-      <h1 className="text-3xl font-semibold tracking-tight">{t("addCard.title")}</h1>
+      <div className="-mt-2">
+        <Link href="/colecao" className={textLinkClass}>
+          {t("addCard.back")}
+        </Link>
+        <PageTitle>{t("addCard.title")}</PageTitle>
+      </div>
       <Message role="status">{done}</Message>
       <Message role="alert">{error}</Message>
       <StepPanel step={`${card?.oracleId} ${printing ? "copy" : "printing"}`} className="space-y-6">
-        <CardSearch
-          key={round}
-          floating={Boolean(card)}
-          disabled={pending}
-          onChoose={chooseCard}
-          onType={() => setDone(undefined)}
-        />
-        {card && <h2 className="text-xl font-semibold">{displayName(card)}</h2>}
+        <ReadingWidth>
+          <CardSearch
+            key={round}
+            floating={Boolean(card)}
+            disabled={pending}
+            onChoose={chooseCard}
+            onType={() => setDone(undefined)}
+          />
+        </ReadingWidth>
+        {card && (
+          <h2 className="mb-3 text-[1.5625rem] leading-tight font-bold">{displayName(card)}</h2>
+        )}
         {card && !printing && (
           <PrintingPicker
             name={displayName(card)}
@@ -213,14 +218,14 @@ function CardSearch({
       <div
         className={
           floating && open
-            ? "absolute inset-x-0 top-full z-10 mt-1 max-h-[60vh] space-y-2 overflow-y-auto rounded-md border border-zinc-300 bg-white p-3 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+            ? "absolute inset-x-0 top-full z-10 mt-1 max-h-[60vh] space-y-2 overflow-y-auto rounded-sheet border border-line bg-sheet p-3 shadow-sheet"
             : "space-y-4"
         }
       >
-        <p role="status" className={mutedClass}>
+        <p role="status" className="text-sm text-muted">
           {open && short && t("addCard.hint")}
           {open && !short && state.kind === "searching" && t("addCard.searching")}
-          {open && !short && state.kind === "failed" && errorText(state.code)}
+          {open && !short && state.kind === "failed" && errorText(state.code, "SEARCH_FAILED")}
           {open &&
             !short &&
             state.kind === "found" &&
@@ -228,22 +233,19 @@ function CardSearch({
             t("addCard.none")}
         </p>
         {open && !short && state.kind === "found" && state.matches.length > 0 && (
-          <ul
-            aria-label={t("addCard.results")}
-            className="divide-y divide-zinc-200 dark:divide-zinc-800"
-          >
+          <ul aria-label={t("addCard.results")} className="divide-y divide-line">
             {state.matches.map((match) => (
               <li key={match.oracleId}>
                 <button
                   type="button"
                   onClick={() => void onChoose(match).then(() => setUsing(false))}
                   disabled={disabled}
-                  className="flex min-h-14 w-full items-center gap-4 py-2 text-left"
+                  className="flex min-h-14 w-full items-center gap-4 py-2 text-left disabled:opacity-60"
                 >
                   <ResultPhoto imageUrl={match.imageUrl} />
                   <span className="min-w-0">
-                    <span className="block font-medium">{displayName(match)}</span>
-                    {match.printedName && <span className={mutedClass}>{match.name}</span>}
+                    <span className="block font-semibold">{displayName(match)}</span>
+                    {match.printedName && <span className="text-sm text-muted">{match.name}</span>}
                   </span>
                 </button>
               </li>
@@ -282,13 +284,7 @@ function ResultPhoto({ imageUrl }: { imageUrl: string | null }) {
       }}
       onPointerLeave={() => setPosition(undefined)}
     >
-      <CardImage
-        key={imageUrl}
-        sources={[small]}
-        alt=""
-        loading="lazy"
-        className="aspect-[488/680] w-full rounded bg-zinc-200 dark:bg-zinc-800"
-      />
+      <CardImage key={imageUrl} sources={[small]} alt="" loading="lazy" />
       {imageUrl && position && (
         // `fixed` para não ser cortada pela rolagem da lista.
         <span
@@ -300,7 +296,7 @@ function ResultPhoto({ imageUrl }: { imageUrl: string | null }) {
             alt=""
             // A foto pequena já está carregada: aparece até a grande chegar.
             style={{ backgroundImage: `url("${small}")` }}
-            className="aspect-[488/680] w-full rounded-xl bg-zinc-200 bg-cover shadow-2xl dark:bg-zinc-800"
+            className="bg-cover shadow-sheet"
           />
         </span>
       )}
@@ -351,51 +347,57 @@ function CopyForm({
       addItem({ cardId: printing.cardId, quantity, ...toItemAttributes(values) }),
     );
     if (!result) return;
-    if (!result.ok) return setError(errorText(result.code));
+    if (!result.ok) return setError(errorText(result.code, "SAVE_FAILED"));
     router.refresh();
     onSaved(result.data.quantity);
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-6 sm:grid-cols-[14rem_1fr]">
-      <div className="mx-auto w-40 space-y-2 sm:w-full">
-        <CardImage sources={[printing.imageUrl]} alt={name}>
-          <span className="font-medium">{name}</span>
-        </CardImage>
-        <p className={mutedClass}>
-          {printing.setName}{" "}
-          {t("printing", {
-            set: printing.setCode.toUpperCase(),
-            number: printing.collectorNumber,
-          })}
-        </p>
-        {onOtherPrinting && (
-          <button
-            type="button"
-            onClick={onOtherPrinting}
-            disabled={pending}
-            className="min-h-11 underline"
-          >
-            {t("addCard.otherPrinting")}
-          </button>
-        )}
-      </div>
-      <div className="space-y-4">
-        <ItemFields
-          values={values}
-          onChange={onChange}
-          printing={printing}
-          locations={locations}
-          onLocationCreated={onLocationCreated}
-          errors={errors}
-        />
-        <Message role="alert">{error}</Message>
-        <RequiresConnection>
-          <button type="submit" disabled={pending} className={`${primaryClass} w-full`}>
-            {pending ? t("addCard.saving") : t("addCard.submit")}
-          </button>
-        </RequiresConnection>
-      </div>
-    </form>
+    <ReadingWidth>
+      <Sheet>
+        <form onSubmit={submit} noValidate className="grid gap-6 sm:grid-cols-[14rem_1fr]">
+          <div className="mx-auto w-40 space-y-2 sm:w-full">
+            <CardPocket>
+              <CardImage sources={[printing.imageUrl]} alt={name}>
+                <span className="font-medium">{name}</span>
+              </CardImage>
+            </CardPocket>
+            <p className="text-sm text-muted">
+              {printing.setName}{" "}
+              {t("printing", {
+                set: printing.setCode.toUpperCase(),
+                number: printing.collectorNumber,
+              })}
+            </p>
+            {onOtherPrinting && (
+              <button
+                type="button"
+                onClick={onOtherPrinting}
+                disabled={pending}
+                className={textLinkClass}
+              >
+                {t("addCard.otherPrinting")}
+              </button>
+            )}
+          </div>
+          <div className="space-y-4">
+            <ItemFields
+              values={values}
+              onChange={onChange}
+              printing={printing}
+              locations={locations}
+              onLocationCreated={onLocationCreated}
+              errors={errors}
+            />
+            <Message role="alert">{error}</Message>
+            <RequiresConnection>
+              <Button type="submit" variant="primary" disabled={pending} className="w-full">
+                {pending ? t("addCard.saving") : t("addCard.submit")}
+              </Button>
+            </RequiresConnection>
+          </div>
+        </form>
+      </Sheet>
+    </ReadingWidth>
   );
 }

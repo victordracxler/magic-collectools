@@ -3,6 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { ReadingWidth } from "@/components/page-main";
+import { buttonClass } from "@/components/ui/button";
+import { PageTitle } from "@/components/ui/page-title";
 import { getUser } from "@/server/session";
 
 export default async function HomePage() {
@@ -12,25 +15,17 @@ export default async function HomePage() {
   const t = await getTranslations("Home");
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
-        {t("title")}
-      </h1>
-      <p className="text-lg text-zinc-700 dark:text-zinc-300">{app("description")}</p>
+    <ReadingWidth>
+      <PageTitle>{t("title")}</PageTitle>
+      <p className="text-muted">{app("description")}</p>
       <div className="flex flex-wrap gap-3">
-        <Link
-          href="/criar-conta"
-          className="inline-flex min-h-11 items-center rounded-md bg-zinc-900 px-5 font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
-        >
+        <Link href="/criar-conta" className={buttonClass("primary")}>
           {t("signUp")}
         </Link>
-        <Link
-          href="/entrar"
-          className="inline-flex min-h-11 items-center rounded-md border border-zinc-400 px-5 font-medium dark:border-zinc-600"
-        >
+        <Link href="/entrar" className={buttonClass("outline")}>
           {t("signIn")}
         </Link>
       </div>
-    </div>
+    </ReadingWidth>
   );
 }

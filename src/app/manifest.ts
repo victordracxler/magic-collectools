@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { defaultLocale } from "@/i18n/config";
+import { THEME_COLORS } from "@/lib/theme-colors";
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const t = await getTranslations("App");
@@ -16,8 +17,9 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     start_url: "/colecao",
     scope: "/",
     display: "standalone",
-    background_color: "#18181b",
-    theme_color: "#18181b",
+    // O manifesto aceita uma cor só; as páginas informam a de cada aparência.
+    background_color: THEME_COLORS.dark,
+    theme_color: THEME_COLORS.dark,
     categories: ["games", "utilities"],
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },

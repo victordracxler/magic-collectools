@@ -4,8 +4,9 @@ import { useTranslations } from "next-intl";
 
 import { useGrouping, useViewMode } from "./use-view-mode";
 
+// O que está escolhido tem contorno e peso, além da cor.
 const optionClass =
-  "min-h-11 rounded-md px-4 text-sm font-medium aria-pressed:bg-zinc-200 dark:aria-pressed:bg-zinc-800";
+  "min-h-11 rounded-control px-4 aria-pressed:bg-pocket aria-pressed:font-semibold aria-pressed:inset-ring-3 aria-pressed:inset-ring-accent";
 
 /** Agrupar edições e trocar entre lista e grade; as escolhas valem também sem internet. */
 export function ViewModeToggle() {
@@ -20,11 +21,15 @@ export function ViewModeToggle() {
         type="button"
         aria-pressed={grouped}
         onClick={() => setGrouping(grouped ? "item" : "card")}
-        className={`${optionClass} border border-zinc-300 dark:border-zinc-700`}
+        className={`${optionClass} border border-muted bg-sheet`}
       >
         {t("modes.group")}
       </button>
-      <div role="group" aria-label={t("modes.label")} className="flex gap-1">
+      <div
+        role="group"
+        aria-label={t("modes.label")}
+        className="flex rounded-control border border-muted bg-sheet"
+      >
         {(["list", "grid"] as const).map((option) => (
           <button
             key={option}

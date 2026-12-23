@@ -13,7 +13,7 @@ export function ConnectionStatus() {
   return (
     <div role="status">
       {!online && (
-        <p className="bg-amber-100 px-4 py-1.5 text-center text-sm font-medium text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+        <p className="bg-warning px-4 py-1.5 text-center text-sm font-semibold text-on-warning">
           {t("noConnection")}
         </p>
       )}
@@ -31,9 +31,7 @@ export function RequiresConnection({ children }: { children: ReactNode }) {
       <fieldset disabled={!online} className="contents">
         {children}
       </fieldset>
-      {!online && (
-        <span className="text-xs text-zinc-600 dark:text-zinc-400">{t("requiresConnection")}</span>
-      )}
+      {!online && <span className="mt-1 text-sm text-muted">{t("requiresConnection")}</span>}
     </div>
   );
 }

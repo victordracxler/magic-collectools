@@ -4,10 +4,12 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { RequiresConnection } from "@/components/offline/connection-status";
+import { textLinkClass } from "@/components/ui/button";
+import { Message } from "@/components/ui/message";
 import { toAccountError, type AccountError } from "@/lib/account-errors";
 import { authClient } from "@/lib/auth-client";
 
-import { FormError, Notice } from "./ui";
+import { FormError } from "./ui";
 
 export function ResendVerification({ email }: { email: string }) {
   const t = useTranslations("Account.resend");
@@ -24,7 +26,7 @@ export function ResendVerification({ email }: { email: string }) {
     setState(result.error ? "idle" : "done");
   }
 
-  if (state === "done") return <Notice>{t("done")}</Notice>;
+  if (state === "done") return <Message role="status">{t("done")}</Message>;
 
   return (
     <div className="space-y-2">
@@ -33,7 +35,7 @@ export function ResendVerification({ email }: { email: string }) {
           type="button"
           onClick={resend}
           disabled={state === "pending"}
-          className="min-h-11 text-sm underline underline-offset-4 disabled:opacity-60"
+          className={textLinkClass}
         >
           {t("action")}
         </button>
