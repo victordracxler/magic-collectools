@@ -205,9 +205,9 @@ espanhol (pt-BR continua o principal).
 |---|---|---|
 | mvp-foundation (concluída em 22/12/2026) | Repositório, Docker, estrutura OpenSpec, auth e-mail/senha, PWA com leitura offline | auth, infra, platform |
 | collection-core (concluída em 22/12/2026) | Base de cartas do Scryfall, CRUD da coleção com todos os atributos, locais de guarda e modelo mínimo de decks | collection, infra |
-| interface-foundation | Base visual (direção Fichário, com aparência clara e escura), componentes comuns, larguras, acessibilidade e navegação no PC e no celular; design aprovado em 22/12/2026 | interface, platform |
+| interface-foundation | Base visual (direção Fichário, com aparência clara e escura), componentes comuns, larguras, acessibilidade, navegação no PC e no celular e coleção aberta em grade; design aprovado em 22/12/2026 | interface, platform, collection |
 | card-comparison | Comparar cartas lado a lado, para decidir qual entra no deck | card-comparison |
-| collection-management-ui | Coleção aberta em grade, locais como abas, detalhe da carta ao lado no PC e em painel no celular, e local de guarda em lote; design a aprovar | collection |
+| collection-binder | Coleção no estilo Fichário: locais como abas, detalhe da carta ao lado no PC e em painel no celular, e miniaturas na lista; design aprovado em 22/12/2026 | collection |
 | decks-allocation | Decks, comandante e alocação com aviso, sem bloqueio | decks |
 | scan-continuous | Scan contínuo no app instalado, correção e desfazer | scan, collection, decks |
 | pricing-ligamagic | Adaptador, cache diário, fallback e totais | pricing |
@@ -217,12 +217,15 @@ espanhol (pt-BR continua o principal).
 | selectable-themes | Escolher entre as duas aparências da `interface-foundation` ou seguir a do sistema, com a escolha guardada na conta e alterável sem internet; design a aprovar | themes, platform |
 
 A `interface-foundation` é a próxima, por decisão do dono do projeto em 22/12/2026: `card-comparison`,
-`collection-management-ui` e `selectable-themes` partem dela.
+`collection-binder` e `selectable-themes` partem dela. Nenhuma outra change depende da `collection-binder`.
 
-### Changes planejadas depois do MVP (listadas aqui, sem pastas criadas)
+### Changes planejadas depois do MVP
+
+Só a `collection-management-ui` já tem pasta em `openspec/changes/`, porque foi adiada em 22/12/2026.
 
 | Change | Entrega | Fase |
 |---|---|---|
+| collection-management-ui | Mudar o local de guarda de várias cartas de uma vez | Depois |
 | google-oauth | Login com Google somado ao e-mail/senha | App final |
 | friends-privacy | Amigos, convites, privacidade granular e remoção | App final |
 | friend-interests | Interesses, status, notificações in-app e as duas áreas | App final |
@@ -282,7 +285,7 @@ uma change pronta.
 | Credenciais do Google OAuth | Necessárias só na fase do app final (change google-oauth); não bloqueiam o MVP |
 | Destino e domínio do deploy | Não definidos. Docker é o requisito (REQ-INF-02); a escolha do destino fica para depois do MVP funcional. Ao publicar: aceitar só HTTPS (REQ-PLA-10), definir `TRUSTED_IP_HEADER` e configurar o SMTP real |
 | Seleção de repositórios na autorização do GitHub | A autorização foi concluída, mas a seleção de repositórios acessíveis ainda estava pendente por parte do dono da conta — passo necessário para automações sobre o repositório magic-collectools |
-| Regras de uso do Scryfall | A conferir por uma pessoa no site do Scryfall, que recusa leitura automática: atribuição, uso das imagens e limites. Necessário antes de publicar o app e antes de usar um recorte da arte ao fundo do detalhe da carta (`collection-management-ui`) |
+| Regras de uso do Scryfall | A conferir por uma pessoa no site do Scryfall, que recusa leitura automática: atribuição, uso das imagens e limites. Necessário antes de publicar o app e antes de usar um recorte da arte ao fundo do detalhe da carta (`collection-binder`) |
 | Imagens do Moxfield | **Decidido em 22/12/2026:** só Scryfall na `collection-core`. O Moxfield segue como alternativa nas specs, sem uma forma oficial de acesso conhecida |
 | Bloqueio de usuários | Não definido. Hoje só existe remoção de amizade (REQ-AMI-06). Se bloqueio for desejado, entra como change sobre a spec friends-privacy |
 | Detalhamento fino de wishlist, trocas e estatísticas | O cap. 14 do PDF registra o que foi alinhado; campos e telas exatos serão definidos nas changes dessas funcionalidades |

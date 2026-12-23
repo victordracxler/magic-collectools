@@ -2,17 +2,10 @@
 
 ## Pré-requisitos
 
-- Implementar depois da `interface-foundation`, da `card-comparison` e da
-  `collection-management-ui`, nessa ordem; a `collection-core` já está pronta. A
-  `interface-foundation` entrega a navegação do PC (REQ-IFC-01) e a barra fixa no celular
-  (REQ-PLA-13), usadas pela tarefa 3.3, e a `collection-management-ui`, o detalhe da carta
-  (REQ-COL-11/12), usado pela 2.3.
-
-## Pendência de design
-
-- Decidir no design desta change se a alocação em lote deve reaproveitar a seleção múltipla
-  da `collection-management-ui`. A edição em lote do REQ-COL-13 continua limitada ao local
-  de guarda; esta pendência não inclui a alocação em lote no escopo das tarefas abaixo.
+- Implementar depois da `interface-foundation` e da `card-comparison`, nessa ordem; a
+  `collection-core` já está pronta. A `interface-foundation` entrega a navegação do PC
+  (REQ-IFC-01) e a barra fixa no celular (REQ-PLA-13), usadas pela tarefa 3.3.
+- Não depende da `collection-binder`. A tarefa 2.3 usa o detalhe da carta que existir.
 
 ## 1. Modelo e criação
 
@@ -23,10 +16,11 @@
 
 - [ ] 2.1 Adicionar cartas ao deck por quantidade, a partir da coleção.
 - [ ] 2.2 Ao alocar sem cópias livres, exibir aviso com posses, alocações e os outros decks — e concluir a alocação (CA-DEC-01).
-- [ ] 2.3 Listar os decks da carta e suas quantidades no painel lateral do PC e no detalhe
-      completo do celular entregues pela `collection-management-ui` (REQ-DEC-06 / CA-DEC-03).
+- [ ] 2.3 Listar os decks da carta e suas quantidades no detalhe da carta, no PC e no celular
+      (REQ-DEC-06 / CA-DEC-03). A janela atual já mostra o campo `decks`; conferir com dois
+      decks criados pela tela.
   - Arquivos: `src/components/collection/item-detail.tsx`, `src/messages/pt-BR.json` e
-    `tests/e2e/collection.spec.ts`. Reutilizar o campo `decks` de `GET /api/colecao`.
+    `tests/e2e/collection.spec.ts`, no que o teste apontar. Reutilizar o campo `decks` de `GET /api/colecao`.
   - Teste que falha primeiro: abrir o detalhe de uma carta alocada a dois decks com
     quantidades diferentes e conferir o nome e a quantidade de cada deck no PC e no celular.
   - Verificar: `npm run build && npm run test:e2e`.

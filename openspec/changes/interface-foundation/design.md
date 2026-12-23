@@ -1,6 +1,6 @@
 # Design: interface-foundation
 
-> **Status: aprovado pelo dono do projeto em 22/12/2026,** com a opção A em P1, P2 e P3 (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)).
+> **Status: aprovado pelo dono do projeto em 22/12/2026,** com a opção A em P1, P2 e P3 (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)). Na mesma data, depois da aprovação, ele incluiu a visão inicial em grade (decisão 10).
 
 ## Context
 
@@ -23,7 +23,7 @@ O motivo e o escopo estão em `proposal.md`; os requisitos, nos deltas. O que co
 
 **Non-Goals:**
 
-- Mudar o que as telas atuais fazem ou a disposição da coleção, que é da `collection-management-ui`.
+- Mudar o que as telas atuais fazem ou a disposição da coleção, que é da `collection-binder`. A exceção é a visão inicial (decisão 10).
 - Criar uma biblioteca de componentes completa. Entra só o que as telas atuais usam.
 - Personalizar cores ou acrescentar temas.
 
@@ -39,7 +39,7 @@ As telas de referência estão em [`docs/interface/`](../../../docs/interface/RE
 
 - *Lista de jogo:* tabela densa, com uma faixa da arte em cada linha. Mostra cerca de 30% mais linhas, mas depende de recortar a arte de todas as cartas.
 - *Vitrine:* a carta escolhida em grande, com as outras em prateleiras. Valoriza uma carta, mas é a mais lenta para organizar em volume.
-- **Fichário (escolhida).** Do outro caminho veio só o detalhe da carta no celular, com a arte ao fundo, na `collection-management-ui`.
+- **Fichário (escolhida).** Do outro caminho veio só o detalhe da carta no celular, com a arte ao fundo, na `collection-binder`.
 
 ### 2. Cores por função, não por tom
 
@@ -124,15 +124,21 @@ O arquivo fica no repositório, com a licença OFL ao lado, e é carregado com `
 
 ### 9. Componentes comuns em `src/components/ui`
 
-Reúne o que hoje está em `collection/ui.tsx` e `account/ui.tsx`: `Button`, `TextField`, `SelectField`, `Message`, `CloseButton` e `CardImage`. Entram dois novos: `Sheet` (folha) e `CardPocket` (bolso). As abas chegam com a `collection-management-ui`, que é quem as usa.
+Reúne o que hoje está em `collection/ui.tsx` e `account/ui.tsx`: `Button`, `TextField`, `SelectField`, `Message`, `CloseButton` e `CardImage`. Entram dois novos: `Sheet` (folha) e `CardPocket` (bolso). As abas chegam com a `collection-binder`, que é quem as usa.
 
 Os componentes próprios de um assunto, como os textos de erro da conta, continuam na pasta dele.
+
+### 10. A coleção abre em grade
+
+Quem nunca escolheu uma visão no aparelho vê a grade, no PC, no celular e sem internet. O app continua lembrando a última escolha, então quem já escolheu a lista continua nela. Troca a decisão da `collection-core`, em que a coleção abria em lista por mostrar mais cartas.
+
+No código, a primeira opção de `useViewMode` é a padrão; basta inverter a ordem e ajustar os testes que contam com a lista na abertura. Estava na `collection-management-ui` e veio para cá para valer desde a primeira entrega do Fichário.
 
 ## Decisões do dono do projeto
 
 ### Já decidido
 
-Em 22/12/2026: a base visual é uma change própria, antes da `card-comparison`; a direção é o Fichário; a barra do celular tem Coleção, Decks, Scan, Buscar e Mais; tocar no scan antes de ele existir mostra um aviso.
+Em 22/12/2026: a base visual é uma change própria, antes da `card-comparison`; a direção é o Fichário; a barra do celular tem Coleção, Decks, Scan, Buscar e Mais; tocar no scan antes de ele existir mostra um aviso; a coleção abre em grade.
 
 ### P1. Largura máxima no PC
 
