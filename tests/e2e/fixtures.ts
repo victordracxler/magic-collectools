@@ -13,3 +13,9 @@ export const test = base.extend({
 });
 
 export { expect } from "@playwright/test";
+
+/** O fundo de cada aparência, como o navegador o descreve. */
+export const APPEARANCES = [
+  { scheme: "light", background: "rgb(230, 228, 223)", texture: /texture-light/ },
+  { scheme: "dark", background: "rgb(29, 27, 34)", texture: /texture-dark/ },
+] as const;

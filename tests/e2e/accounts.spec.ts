@@ -1,7 +1,7 @@
 import messages from "../../src/messages/pt-BR.json" with { type: "json" };
 import { waitForMail } from "../support/mailpit";
 
-import { heading, newPerson, signIn, signUp } from "./account-steps";
+import { heading, newPerson, openAccount, signIn, signUp } from "./account-steps";
 import { expect, test } from "./fixtures";
 
 const { Account, Collection, Emails, Errors, Header } = messages;
@@ -25,6 +25,7 @@ test("criar conta, confirmar o e-mail, entrar e sair", async ({ page }) => {
   await signIn(page, person);
   await expect(page).toHaveURL("/colecao");
   await expect(page.getByText(Collection.empty)).toBeVisible();
+  await openAccount(page);
   await expect(page.getByText(person.username)).toBeVisible();
 
   await page.getByRole("button", { name: Header.signOut }).click();
