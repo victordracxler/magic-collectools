@@ -2,7 +2,7 @@
 
 Organizador de coleção e decks de **Magic: The Gathering** — no PC, pelo navegador, e no celular, por app instalado — com scan contínuo pela câmera e valor da coleção em reais.
 
-> **Status atual:** MVP aprovado em 04/12/2026. As changes [`mvp-foundation`](openspec/changes/archive/2026-12-22-mvp-foundation) e [`collection-core`](openspec/changes/archive/2026-12-22-collection-core) foram concluídas e arquivadas. Já existem a base do app, o Docker com banco, as contas com e-mail e senha, o app instalável, com consulta sem internet, e a coleção: cadastrar, filtrar, editar e guardar cartas em locais. A próxima change é a [`card-comparison`](openspec/changes/card-comparison), para comparar cartas lado a lado.
+> **Status atual:** MVP aprovado em 04/12/2026. As changes [`mvp-foundation`](openspec/changes/archive/2026-12-22-mvp-foundation) e [`collection-core`](openspec/changes/archive/2026-12-22-collection-core) foram concluídas e arquivadas. Já existem a base do app, o Docker com banco, as contas com e-mail e senha, o app instalável, com consulta sem internet, e a coleção: cadastrar, filtrar, editar e guardar cartas em locais. A próxima change é a [`interface-foundation`](openspec/changes/interface-foundation), a base visual e de navegação, com design aprovado; depois dela vem a [`card-comparison`](openspec/changes/card-comparison), para comparar cartas lado a lado.
 
 ## O problema
 
@@ -92,6 +92,7 @@ magic-collectools/
 ├── tests/                    # testes de integração e ponta a ponta
 ├── docs/
 │   ├── README.md             # o que há em docs/
+│   ├── interface/            # telas de referência da direção visual
 │   ├── mvp-draft.md          # rascunho de alinhamento (histórico)
 │   └── magic-collectools-app-final.pdf  # especificação detalhada do app final
 └── openspec/                 # FONTE DA VERDADE para o desenvolvimento
@@ -113,6 +114,7 @@ magic-collectools/
     │   └── infra/spec.md
     └── changes/              # changes do MVP (proposal + tasks + deltas de spec)
         ├── archive/          # changes concluídas: mvp-foundation e collection-core
+        ├── interface-foundation/
         ├── card-comparison/
         ├── collection-management-ui/
         ├── decks-allocation/

@@ -2,28 +2,28 @@
 
 ## Purpose
 
-Define a aparência global do app e como cada usuário escolhe e sincroniza um dos temas disponíveis, inclusive quando altera a preferência offline.
+Define como cada usuário escolhe e sincroniza a aparência do app, inclusive quando altera a preferência offline. As duas aparências em si são definidas na spec `interface` (REQ-IFC-05).
 
 ## ADDED Requirements
 
 ### Requirement: Dois temas globais disponíveis [MVP]
 
-O sistema SHALL oferecer exatamente dois temas globais: “Obsidiana & champanhe” (escuro) e “Galeria de colecionador” (claro). “Seguir o tema do sistema” é uma opção de preferência, não um terceiro tema. A escolha altera todas as telas sem depender apenas de diferenças de cor para comunicar informação.
+O sistema SHALL oferecer exatamente dois temas globais, que são as aparências de REQ-IFC-05: “Obsidiana & champanhe” (escuro) e “Galeria de colecionador” (claro). “Seguir o tema do sistema” é uma opção de preferência, não um terceiro tema. A escolha altera todas as telas sem depender apenas de diferenças de cor para comunicar informação.
 
 - **ID:** REQ-THE-01
 - **Rastreabilidade:** solicitação explícita do dono do produto em 22/12/2026; o PDF não define requisitos de tema.
 
 #### Scenario: Aplicar o tema escuro
 
-- **Dado** um usuário que escolheu “Obsidiana & champanhe”
+- **Dado** um usuário que escolheu “Obsidiana & champanhe” em um dispositivo no modo claro
 - **Quando** abre uma tela do app ou a página offline
-- **Então** a interface inteira usa o tema escuro com grão sutil e acentos champanhe/bronze discretos, mantendo as cartas em destaque
+- **Então** a interface inteira usa o tema escuro
 
 #### Scenario: Aplicar o tema claro
 
-- **Dado** um usuário que escolheu “Galeria de colecionador”
+- **Dado** um usuário que escolheu “Galeria de colecionador” em um dispositivo no modo escuro
 - **Quando** abre uma tela do app ou a página offline
-- **Então** a interface inteira usa o tema claro com textura leve de papel e acentos champanhe/bronze discretos, mantendo as cartas em destaque
+- **Então** a interface inteira usa o tema claro
 
 ### Requirement: Preferência do sistema e escolhas persistidas na conta [MVP]
 

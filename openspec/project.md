@@ -174,6 +174,7 @@ espanhol (pt-BR continua o principal).
 | card-comparison | Comparação de cartas lado a lado (criada ao arquivar a change) | Decisão 22/12/2026, fora do PDF |
 | pricing | Adaptador LigaMagic, cache, fallback, totais, histórico (pós-MVP) | Cap. 9, 14.5 |
 | import-export | CSV Manabox, listas de decks, exportação CSV/JSON | Cap. 10 |
+| interface | Navegação no PC, adaptação à largura, estados de tela, acessibilidade e aparência clara e escura (criada ao arquivar a `interface-foundation`) | Cap. 11, 15; decisão 22/12/2026 |
 | platform | PWA no MVP, APK Android depois, papéis PC/celular, offline e sincronização, idiomas da interface | Cap. 11, 14.5; decisão 21/12/2026 |
 | friends-privacy | Convites, aceite bilateral, privacidade granular, remoção | Cap. 12 |
 | friend-interests | Declaração, popup de edições, status, as duas áreas, cruzamento (pós-MVP) | Cap. 13, 14.5 |
@@ -204,15 +205,19 @@ espanhol (pt-BR continua o principal).
 |---|---|---|
 | mvp-foundation (concluída em 22/12/2026) | Repositório, Docker, estrutura OpenSpec, auth e-mail/senha, PWA com leitura offline | auth, infra, platform |
 | collection-core (concluída em 22/12/2026) | Base de cartas do Scryfall, CRUD da coleção com todos os atributos, locais de guarda e modelo mínimo de decks | collection, infra |
+| interface-foundation | Base visual (direção Fichário, com aparência clara e escura), componentes comuns, larguras, acessibilidade e navegação no PC e no celular; design aprovado em 22/12/2026 | interface, platform |
 | card-comparison | Comparar cartas lado a lado, para decidir qual entra no deck | card-comparison |
-| collection-management-ui | Detalhe da carta ao lado da coleção no PC e em painel no celular, local de guarda em lote e navegação fixa no celular; design a aprovar | collection, platform |
+| collection-management-ui | Coleção aberta em grade, locais como abas, detalhe da carta ao lado no PC e em painel no celular, e local de guarda em lote; design a aprovar | collection |
 | decks-allocation | Decks, comandante e alocação com aviso, sem bloqueio | decks |
 | scan-continuous | Scan contínuo no app instalado, correção e desfazer | scan, collection, decks |
 | pricing-ligamagic | Adaptador, cache diário, fallback e totais | pricing |
 | import-manabox-csv | Importação Manabox CSV e exportação CSV/JSON | import-export |
 | import-decklists | Importação de listas de decks (Moxfield/Archidekt/texto) | import-export |
 | global-search | Busca global com filtros, busca na coleção, adição pela busca e comparação com qualquer carta | search, collection, decks, card-comparison |
-| selectable-themes | Dois temas visuais, um claro e um escuro, e a opção de seguir o do sistema, com a escolha guardada na conta e alterável sem internet; design a aprovar | themes, platform |
+| selectable-themes | Escolher entre as duas aparências da `interface-foundation` ou seguir a do sistema, com a escolha guardada na conta e alterável sem internet; design a aprovar | themes, platform |
+
+A `interface-foundation` é a próxima, por decisão do dono do projeto em 22/12/2026: `card-comparison`,
+`collection-management-ui` e `selectable-themes` partem dela.
 
 ### Changes planejadas depois do MVP (listadas aqui, sem pastas criadas)
 
@@ -277,7 +282,7 @@ uma change pronta.
 | Credenciais do Google OAuth | Necessárias só na fase do app final (change google-oauth); não bloqueiam o MVP |
 | Destino e domínio do deploy | Não definidos. Docker é o requisito (REQ-INF-02); a escolha do destino fica para depois do MVP funcional. Ao publicar: aceitar só HTTPS (REQ-PLA-10), definir `TRUSTED_IP_HEADER` e configurar o SMTP real |
 | Seleção de repositórios na autorização do GitHub | A autorização foi concluída, mas a seleção de repositórios acessíveis ainda estava pendente por parte do dono da conta — passo necessário para automações sobre o repositório magic-collectools |
-| Regras de uso do Scryfall | A conferir por uma pessoa no site do Scryfall, que recusa leitura automática: atribuição, uso das imagens e limites. Necessário antes de publicar o app |
+| Regras de uso do Scryfall | A conferir por uma pessoa no site do Scryfall, que recusa leitura automática: atribuição, uso das imagens e limites. Necessário antes de publicar o app e antes de usar um recorte da arte ao fundo do detalhe da carta (`collection-management-ui`) |
 | Imagens do Moxfield | **Decidido em 22/12/2026:** só Scryfall na `collection-core`. O Moxfield segue como alternativa nas specs, sem uma forma oficial de acesso conhecida |
 | Bloqueio de usuários | Não definido. Hoje só existe remoção de amizade (REQ-AMI-06). Se bloqueio for desejado, entra como change sobre a spec friends-privacy |
 | Detalhamento fino de wishlist, trocas e estatísticas | O cap. 14 do PDF registra o que foi alinhado; campos e telas exatos serão definidos nas changes dessas funcionalidades |

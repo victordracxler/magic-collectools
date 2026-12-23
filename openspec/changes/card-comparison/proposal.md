@@ -26,7 +26,8 @@ Nenhuma.
 
 ## Impact
 
-- Depende de `collection-core`, que grava os dados de jogo das cartas (decisão P10 do design dela).
+- Depende de `collection-core`, já concluída, que grava os dados de jogo das cartas (decisão P10 do design dela), e da
+  `interface-foundation`, que entrega a navegação, os componentes e as cores.
 - Nenhuma tabela nem dependência nova.
 - Origem: decisão do dono do projeto em 22/12/2026. Não consta do PDF, então não há códigos HU, RN ou CA.
 - Fora desta change: adicionar ao deck a partir da comparação; comparar cartas fora da coleção, que chega com

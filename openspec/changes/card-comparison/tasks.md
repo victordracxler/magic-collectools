@@ -1,7 +1,7 @@
 # Tasks: card-comparison
 
-> Segue o design aprovado em 22/12/2026 e só começa depois de concluída a `collection-core`. As marcas
-> [P1] a [P5] remetem às decisões em `design.md`.
+> Segue o design aprovado em 22/12/2026 e só começa depois de concluída a `interface-foundation`; a
+> `collection-core` já está pronta. As telas de referência estão em `docs/interface/`. As marcas [P1] a [P6] remetem às decisões em `design.md`.
 >
 > **Como executar:** pela etapa `openspec-apply-change`, uma tarefa por vez: escrever o teste citado, vê-lo
 > falhar, implementar o mínimo, vê-lo passar e fazer um commit. Antes do PR, rodar todas as verificações do
@@ -25,14 +25,14 @@
   - Interface: `splitMana(text: string): (string | { symbol: string })[]`.
   - Teste que falha primeiro: `{2}{G}` vira dois símbolos; `{T}: Adicione {G}.` mantém o texto entre eles; `{G/U}` é um símbolo só; chave sem par continua como texto.
   - Verificar: `npm test` passa, e cada símbolo tem nome para leitor de tela.
-- [ ] 2.3 **Ver as cartas lado a lado (REQ-CMP-01, 03 e 04) [P1, P2].**
+- [ ] 2.3 **Ver as cartas lado a lado (REQ-CMP-01, 03 e 04) [P1, P2, P6].**
   - Arquivos: criar `src/app/(app)/comparar/page.tsx`, `src/components/cards/comparison-table.tsx` e `tests/e2e/comparison.spec.ts`; alterar `src/messages/pt-BR.json`.
-  - Teste que falha primeiro: no celular, duas cartas cabem na tela sem rolar para o lado; no PC, quatro; custo e texto das cartas ficam na mesma linha; carta de duas faces mostra os dois textos e o verso; carta sem português mostra o aviso; "Ver em inglês" muda todas; sem nenhuma carta em decks, a linha de decks não aparece; não existe botão de adicionar a deck (REQ-CMP-05).
+  - Teste que falha primeiro: no celular, duas cartas cabem na tela sem rolar para o lado; no PC, quatro; custo e texto das cartas ficam na mesma linha, com o título à esquerda no PC e acima no celular; carta de duas faces mostra os dois textos e o verso; carta sem português mostra o aviso; "Ver em inglês" muda todas; sem nenhuma carta em decks, a linha de decks não aparece; não existe botão de adicionar a deck (REQ-CMP-05).
   - Verificar: `npm run build && npm run test:e2e` passa, e capturas de celular e PC vão no PR.
 - [ ] 2.4 **Adicionar e retirar cartas (REQ-CMP-02).**
-  - Arquivos: criar `src/components/cards/card-picker.tsx`; alterar `comparison-table.tsx`, `src/components/collection/item-detail.tsx`, `src/app/(app)/layout.tsx`, `tests/e2e/comparison.spec.ts` e `src/messages/pt-BR.json`.
+  - Arquivos: criar `src/components/cards/card-picker.tsx`; alterar `comparison-table.tsx`, `src/components/collection/item-detail.tsx`, `src/lib/navigation.ts`, `tests/e2e/comparison.spec.ts` e `src/messages/pt-BR.json`.
   - Interface: `CardPicker({ sources, exclude, onPick })`, com `sources: ("collection" | "all")[]`; nesta change, só `"collection"`.
-  - Teste que falha primeiro: do detalhe de uma carta, "Comparar" abre a comparação com ela; buscar em português acrescenta outra; uma carta em duas edições aparece uma vez na busca; carta já presente não pode ser escolhida; retirar uma mantém as outras; recarregar mantém todas, e Voltar desfaz a última troca; com quatro no PC ou duas no celular, "Adicionar carta" fica indisponível; coleção vazia convida a cadastrar.
+  - Teste que falha primeiro: do detalhe de uma carta, "Comparar" abre a comparação com ela; buscar em português acrescenta outra; uma carta em duas edições aparece uma vez na busca; carta já presente não pode ser escolhida; retirar uma mantém as outras; recarregar mantém todas, e Voltar desfaz a última troca; com quatro no PC ou duas no celular, "Adicionar carta" fica indisponível e a tela diz por quê; coleção vazia convida a cadastrar; "Comparar" aparece na navegação do PC e em "Mais" no celular.
   - Verificar: `npm run test:e2e` passa, em desktop e celular.
 
 ## 3. Verificação final

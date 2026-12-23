@@ -5,6 +5,7 @@
 - [ ] 1.1 Busca na base completa de cartas (Scryfall), criada em `collection-core` e à qual faltam cor e valor de mana, com filtros de nome, edição, tipo, cor, custo de mana e raridade.
 - [ ] 1.2 Validar filtros combinados (CA-BUS-01).
 - [ ] 1.3 Indicar nos resultados o que o usuário já possui (quantidade e decks) (CA-BUS-04).
+- [ ] 1.4 Acrescentar "Buscar" à navegação do PC e à barra do celular, em `src/lib/navigation.ts`, criado na `interface-foundation` (REQ-IFC-01 e REQ-PLA-13). Verificar: no PC e no celular, "Buscar" abre a busca global, e o scan continua no centro da barra.
 
 ## 2. Adição pela busca
 

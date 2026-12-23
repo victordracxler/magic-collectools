@@ -11,7 +11,7 @@
 - [ ] 2.2 Correção de impressão (edição/foil); caminho explícito para foil e dupla face.
 - [ ] 2.3 Desfazer o último lote por completo.
 - [ ] 2.4 Alocação pelo scan com aviso, sem bloqueio (REQ-DEC-03/04).
-- [ ] 2.5 Ligar o botão central da navegação móvel à tela de scan, no lugar do aviso de indisponível criado na `collection-management-ui` (REQ-PLA-13). Verificar: no celular, tocar no botão abre o scan.
+- [ ] 2.5 Ligar o botão central da navegação móvel à tela de scan, no lugar do aviso de indisponível criado na `interface-foundation` (REQ-PLA-13). Verificar: no celular, tocar no botão abre o scan.
 
 ## 3. Validação
 
