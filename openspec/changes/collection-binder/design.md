@@ -1,6 +1,6 @@
 # Design: collection-binder
 
-> **Status: aprovado pelo dono do projeto em 22/12/2026,** com a opção A em P1 a P5 (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)). Na mesma data, depois da aprovação, ele trocou o recorte feito pelo app pela arte pronta do Scryfall (decisão 5).
+> **Status: aprovado pelo dono do projeto em 22/12/2026,** com a opção A em P1 a P5 (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)). Na mesma data, depois da aprovação, ele trocou o recorte feito pelo app pela arte pronta do Scryfall (decisão 5). Em 23/12/2026, depois de testar no celular, ele tirou o painel rápido: tocar em uma carta abre direto o detalhe completo (decisão 4).
 
 ## Contexto
 
@@ -63,9 +63,11 @@ Uma carta agrupada mostra as edições no painel. Escolher uma abre o detalhe, c
 - *Manter a janela:* já existe, mas cobre a coleção a cada consulta.
 - **Painel ao lado (escolhida),** reutilizando `ItemDetail`.
 
-### 4. Abaixo de 1.200 px, painel rápido e detalhe completo
+### 4. Abaixo de 1.200 px, o toque abre o detalhe completo
 
-Tocar em uma carta abre um painel que sobe do rodapé, com a miniatura, o nome, a quantidade, onde ela está e “Ver carta”. O detalhe completo tem a arte no alto, a carta inteira em um bolso por cima dela e os dados em uma folha, com a aba do local. Os dois usam o item já carregado, sem outra busca.
+**Mudança do dono do projeto em 23/12/2026,** depois do teste no aparelho: antes do detalhe havia um painel rápido, com “Ver carta”. O toque a mais atrapalhava, e o painel saiu.
+
+Tocar em uma carta abre direto o detalhe completo. Só uma carta agrupada com mais de um item abre antes um painel que sobe do rodapé, com as edições (P5). O detalhe completo tem a arte no alto, a carta inteira em um bolso por cima dela e os dados em uma folha, com a aba do local. O painel e o detalhe usam o item já carregado, sem outra busca.
 
 O deck continua como local prioritário (REQ-COL-06). O preço só aparece quando a `pricing-ligamagic` o fornecer, com fonte e data (REQ-PRE-09).
 
@@ -85,11 +87,28 @@ A arte é decoração: leitores de tela a ignoram, e a carta inteira, com artist
 
 **Regras de uso, conferidas em 22/12/2026:** o dono do projeto leu a [página de imagens do Scryfall](https://scryfall.com/docs/api/images) e não achou nada sobre recortes. Resultados de busca citam, para a `art_crop`, mostrar o crédito do artista ou a carta inteira na mesma tela. O detalhe já cumpre isso, então a carta inteira nunca pode sair dessa tela.
 
+### 6. Ajustes feitos na implementação
+
+Em 23/12/2026. Nenhum muda requisito.
+
+- **Um componente para as duas telas:** `collection-binder.tsx` reúne abas, folha, painel e janelas. A consulta sem internet o usa sem a lista de locais, e por isso ele fica só para leitura. A lista dela passou a ser a mesma tabela da coleção.
+- **`group-dialog.tsx` virou `group-items.tsx`:** as edições de uma carta aparecem no painel ou na janela, e o arquivo ficou só com o conteúdo.
+- **Colunas pela largura da folha, não da tela:** com o painel ao lado, a folha é mais estreita. As seis colunas com argolas aparecem a partir de 896 px de folha: telas de cerca de 1.300 px com o painel, ou de 960 a 1.199 px sem ele.
+- **Abas pelo teclado:** as setas andam, e Enter ou espaço escolhe. Com mouse, dois botões rolam a faixa quando as abas não cabem; no toque, ela rola com o dedo.
+- **Perguntar antes de descartar (P4) vale para toda saída** do detalhe com uma edição não salva: escolher outra carta, fechar, voltar às edições ou, em telas estreitas, usar a aba do local.
+- **Durante a gravação,** tocar em outra carta não faz nada até ela terminar, como já era com a janela.
+- **Mudar a largura da tela durante uma edição** (girar um tablet, por exemplo) mantém o detalhe onde está até a pessoa salvar ou desistir. Sem isso, o que foi digitado se perderia.
+- **Voltar do detalhe completo** leva à coleção ou, em uma carta agrupada, às edições (REQ-COL-15). O foco volta à carta de onde a pessoa saiu.
+- **Entre 640 e 1.199 px,** o detalhe completo é uma folha no meio da tela, e não a tela inteira.
+- **Filtro sem resultado ou local vazio:** a folha mostra bolsos vazios, com as abas ainda no lugar.
+
 ## Decisões do dono do projeto
 
 ### Já decidido
 
 Em 22/12/2026: a direção visual é o Fichário; entram as abas por local, o detalhe ao lado, o painel rápido, a arte ao fundo, as miniaturas na lista e as argolas; a grade rola sem parar, sem páginas; a edição em lote fica para depois do MVP.
+
+Em 23/12/2026: o painel rápido sai, e tocar em uma carta abre direto o detalhe completo.
 
 ### P1. O que as abas fazem
 
@@ -123,7 +142,7 @@ Hoje a janela cobre a coleção, e isso não acontece. Com o painel, um clique e
 
 ### P5. Carta agrupada no celular
 
-**Decisão em 22/12/2026: A.**
+**Decisão em 22/12/2026: A.** Continua valendo sem o painel rápido: há mais de uma carta possível, e é preciso escolher qual.
 
 - **A. O painel rápido lista as edições, e tocar em uma abre o detalhe completo (escolhida).** São dois toques até o detalhe, como nas outras cartas.
 - B. Escolher a edição abre o painel rápido dela, com “Ver carta”. São três toques.

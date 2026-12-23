@@ -8,7 +8,7 @@ As telas da coleção já permitem ver, filtrar e editar, mas o detalhe abre em 
 
 - [MVP] Mostrar os locais de guarda como abas sobre a coleção, na lista e na grade.
 - [MVP] Em telas largas, mostrar o detalhe do item ao lado da coleção.
-- [MVP] Em telas estreitas, abrir um painel rápido ao tocar em uma carta, com “Ver carta” para o detalhe completo, que tem a arte da carta ao fundo.
+- [MVP] Em telas estreitas, abrir direto o detalhe completo ao tocar em uma carta, com a arte dela ao fundo.
 - [MVP] Mostrar a miniatura da carta em cada linha da lista e as argolas do fichário na folha.
 
 ## Capabilities
@@ -19,7 +19,7 @@ Nenhuma.
 
 ### Capacidades modificadas
 
-- `collection`: detalhe ao lado da coleção (REQ-COL-11), painel rápido e detalhe completo (REQ-COL-12) e locais como abas (REQ-COL-16).
+- `collection`: detalhe ao lado da coleção (REQ-COL-11), detalhe completo em telas estreitas (REQ-COL-12) e locais como abas (REQ-COL-16).
 
 ## Impacto
 
