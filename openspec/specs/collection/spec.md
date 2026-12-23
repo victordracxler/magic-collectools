@@ -12,9 +12,12 @@ RN-COL-01..08, CA-COL-01..03).
 ### Requirement: Registrar carta com todos os atributos [MVP]
 
 O sistema SHALL permitir adicionar uma carta informando quantidade, edição,
-foil, condição, idioma e onde ela está guardada. WHEN o usuário adiciona a carta, THEN o
-item registra: carta (impressão), quantidade, foil ou não-foil, condição, idioma e local
-de guarda.
+acabamento, condição, idioma e onde ela está guardada. WHEN o usuário adiciona a carta, THEN o
+item registra: carta (impressão), quantidade, acabamento (normal, foil ou foil etched), condição,
+idioma e local de guarda. WHEN o usuário busca a carta pelo nome, THEN o resultado mostra o nome só em
+português e em inglês; se o nome digitado for de outro idioma, a carta aparece só em inglês. Cada
+resultado SHALL mostrar a imagem oficial da carta, quando houver. WHEN o usuário passa o mouse sobre a
+imagem de um resultado, THEN ela aparece ampliada ao lado, até o mouse sair.
 
 - **ID:** REQ-COL-01
 - **Rastreabilidade:** HU-COL-01 · RN-COL-01
@@ -22,15 +25,33 @@ de guarda.
 #### Scenario: Adicionar carta completa
 
 - **Dado** um usuário na tela de adição
-- **Quando** ele informa quantidade, edição, foil, condição, idioma e local de guarda
+- **Quando** ele informa quantidade, edição, acabamento, condição, idioma e local de guarda
 - **Então** o item é criado com todos esses atributos registrados
+
+#### Scenario: Busca por nome em outro idioma
+
+- **Dada** uma carta que existe em inglês, português e espanhol
+- **Quando** o usuário digita o nome em espanhol na tela de adição
+- **Então** a carta aparece no resultado só com o nome em inglês
+
+#### Scenario: Foto da carta no resultado da busca
+
+- **Dadas** uma carta com imagem oficial e outra sem nenhuma imagem
+- **Quando** o usuário busca cada uma pelo nome na tela de adição
+- **Então** a primeira aparece com a foto, e a segunda continua no resultado, só com o nome
+
+#### Scenario: Ampliar a foto com o mouse
+
+- **Dado** um resultado da busca com foto
+- **Quando** o usuário passa o mouse sobre a foto
+- **Então** vê a carta ampliada ao lado, sem cobrir o nome dela, e a ampliação some quando o mouse sai
 
 ### Requirement: Condição padrão Near Mint; itens distintos por atributo [MVP]
 
-O sistema SHALL usar Near Mint como condição padrão ao adicionar um item. WHEN
-a mesma impressão diferir em foil, condição, idioma ou local de guarda, THEN ela existe
-em itens distintos; WHEN os itens forem idênticos em todos os atributos, THEN suas
-quantidades são somadas.
+O sistema SHALL usar Near Mint como condição padrão ao adicionar um item e oferecer as
+condições M, NM, SP, MP, HP e D. O acabamento SHALL se limitar aos que a impressão tem. WHEN a mesma impressão diferir em acabamento, condição, idioma ou local
+de guarda, THEN ela existe em itens distintos; WHEN os itens forem idênticos em todos os
+atributos, THEN suas quantidades são somadas.
 
 - **ID:** REQ-COL-02
 - **Rastreabilidade:** RN-COL-02
@@ -40,6 +61,12 @@ quantidades são somadas.
 - **Dado** uma impressão já registrada como não-foil
 - **Quando** o usuário adiciona a mesma impressão como foil
 - **Então** um item distinto é criado, sem somar quantidades
+
+#### Scenario: Item idêntico soma quantidades
+
+- **Dado** um item com 2 cópias
+- **Quando** o usuário adiciona 1 cópia idêntica em todos os atributos
+- **Então** o mesmo item passa a ter 3 cópias
 
 ### Requirement: Preço pago não é guardado [MVP]
 
@@ -61,7 +88,9 @@ THEN nenhum campo ou valor de preço pago aparece. Só existem preços atuais (v
 
 O sistema SHALL manter a quantidade de um item sempre maior ou igual a zero.
 WHEN o usuário reduz a quantidade para abaixo do total já alocado a decks, THEN o sistema
-avisa informando quais decks serão afetados, mas salva a alteração mesmo assim.
+avisa informando quais decks serão afetados, mas salva a alteração mesmo assim. WHEN a
+quantidade chegaria a zero, THEN o sistema pergunta se o usuário quer remover o item; sem a
+confirmação, a quantidade não muda.
 
 - **ID:** REQ-COL-04
 - **Rastreabilidade:** RN-COL-04 · CA-COL-01
@@ -71,6 +100,12 @@ avisa informando quais decks serão afetados, mas salva a alteração mesmo assi
 - **Dado** um item com quantidade 3 e 2 cópias alocadas a um deck
 - **Quando** o usuário reduz a quantidade para 1
 - **Então** o sistema avisa quais decks ficam com alocação acima do possuído e, mesmo assim, salva a alteração
+
+#### Scenario: Quantidade chega a zero
+
+- **Dado** um item com 1 cópia
+- **Quando** o usuário reduz a quantidade em 1
+- **Então** o sistema pergunta se deve remover o item e só o remove com a confirmação
 
 ### Requirement: Remover item com alocações exige confirmação e remove as alocações [MVP]
 
@@ -88,9 +123,11 @@ WHEN a remoção é confirmada, THEN as alocações correspondentes são removid
 
 ### Requirement: Local de guarda do usuário; deck tem prioridade de exibição [MVP]
 
-O sistema SHALL registrar o local de guarda como texto/classificação do próprio
-usuário (ex.: pasta, caixa, deck). WHEN a cópia está alocada a um deck, THEN o deck é o
-local exibido com prioridade no detalhe da carta.
+O sistema SHALL registrar o local de guarda a partir de uma lista de locais do próprio
+usuário (ex.: pasta, caixa), que ele pode criar, renomear e excluir; um item pode ficar sem
+local. WHEN um local é renomeado, THEN todos os seus itens mostram o novo nome. WHEN um local é
+excluído, THEN seus itens continuam na coleção, sem local. WHEN a cópia está alocada a um deck,
+THEN o deck é o local exibido com prioridade no detalhe da carta.
 
 - **ID:** REQ-COL-06
 - **Rastreabilidade:** HU-COL-04 · RN-COL-06 · CA-COL-02
@@ -107,12 +144,19 @@ local exibido com prioridade no detalhe da carta.
 - **Quando** o usuário abre seu detalhe
 - **Então** vê a pasta/caixa registrada
 
+#### Scenario: Excluir local preserva as cartas
+
+- **Dado** um local com itens
+- **Quando** o usuário confirma a exclusão do local
+- **Então** os itens continuam na coleção, sem local
+
 ### Requirement: Imagem oficial em alta qualidade, com fallback de idioma [MVP]
 
 O sistema SHALL exibir toda carta com a imagem oficial em alta qualidade obtida
 de fonte externa (Scryfall, ou Moxfield como alternativa), referenciada pelo `scryfall_id`.
 WHEN não houver imagem no idioma da cópia, THEN exibe-se a imagem em inglês da mesma
-impressão, mantendo o nome e os dados no idioma registrado.
+impressão, mantendo o nome e os dados no idioma registrado. WHEN o usuário toca na imagem no
+detalhe da carta, THEN ela abre em tamanho maior, também sem internet.
 
 - **ID:** REQ-COL-07
 - **Rastreabilidade:** RN-COL-07
@@ -122,6 +166,12 @@ impressão, mantendo o nome e os dados no idioma registrado.
 - **Dada** uma cópia em português sem imagem nesse idioma
 - **Quando** o usuário abre o detalhe da carta
 - **Então** vê a imagem em inglês da mesma impressão, com nome e dados em português
+
+#### Scenario: Ampliar a imagem
+
+- **Dado** o detalhe de uma carta com imagem
+- **Quando** o usuário toca na imagem
+- **Então** vê a face que estava à mostra em tamanho maior e, ao fechá-la, volta ao detalhe
 
 ### Requirement: Coleção privada por padrão [MVP]
 
@@ -137,3 +187,99 @@ vê-la sem amizade aceita e liberação explícita, THEN ele não vê nada (ver 
 - **Dada** uma coleção sem liberação explícita
 - **Quando** outro usuário tenta acessá-la
 - **Então** ele não vê nenhuma carta da coleção
+
+### Requirement: Ver, filtrar e ordenar a coleção [MVP]
+
+O sistema SHALL exibir a coleção em tabela ou lista e em grade de imagens, com um botão para
+alternar, no PC e no celular. WHEN o usuário filtra por nome, edição, acabamento, condição,
+idioma ou local, THEN vê apenas os itens que atendem a todos os filtros. WHEN escolhe uma ordem,
+THEN os itens seguem nome, edição, quantidade ou data de inclusão. A ordem por nome SHALL usar o nome em
+inglês, seja qual for o idioma da cópia, e é a ordem inicial, também sem internet. Na grade, o nome em inglês SHALL
+aparecer abaixo de cada carta. WHEN a coleção é consultada sem internet, THEN lista e grade continuam
+disponíveis, na visão escolhida por último.
+
+- **ID:** REQ-COL-09
+- **Rastreabilidade:** HU-COL-02
+
+#### Scenario: Filtros combinados na coleção
+
+- **Dada** uma coleção com cartas em vários locais e idiomas
+- **Quando** o usuário filtra por um local e por português
+- **Então** vê apenas as cartas em português guardadas nesse local
+
+#### Scenario: Ordem pelo nome em inglês
+
+- **Dadas** as cópias em português "Anel Solar" (Sol Ring) e "Raio" (Lightning Bolt)
+- **Quando** o usuário ordena a coleção por nome
+- **Então** "Raio" vem antes de "Anel Solar"
+
+#### Scenario: Alternar entre tabela e grade
+
+- **Dada** a coleção em tabela, com um filtro aplicado
+- **Quando** o usuário escolhe a grade
+- **Então** vê as imagens dos mesmos itens, com o nome em inglês abaixo de cada uma e o filtro mantido
+
+#### Scenario: Grade sem internet
+
+- **Dado** um usuário que deixou a coleção em grade
+- **Quando** ele abre o app sem internet
+- **Então** vê a coleção em grade, com as imagens guardadas no aparelho
+
+### Requirement: Editar qualquer atributo de um item [MVP]
+
+O sistema SHALL permitir editar qualquer atributo de um item da coleção. WHEN a edição deixa o
+item idêntico a outro, THEN os dois se tornam um só, com quantidades e alocações somadas, e o
+usuário é avisado.
+
+- **ID:** REQ-COL-10
+- **Rastreabilidade:** HU-COL-03 · RN-COL-02
+
+#### Scenario: Edição que iguala dois itens
+
+- **Dados** dois itens da mesma impressão que só diferem na condição, com 2 e 1 cópias
+- **Quando** o usuário muda a condição do segundo para a do primeiro
+- **Então** resta um item com 3 cópias, e o sistema avisa que os itens foram juntados
+
+### Requirement: Texto da carta em inglês no detalhe [MVP]
+
+O sistema SHALL mostrar, no detalhe da carta, o texto dela em inglês, seja qual for o idioma da cópia,
+também sem internet. WHEN a carta tem mais de uma face, THEN o texto de cada face aparece com o nome
+dela. WHEN a carta não tem texto, THEN essa parte não aparece.
+
+- **ID:** REQ-COL-14
+- **Rastreabilidade:** HU-COL-02
+
+#### Scenario: Cópia em português com texto em inglês
+
+- **Dada** uma cópia em português na coleção
+- **Quando** o usuário abre seu detalhe
+- **Então** vê o nome impresso em português e o texto da carta em inglês
+
+#### Scenario: Carta de duas faces
+
+- **Dada** uma carta de duas faces na coleção
+- **Quando** o usuário abre seu detalhe
+- **Então** vê o texto em inglês de cada face, com o nome dela
+
+### Requirement: Agrupar edições da mesma carta [MVP]
+
+O sistema SHALL oferecer uma opção para agrupar a coleção por carta, na lista e na grade, também sem
+internet. WHILE a opção está ligada, cada carta SHALL aparecer uma vez, com o total de cópias e o número
+de edições entre os itens que atendem aos filtros. WHEN o usuário abre uma carta com mais de um item,
+THEN vê os itens dela e pode abrir cada um. WHEN ordena por quantidade, THEN vale o total da carta. A
+escolha SHALL ficar guardada no aparelho.
+
+- **ID:** REQ-COL-15
+- **Rastreabilidade:** HU-COL-02
+
+#### Scenario: Duas edições da mesma carta
+
+- **Dadas** 4 cópias de "Lightning Bolt" em uma edição e 2 em outra
+- **Quando** o usuário liga o agrupamento
+- **Então** vê a carta uma vez, com 2 edições e 6 cópias
+
+#### Scenario: Abrir uma carta agrupada
+
+- **Dada** uma carta agrupada com duas edições
+- **Quando** o usuário a abre e escolhe uma das edições
+- **Então** vê o detalhe daquele item e, ao fechá-lo, volta às edições da carta
