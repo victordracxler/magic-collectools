@@ -1,59 +1,113 @@
-# Design
+# Design: selectable-themes
 
-**Aprovação:** pendente do dono do produto
-**Data do rascunho:** 22/12/2026
+> **Status: aprovado pelo dono do projeto em 22/12/2026,** com a opção A em P1 e P2 (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)).
 
-## Context
+## Contexto
 
-Ver `proposal.md` para a motivação e `specs/themes/spec.md` e `specs/platform/spec.md` para o contrato de comportamento.
+Ver `proposal.md` para a motivação e as specs desta change para o comportamento.
 
-Esta change parte da `interface-foundation`, que entrega as duas aparências como tokens de cor em `src/app/globals.css`, seguindo `prefers-color-scheme`, e o menu da conta. O modelo `User` não tem preferências visuais. `/offline` é uma página estática que lê uma cópia IndexedDB da coleção. O service worker não guarda respostas de API e a sincronização existente é somente de leitura.
+- A `interface-foundation` vem antes. Ela entrega as duas aparências como tokens de cor em `src/app/globals.css`, seguindo `prefers-color-scheme`, e o menu da conta.
+- A raiz da página (`src/app/layout.tsx`) é uma só para as páginas públicas, as telas com login e a consulta sem internet. Só `src/app/(app)/layout.tsx` conhece a conta.
+- `/offline` é uma página estática, igual para todos, que lê a cópia guardada no aparelho.
+- O aparelho pertence a uma conta por vez: `clearDevice()`, em `src/lib/offline/store.ts`, apaga a cópia ao sair ou quando outra conta entra.
+- O modelo `User` não tem preferências visuais.
 
-## Goals / Non-Goals
+## Objetivos e não objetivos
 
-**Goals:**
+**Objetivos:**
 
-- Fazer as duas paletas e a opção de seguir o sistema funcionarem de modo consistente; páginas públicas sempre seguem o sistema.
-- Persistir qualquer escolha da conta e permitir escolher enquanto offline sem habilitar edição da coleção.
-- Resolver gravações concorrentes pela hora da escolha explícita, não pela ordem em que os dispositivos voltaram à rede.
+- Fazer os dois temas e a opção de seguir o sistema valerem em todas as telas com login e na consulta sem internet.
+- Levar a escolha para os outros aparelhos da conta, inclusive quando feita sem internet.
+- Preservar a escolha mais recente, e não a que chegar por último.
 
-**Non-Goals:**
+**Não objetivos:**
 
-- Criar outros temas, personalização de cores ou uma fila genérica de alterações offline.
-- Alterar a coleção, sincronização de cartas, autenticação ou o modo offline somente de leitura além da exceção especificada.
+- Criar outros temas, personalizar cores ou mudar as que a `interface-foundation` definiu.
+- Criar uma fila genérica de alterações sem internet ou permitir editar a coleção sem conexão.
 - Animar a navegação entre coleção, detalhe e comparação.
-- Definir ou alterar cores, texturas e componentes, que são da `interface-foundation`.
 
-## Decisions
+## Decisões
 
-1. **Preferência como dado opcional da conta.** Recomenda-se acrescentar ao `User` uma preferência enumerada (`obsidianChampagne`, `collectorGallery` ou `system`) e a data/hora da escolha. `NULL` significa que nunca houve escolha; `system` é uma escolha explícita persistida para voltar ao modo automático. É mais simples e tipado que uma tabela genérica de configurações; não é necessário guardar preferências em Better Auth nem criar uma tabela por tema.
+### 1. A preferência fica na conta
 
-2. **API autenticada e restrita à sessão.** Recomenda-se `GET` e `PUT /api/conta/tema`, protegidos por `withUser()`. O identificador da conta vem da sessão, nunca do corpo enviado pelo navegador. A resposta inclui o tema canônico e a data/hora da escolha; uma gravação mais antiga não substitui uma mais recente.
+`User` ganha dois campos opcionais: o tema (`obsidianChampagne`, `collectorGallery` ou `system`) e a hora da escolha. Sem valor, a pessoa nunca escolheu. `system` é uma escolha explícita, que também vale para os outros aparelhos.
 
-3. **Fila local específica para a preferência.** Recomenda-se guardar em IndexedDB uma única escolha pendente por conta, com a opção (`obsidianChampagne`, `collectorGallery` ou `system`) e `selectedAt`; uma nova escolha local substitui a pendência anterior da mesma conta. A fila não participa do snapshot da coleção e só é enviada quando a sessão da mesma conta estiver válida. Ao sincronizar, o servidor aceita a escolha se `selectedAt` for posterior à preferência já salva; se for anterior, retorna a preferência mais recente e o dispositivo a aplica. Assim, uma alteração antiga que chega por último não vence.
+**Alternativa considerada:** uma tabela genérica de configurações. Traria estrutura para um único valor.
 
-4. **Ordenação entre dispositivos.** Foi escolhida pelo dono a regra “a escolha explícita mais recente vence”, inclusive quando a opção é “Seguir o tema do sistema”. A recomendação técnica é registrar `selectedAt` no instante local da escolha e comparar esse instante no servidor, em vez de usar a ordem de chegada. A alternativa mais simples — última gravação recebida vence — foi rejeitada porque uma fila antiga poderia desfazer uma escolha posterior já sincronizada. Empates podem ser resolvidos pela última gravação processada pelo servidor. A ordenação depende do relógio do dispositivo; um desvio significativo pode inverter a ordem real e deve ser tratado como risco, não como conflito de dados da coleção.
+### 2. Rota própria, restrita à sessão
 
-5. **Bootstrap e aplicação global.** Recomenda-se colocar `data-theme` no elemento raiz do documento: telas autenticadas usam a preferência da conta; sem escolha ou com `system`, CSS usa `prefers-color-scheme`. Páginas públicas sempre seguem o tema do dispositivo, mesmo quando há uma conta autenticada. A página offline reaplica a cópia local da preferência antes de exibir conteúdo e atualiza essa cópia imediatamente ao trocar. Em `globals.css`, `data-theme` seleciona o conjunto de tokens e vence `prefers-color-scheme`; os componentes não mudam, porque já usam os tokens. A cor da barra do navegador (`themeColor`) acompanha o tema efetivo. Os valores de interface continuam em `src/messages/pt-BR.json`.
+`GET` e `PUT /api/conta/tema` usam `withUser()`. A conta vem da sessão, nunca do corpo do pedido. A resposta traz sempre o tema que ficou valendo.
 
-6. **Ponto de seleção.** O dono definiu o seletor no menu da conta e também na tela `/offline`. Recomenda-se acrescentar a escolha ao menu da conta criado na `interface-foundation` (`src/components/account/account-menu.tsx`), que no celular fica em “Mais”; o seletor offline permanece disponível sem rede. Páginas públicas seguem o tema do sistema.
+### 3. A hora é a do servidor
 
-7. **Movimento.** A identidade visual é a da `interface-foundation` (REQ-IFC-05). A transição é breve e ocorre somente quando a pessoa troca a opção de tema. Não se anima coleção → detalhe → comparação nesta change. O controle tem nome acessível, funciona por teclado e indica a seleção sem depender só da cor. `prefers-reduced-motion` desativa a transição.
+O aparelho não envia a hora da escolha, e sim **há quanto tempo ela foi feita**: zero, se há conexão, ou o tempo decorrido, se ela esperou na fila. O servidor desconta esse tempo da própria hora e compara com a escolha já salva. Se a nova for anterior, mantém a salva e a devolve, e o aparelho passa a usá-la. Em empate, vale a última que o servidor processou. Tempo negativo conta como zero.
 
-## Risks / Trade-offs
+**Alternativas consideradas:**
 
-- [Risco] Relógios de dispositivos divergentes podem classificar incorretamente qual escolha foi feita por último → guardar `selectedAt` no momento da ação, testar sincronização fora de ordem e deixar explícito que a ordenação depende do relógio do dispositivo.
-- [Risco] A fila local pode ser enviada durante uma sessão diferente → particionar a pendência por conta e sincronizar somente quando a sessão corresponder à conta da escolha.
-- [Risco] Um flash do tema do sistema pode ocorrer antes de carregar a preferência em um dispositivo novo → renderizar a preferência da conta no servidor e manter uma cópia local para bootstrap offline; em páginas públicas, o sistema é sempre o comportamento esperado.
-- [Trade-off] Uma fila por preferência substitui escolhas intermediárias da mesma conta; somente o estado final importa para uma configuração escalar.
-- [Trade-off] Os valores escuros valem em dois casos, pela preferência do dispositivo e pela escolha da pessoa → declarar os dois juntos em `globals.css`, com o teste de contraste da `interface-foundation` cobrindo ambos.
+- *Comparar a hora de cada aparelho:* um celular um ano adiantado venceria todas as escolhas seguintes, e o tema não mudaria mais.
+- *Valer a última que chegar:* uma escolha antiga, guardada sem internet, desfaria uma mais nova.
+- **Tempo decorrido, com a hora do servidor (escolhida).**
 
-## Migration Plan
+### 4. Uma escolha guardada no aparelho
 
-1. Adicionar a preferência opcional e a data da escolha ao modelo `User`, com migration compatível: contas existentes iniciam sem escolha explícita e continuam seguindo o sistema.
-2. Publicar API e interface que aceitam valor ausente e as três opções (`system`, `obsidianChampagne`, `collectorGallery`).
-3. Reverter removendo a referência à preferência nas telas/API; preservar o valor no banco durante o rollback para evitar perda de configuração, e removê-lo somente em uma migration futura se necessário.
+O aparelho guarda, em `localStorage`, um só registro: a conta, o tema em uso e, se ainda não foi enviado, a hora local da escolha. Uma nova escolha substitui a anterior. O registro não faz parte da cópia da coleção.
 
-## Open Questions
+- Toda escolha entra ali e se aplica na hora. Com conexão, é enviada em seguida; se o envio falhar, continua pendente. Só há um envio por vez.
+- O envio só acontece com a sessão da mesma conta.
+- `clearDevice()` também apaga o registro. Assim, sair ou entrar com outra conta descarta o que não foi enviado (P2). Ao sair, o app tenta enviar antes.
 
-Nenhuma decisão de comportamento foi deixada em aberto. Este design continua pendente de revisão e aprovação explícita do dono do produto; aprovar o desenho não implementa a change automaticamente.
+**Alternativa considerada:** guardar em IndexedDB, como a coleção. A leitura não é imediata, e `/offline` piscaria com o tema errado ao abrir.
+
+### 5. Como o tema chega à página inteira, sem piscar
+
+- **Telas com login:** `(app)/layout.tsx` marca `data-theme` no elemento que envolve o app, já no servidor. Em `globals.css`, `html:has([data-theme="…"])` escolhe os tokens da página inteira, inclusive janelas e fundo, e vence `prefers-color-scheme`. O projeto já usa `html:has()`.
+- **Páginas públicas:** não têm a marca. Voltam sozinhas à aparência do dispositivo, mesmo com uma conta aberta.
+- **`/offline`:** um trecho curto de script, antes do conteúdo, lê o registro do aparelho e põe a marca.
+- **Sem escolha ou com `system`:** não há marca, e vale o dispositivo.
+- **Cor da barra do navegador:** acompanha o tema em uso, por `generateViewport` em `(app)/layout.tsx` e pelo mesmo script em `/offline`.
+
+**Alternativas consideradas:**
+
+- *Marcar o elemento `html` na raiz:* ela também serve às páginas públicas e a `/offline`. Ler a sessão ali tiraria `/offline` do cache e aplicaria o tema onde não deve.
+- *Uma raiz para cada grupo de páginas:* funciona, mas duplica a raiz e recarrega a página inteira ao passar de um grupo a outro.
+- **Marca na área do app, com `:has()` (escolhida).**
+
+### 6. Onde fica o seletor
+
+No menu da conta (`src/components/account/account-menu.tsx`), que no celular fica em “Mais”, e na tela `/offline`. Em `/offline`, ele só aparece se o aparelho tiver uma conta, porque sem ela não há a quem ligar a escolha.
+
+### 7. Movimento
+
+A transição é breve, de até 150 ms, e só acontece quando a pessoa troca a opção. `prefers-reduced-motion` a desliga. O seletor funciona por teclado e mostra a opção em uso sem depender só da cor.
+
+## Decisões do dono do projeto
+
+### Já decidido
+
+Em 22/12/2026: dois temas e a opção de seguir o sistema; escolha guardada na conta e possível sem internet; vale a mais recente; seletor no menu da conta e na tela sem internet; páginas públicas seguem o dispositivo.
+
+### P1. Nomes no menu
+
+**Decisão em 22/12/2026: A.**
+
+- **A. “Escuro: Obsidiana & champanhe” e “Claro: Galeria de colecionador” (escolhida).** Dá para entender sem conhecer os nomes.
+- B. Só os nomes dos temas.
+
+### P2. Escolha não enviada quando outra conta entra no aparelho
+
+**Decisão em 22/12/2026: A.**
+
+- **A. É descartada (escolhida).** O app já apaga tudo da conta anterior nessa troca, e a perda é só uma preferência de tema.
+- B. Fica guardada até a primeira conta voltar. Exige manter no aparelho dados de quem saiu.
+
+## Riscos e compensações
+
+- **O relógio do aparelho pode mudar entre a escolha e o envio** → o tempo decorrido sai errado só nessa escolha, e a próxima a corrige.
+- **Ao abrir o app com uma escolha pendente, o servidor ainda mostra o tema antigo** → o aparelho aplica a escolha assim que a tela carrega e a envia. Pode haver uma troca visível, uma única vez.
+- **Os valores escuros valem em dois casos, pelo dispositivo e pela escolha** → ficam juntos em `globals.css`, e o teste de contraste da `interface-foundation` cobre ambos.
+- **O navegador pode recusar o `localStorage`** → a escolha vale enquanto a página está aberta e, com conexão, fica salva na conta.
+
+## Plano de migração
+
+1. A migration só acrescenta campos opcionais. Contas existentes começam sem escolha e seguem o dispositivo.
+2. Para reverter, volta-se o código. Os campos podem ficar no banco sem efeito.
