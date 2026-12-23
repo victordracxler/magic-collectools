@@ -120,7 +120,8 @@ magic-collectools/
         ├── pricing-ligamagic/
         ├── import-manabox-csv/
         ├── import-decklists/
-        └── global-search/
+        ├── global-search/
+        └── selectable-themes/
 ```
 
 ## Como rodar
