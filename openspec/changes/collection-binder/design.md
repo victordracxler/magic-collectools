@@ -1,6 +1,6 @@
 # Design: collection-binder
 
-> **Status: aprovado pelo dono do projeto em 22/12/2026,** com a opção A em P1 a P5 (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)). O recorte da arte (decisão 5) ainda depende de conferir as regras do Scryfall.
+> **Status: aprovado pelo dono do projeto em 22/12/2026,** com a opção A em P1 a P5 (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)). Na mesma data, depois da aprovação, ele trocou o recorte feito pelo app pela arte pronta do Scryfall (decisão 5).
 
 ## Contexto
 
@@ -71,11 +71,19 @@ O deck continua como local prioritário (REQ-COL-06). O preço só aparece quand
 
 A consulta sem internet usa os mesmos componentes, sem as ações que gravam, no lugar do detalhe próprio que tem hoje.
 
-### 5. A arte ao fundo depende das regras do Scryfall
+### 5. A arte ao fundo é a que o Scryfall já oferece recortada
 
-O alto do detalhe mostra um recorte, feito por CSS, da mesma imagem oficial que já está na tela. Nada novo é baixado nem guardado. O recorte fica escondido dos leitores de tela, e a carta inteira, com artista e direitos, aparece sempre por cima.
+**Escolha do dono do projeto em 22/12/2026,** depois da aprovação do design. O alto do detalhe completo usa a imagem `art_crop` do Scryfall, com o endereço derivado da imagem `normal`, como já é feito com a versão grande. Em cartas de duas faces, a arte acompanha a face à mostra. Ela só é pedida quando o detalhe completo abre e não é guardada no aparelho.
 
-Uma pessoa ainda precisa conferir as regras de imagem do Scryfall (pendência em `openspec/project.md`). Até isso ser registrado aqui, o alto usa a cor lisa `pocket`. A cor da própria carta não entra, porque a base não guarda essa informação.
+A arte é decoração: leitores de tela a ignoram, e a carta inteira, com artista e direitos, aparece sempre por cima. Sem internet, ou se a arte falhar, o alto usa a cor lisa `pocket`. A cor da própria carta não entra, porque a base não guarda essa informação.
+
+**Alternativas consideradas:**
+
+- *Recortar por CSS a imagem que já está na tela* (escolha anterior): não baixa nada a mais e funciona sem internet. Mas um corte fixo erra em molduras diferentes. A orientação de não cortar o artista e os direitos só foi vista em uma cópia das regras feita por terceiros.
+- *Guardar a arte no aparelho:* o fundo apareceria sem internet, ao custo de cerca de 44 MB a mais para 642 cartas.
+- **Arte pronta, só com internet (escolhida).** Custa cerca de 68 KB por detalhe aberto, na média de cinco cartas medidas.
+
+**Regras de uso, conferidas em 22/12/2026:** o dono do projeto leu a [página de imagens do Scryfall](https://scryfall.com/docs/api/images) e não achou nada sobre recortes. Resultados de busca citam, para a `art_crop`, mostrar o crédito do artista ou a carta inteira na mesma tela. O detalhe já cumpre isso, então a carta inteira nunca pode sair dessa tela.
 
 ## Decisões do dono do projeto
 
@@ -125,7 +133,7 @@ Hoje a janela cobre a coleção, e isso não acontece. Com o painel, um clique e
 - **O painel pode apertar a lista em telas intermediárias** → só aparece a partir de 1.200 px.
 - **As miniaturas carregam mais imagens na lista** → as que estão fora da tela esperam a rolagem, e o teste com 642 itens confere isso.
 - **Trocar a janela pelo painel mexe em muitos testes atuais** → são ajustados na mesma tarefa. Avisos após salvar, foco e bloqueio durante a gravação continuam valendo.
-- **O recorte da arte pode não ser permitido** → a cor lisa é o ponto de partida, e a arte só entra depois da confirmação.
+- **As regras do Scryfall podem mudar ou ter condições que não vimos** → a arte é só decoração, e a cor lisa a substitui sem outra mudança na tela. As regras gerais ainda serão conferidas antes de publicar o app.
 
 ## Plano de migração
 
