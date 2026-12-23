@@ -212,6 +212,7 @@ espanhol (pt-BR continua o principal).
 | import-manabox-csv | Importação Manabox CSV e exportação CSV/JSON | import-export |
 | import-decklists | Importação de listas de decks (Moxfield/Archidekt/texto) | import-export |
 | global-search | Busca global com filtros, busca na coleção, adição pela busca e comparação com qualquer carta | search, collection, decks, card-comparison |
+| selectable-themes | Dois temas visuais, um claro e um escuro, e a opção de seguir o do sistema, com a escolha guardada na conta e alterável sem internet; design a aprovar | themes, platform |
 
 ### Changes planejadas depois do MVP (listadas aqui, sem pastas criadas)
 
