@@ -208,7 +208,7 @@ espanhol (pt-BR continua o principal).
 | collection-core (concluída em 22/12/2026) | Base de cartas do Scryfall, CRUD da coleção com todos os atributos, locais de guarda e modelo mínimo de decks | collection, infra |
 | interface-foundation (concluída em 23/12/2026) | Base visual (direção Fichário, com aparência clara e escura), componentes comuns, larguras, acessibilidade, navegação no PC e no celular e coleção aberta em grade | interface, platform, collection |
 | card-comparison | Comparar cartas lado a lado, para decidir qual entra no deck | card-comparison |
-| collection-binder | Coleção no estilo Fichário: locais como abas, detalhe da carta ao lado no PC e em painel no celular, e miniaturas na lista; design aprovado em 22/12/2026 | collection |
+| collection-binder (concluída em 23/12/2026) | Coleção no estilo Fichário: locais como abas, detalhe da carta ao lado da coleção em telas largas e completo com um toque nas estreitas, e miniaturas na lista | collection |
 | decks-allocation | Decks, comandante e alocação com aviso, sem bloqueio | decks |
 | scan-continuous | Scan contínuo no app instalado, correção e desfazer | scan, collection, decks |
 | pricing-ligamagic | Adaptador, cache diário, fallback e totais | pricing |
@@ -218,8 +218,7 @@ espanhol (pt-BR continua o principal).
 | selectable-themes | Escolher entre as duas aparências da `interface-foundation` ou seguir a do sistema, com a escolha guardada na conta e alterável sem internet; design aprovado em 22/12/2026 | themes, interface, platform |
 
 A `card-comparison` é a próxima, por decisão do dono do projeto em 22/12/2026, e vem antes da `decks-allocation`.
-Ela, a `collection-binder` e a `selectable-themes` partem da `interface-foundation`. Nenhuma outra change depende da
-`collection-binder`.
+Ela e a `selectable-themes` partem da `interface-foundation`.
 
 ### Changes planejadas depois do MVP
 

@@ -12,6 +12,7 @@
 - [ ] 2.2 Falha na consulta exibe o último preço em cache com sua data original (CA-PRE-01).
 - [ ] 2.3 Toda exibição de preço mostra data e fonte; offline, últimos preços em cache.
 - [ ] 2.4 Mostrar o preço como mais uma linha da comparação de cartas, com fonte e data (decisão P3 do design de `card-comparison`). Verificar: comparar duas cartas, uma com preço e outra sem.
+- [ ] 2.5 Mostrar o preço no detalhe da carta, ao lado da coleção e em telas estreitas, com fonte e data (REQ-PRE-09 e cenário "Preço disponível no detalhe completo" do REQ-COL-12). Verificar: abrir uma carta com preço e outra sem; sem preço, nada aparece no lugar dele, como o teste de `tests/e2e/collection.spec.ts` já confere.
 
 ## 3. Totais
 

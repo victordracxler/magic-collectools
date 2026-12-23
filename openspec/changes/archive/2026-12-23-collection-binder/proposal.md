@@ -27,7 +27,7 @@ Nenhuma.
 - **Código:** `src/components/collection/`, `src/components/offline/`, um componente de abas em `src/components/ui/`, `src/messages/pt-BR.json` e os testes de coleção e de consulta sem internet.
 - **Dados e dependências:** nenhuma tabela, rota de API nem pacote novo. A cópia guardada no aparelho não muda.
 - **Ordem:** depende da `interface-foundation`, que entrega cores, folha, bolso, larguras, navegação e a coleção aberta em grade. Nenhuma outra change do MVP depende desta.
-- **Referência visual:** [`docs/interface/`](../../../docs/interface/README.md).
+- **Referência visual:** [`docs/interface/`](../../../../docs/interface/README.md).
 - **Fora desta change:**
   - mudar o local de várias cartas de uma vez, que é da `collection-management-ui`, adiada para depois do MVP;
   - comparação, decks, preços, scan e busca global, que são das changes delas;
