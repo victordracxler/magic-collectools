@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { RequiresConnection } from "@/components/offline/connection-status";
 import { Button } from "@/components/ui/button";
@@ -244,7 +244,8 @@ function EditForm({
     (Object.keys(initial) as (keyof ItemValues)[]).some(
       (field) => values[field] !== initial[field],
     );
-  useEffect(() => {
+  // Antes do próximo evento: com `useEffect`, um Esc logo depois de digitar sairia sem perguntar.
+  useLayoutEffect(() => {
     onDirty(dirty);
     return () => onDirty(false);
   }, [dirty, onDirty]);

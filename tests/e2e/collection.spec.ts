@@ -374,7 +374,9 @@ test.describe("folha da coleção", () => {
     await page.reload();
     const requested = new Set<string>();
     page.on("request", (request) => {
-      if (request.url().startsWith(IMAGE_HOST)) requested.add(request.url());
+      // Só as da tela: a cópia para uso sem internet baixa todas, em segundo plano, com `fetch`.
+      const onScreen = request.resourceType() === "image";
+      if (onScreen && request.url().startsWith(IMAGE_HOST)) requested.add(request.url());
     });
     for (const mode of [Collection.modes.grid, Collection.modes.list]) {
       await page.getByRole("button", { name: mode }).click();
@@ -1638,14 +1640,18 @@ for (const size of ["no aparelho", "com 1.199 px"] as const) {
       await expect(panel(page).getByRole("listitem")).toHaveCount(2);
     });
 
-    test("sair do detalhe com uma edição não salva também pergunta", async ({ page }) => {
+    test("sair do detalhe com uma edição não salva também pergunta", async ({ page, context }) => {
       await enterWithItems(page, [{ card: "bolt", quantity: 3 }]);
       await rows(page).getByRole("button", { name: "Raio" }).click();
       await panel(page).getByRole("button", { name: detail.edit }).click();
-      await panel(page).getByLabel(fields.quantity).fill("7");
       const ask = page.getByRole("dialog", { name: detail.discardTitle });
+      // Em um aparelho lento, sair logo depois de digitar também precisa perguntar.
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 12 });
+      await panel(page).getByLabel(fields.quantity).fill("7");
       await page.keyboard.press("Escape");
       await expect(ask).toBeVisible();
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
       await ask.getByRole("button", { name: detail.keepEditing }).click();
       await expect(panel(page).getByLabel(fields.quantity)).toHaveValue("7");
       await panel(page).getByRole("button", { name: detail.backToCollection }).click();
