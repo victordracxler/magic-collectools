@@ -48,6 +48,10 @@
       "list": "Lista",
       "grid": "Grade"
     },
+    "tabs": {
+      "label": "Locais de guarda",
+      "all": "Tudo"
+    },
     "columns": {
       "name": "Carta",
       "set": "Edição",
@@ -65,7 +69,6 @@
       "finish": "Acabamento",
       "condition": "Condição",
       "language": "Idioma",
-      "location": "Local",
       "all": "Todos",
       "allFeminine": "Todas",
       "sort": "Ordenar por",
@@ -165,6 +168,16 @@
     "printingYear": "{set} #{number}, {year}",
     "detail": {
       "where": "Onde está",
+      "storedIn": "Guardada em {location}",
+      "sameLocation": "{location}: ver as cartas deste local",
+      "panel": "Carta escolhida",
+      "choose": "Escolha uma carta para ver os dados dela aqui.",
+      "backToGroup": "Voltar às edições",
+      "backToCollection": "Voltar à coleção",
+      "discardTitle": "Descartar as mudanças?",
+      "discardText": "O que você mudou em {name} ainda não foi salvo.",
+      "discard": "Descartar mudanças",
+      "keepEditing": "Continuar editando",
       "englishText": "Texto em inglês",
       "inDeck": "{deck}: {quantity, plural, one {# cópia} other {# cópias}}",
       "enlarge": "Ampliar a imagem",
@@ -304,8 +317,6 @@
     "empty": "Sua coleção estava vazia na última atualização.",
     "search": "Buscar na coleção",
     "count": "{count, plural, =0 {Nenhuma carta encontrada} one {# carta} other {# cartas}}",
-    "quantity": "{quantity, plural, one {# cópia} other {# cópias}}",
-    "noImage": "Imagem não disponível neste aparelho.",
-    "close": "Fechar"
+    "noImage": "Imagem não disponível neste aparelho."
   }
 }

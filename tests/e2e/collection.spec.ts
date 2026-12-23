@@ -9,11 +9,21 @@ import {
   deleteItem,
   deleteLocation,
   giveItems,
+  giveManyItems,
   IMAGE_HOST,
   itemsOf,
 } from "../support/cards";
 
-import { enterAsNewPerson, goToArea, heading, sideScroll } from "./account-steps";
+import {
+  cardDetail,
+  closeCard,
+  enterAsNewPerson,
+  expectCardClosed,
+  goToArea,
+  heading,
+  seeCard,
+  sideScroll,
+} from "./account-steps";
 import { expect, test } from "./fixtures";
 
 const { Collection } = messages;
@@ -49,6 +59,8 @@ async function enterWithItems(
 const rows = (page: Page) => page.getByRole("table").getByRole("row").filter({ hasText: "#" });
 const gridItems = (page: Page) =>
   page.getByRole("list", { name: Collection.title }).getByRole("listitem");
+
+const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
 
 /** No celular os filtros ficam recolhidos. */
 async function openFilters(page: Page) {
@@ -102,7 +114,8 @@ test.describe("ver a coleção", () => {
 
     await expectWhole(gridItems(page), { alone: false });
     await gridItems(page).getByRole("button").click();
-    await expectWhole(page.getByRole("dialog"));
+    await seeCard(page);
+    await expectWhole(cardDetail(page));
 
     await page.goto("/colecao/adicionar");
     await page.getByLabel(Collection.addCard.search).fill("raio");
@@ -177,7 +190,7 @@ test.describe("ver a coleção", () => {
 
     await page.getByLabel(filters.language).selectOption({ label: Collection.languages.en });
     await expect(rows(page)).toHaveCount(3);
-    await page.getByLabel(filters.location).selectOption({ label: Collection.noLocation });
+    await tab(page, Collection.noLocation).click();
     await expect(rows(page)).toHaveCount(2);
     await page.getByLabel(filters.finish).selectOption({ label: Collection.finishes.etched });
     await expect(rows(page)).toHaveCount(1);
@@ -222,7 +235,7 @@ test.describe("ver a coleção", () => {
     const table = page.getByRole("table");
     const names = table.getByRole("button");
     const toggle = page.getByRole("button", { name: Collection.modes.group });
-    const editions = page.getByRole("dialog", { name: "Edições de Raio" });
+    const editions = cardDetail(page).getByRole("list", { name: "Edições de Raio" });
     await expect(names).toHaveCount(3);
 
     await toggle.click();
@@ -236,17 +249,16 @@ test.describe("ver a coleção", () => {
     await names.first().click();
     await expect(editions.getByRole("listitem")).toHaveCount(2);
     await editions.getByRole("button", { name: "Ravnica: Clue Edition" }).click();
-    const item = page.getByRole("dialog", { name: "Lightning Bolt", exact: true });
-    await expect(item).toContainText("CLU #141");
-    await item.getByRole("button", { name: Collection.detail.close }).click();
-    await expect(item).toHaveCount(0);
-    await editions.getByRole("button", { name: Collection.detail.close }).click();
-    await expect(editions).toHaveCount(0);
+    await expect(cardDetail(page)).toContainText("CLU #141");
+    await cardDetail(page).getByRole("button", { name: Collection.detail.backToGroup }).click();
+    await expect(editions.getByRole("listitem")).toHaveCount(2);
+    await cardDetail(page).getByRole("button", { name: Collection.detail.close }).click();
+    await expectCardClosed(page);
 
-    // Um item só: vai direto ao detalhe.
+    // Um item só: não passa pelas edições.
     await names.last().click();
-    await expect(page.getByRole("dialog")).toContainText(Collection.detail.where);
-    await page.getByRole("dialog").getByRole("button", { name: Collection.detail.close }).click();
+    await seeCard(page);
+    await closeCard(page);
 
     await page.getByRole("button", { name: Collection.modes.grid }).click();
     await page.reload();
@@ -265,15 +277,14 @@ test.describe("ver a coleção", () => {
     const { detail } = Collection;
     await page.getByRole("button", { name: Collection.modes.group }).click();
     await page.getByRole("table").getByRole("button").click();
-    const editions = page.getByRole("dialog", { name: "Edições de Raio" });
+    const editions = cardDetail(page).getByRole("list", { name: "Edições de Raio" });
     await editions.getByRole("button", { name: "Ravnica: Clue Edition" }).click();
-    const item = page.getByRole("dialog", { name: "Lightning Bolt", exact: true });
-    await item.getByRole("button", { name: detail.remove }).click();
-    await item.getByRole("button", { name: detail.confirmRemove }).click();
+    await cardDetail(page).getByRole("button", { name: detail.remove }).click();
+    await cardDetail(page).getByRole("button", { name: detail.confirmRemove }).click();
 
-    await expect(item).toHaveCount(0);
     await expect(editions.getByRole("listitem")).toHaveCount(1);
     await expect(editions).toContainText("4 cópias");
+    await expect(cardDetail(page).getByRole("status")).toContainText("Lightning Bolt");
   });
 
   test("carta sem imagem mostra nome e edição na grade", async ({ page }) => {
@@ -294,15 +305,17 @@ test.describe("ver a coleção", () => {
     expect(await sideScroll(page), "grade").toBe(0);
     await gridItems(page).getByRole("button").first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
+    await seeCard(page);
     expect(await sideScroll(page), "detalhe").toBe(0);
-    await page.keyboard.press("Escape");
+    await closeCard(page);
     await page.getByRole("button", { name: modes.list }).click();
     await expect(rows(page)).toHaveCount(3);
     expect(await sideScroll(page), "lista").toBe(0);
 
     const width = async (locator: Locator) => (await locator.boundingBox())!.width;
     await page.setViewportSize({ width: 1440, height: 900 });
-    expect(await width(page.getByRole("table"))).toBeGreaterThan(1200);
+    const [table, side] = [await width(page.getByRole("table")), await width(cardDetail(page))];
+    expect(table + side).toBeGreaterThan(1200);
 
     for (const size of [360, 1440]) {
       await page.setViewportSize({ width: size, height: 900 });
@@ -328,6 +341,246 @@ test.describe("ver a coleção", () => {
       "href",
       "/colecao/adicionar",
     );
+  });
+});
+
+test.describe("folha da coleção", () => {
+  test("cada linha da lista traz a carta inteira e os dois nomes (REQ-COL-09)", async ({
+    page,
+  }) => {
+    await enterWithItems(page, [{ card: "bolt" }, { card: "outpost", language: "en" }]);
+    const row = rows(page).filter({ hasText: "Raio" });
+    await expect(row).toContainText("Lightning Bolt");
+    const thumbnail = row.locator("img");
+    await expect(thumbnail).toHaveAttribute("src", `${IMAGE_HOST}/normal/raio.jpg`);
+    const [image, line] = [(await thumbnail.boundingBox())!, (await row.boundingBox())!];
+    expect(image.width / image.height).toBeCloseTo(488 / 680, 1);
+    expect(image.y).toBeGreaterThanOrEqual(line.y);
+    expect(image.y + image.height).toBeLessThanOrEqual(line.y + line.height);
+    // O nome já está escrito na linha: a miniatura não o repete para o leitor de tela.
+    await expect(row.getByRole("img")).toHaveCount(0);
+    // Sem imagem, a linha continua alinhada com as outras.
+    const names = await rows(page)
+      .getByRole("button")
+      .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().x));
+    expect(new Set(names).size).toBe(1);
+  });
+
+  test("com 642 itens, rola até a última carta e só pede as imagens próximas (REQ-COL-09)", async ({
+    page,
+  }) => {
+    const { email } = await enterAsNewPerson(page);
+    await giveManyItems(email, 642);
+    await page.reload();
+    const requested = new Set<string>();
+    page.on("request", (request) => {
+      if (request.url().startsWith(IMAGE_HOST)) requested.add(request.url());
+    });
+    for (const mode of [Collection.modes.grid, Collection.modes.list]) {
+      await page.getByRole("button", { name: mode }).click();
+      // Recarregar volta à rolagem de antes, que na volta anterior terminou no fim.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      requested.clear();
+      await page.reload();
+      const cards =
+        mode === Collection.modes.grid
+          ? gridItems(page)
+          : page.getByRole("table").getByRole("row").filter({ hasText: "Página" });
+      await expect(cards).toHaveCount(642);
+      await expect(cards.first().locator("img")).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(requested.size, mode).toBeGreaterThan(0);
+      expect(requested.size, mode).toBeLessThan(120);
+
+      // Sem páginas: só as cartas são botões dentro da folha.
+      await expect(page.getByRole("tabpanel").getByRole("button")).toHaveCount(642);
+      const last = `${IMAGE_HOST}/normal/pagina-642.jpg`;
+      expect(requested.has(last), mode).toBe(false);
+      await cards.last().scrollIntoViewIfNeeded();
+      await expect(cards.last()).toBeInViewport();
+      await expect(cards.last()).toContainText("Página 642");
+      await expect.poll(() => requested.has(last)).toBe(true);
+    }
+  });
+
+  test("com seis colunas, as argolas dividem a folha em dois lados de três", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "as argolas só aparecem em telas largas");
+    const { email } = await enterAsNewPerson(page);
+    await giveManyItems(email, 14);
+    await page.reload();
+    const boxes = () =>
+      gridItems(page).evaluateAll((items) =>
+        items.map((item) => {
+          const { x, y, right } = item.getBoundingClientRect();
+          return { x, y, right };
+        }),
+      );
+    const rings = (selector: string) =>
+      page
+        .locator(selector)
+        .evaluate((element) => getComputedStyle(element, "::before").backgroundImage);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const wide = await boxes();
+    // Da esquerda para a direita, passando pelos dois lados.
+    expect(new Set(wide.slice(0, 6).map(({ y }) => y)).size).toBe(1);
+    expect(wide[6]!.y).toBeGreaterThan(wide[5]!.y);
+    expect(wide[6]!.x).toBe(wide[0]!.x);
+    const gaps = wide.slice(1, 6).map(({ x }, index) => x - wide[index]!.right);
+    expect(gaps[2]).toBeGreaterThan(gaps[0]! * 2);
+    for (const index of [1, 3, 4]) expect(gaps[index]).toBeCloseTo(gaps[0]!, 0);
+    expect(await rings('[role="tabpanel"] ul')).not.toBe("none");
+    // Decoração: a folha só anuncia a lista de cartas.
+    await expect(page.getByRole("tabpanel")).toMatchAriaSnapshot(`
+      - tabpanel "${Collection.tabs.all}":
+        - /children: equal
+        - list "${Collection.title}"
+    `);
+
+    await page.setViewportSize({ width: 1200, height: 900 });
+    const narrow = await boxes();
+    expect(narrow.filter(({ y }) => y === narrow[0]!.y).length).toBeLessThan(6);
+    const even = narrow[1]!.x - narrow[0]!.right;
+    expect(narrow[3]!.x - narrow[2]!.right).toBeCloseTo(even, 0);
+    expect(await rings('[role="tabpanel"] ul')).toBe("none");
+  });
+});
+
+test.describe("locais como abas (REQ-COL-16)", () => {
+  const tabs = (page: Page) => page.getByRole("tab");
+
+  test("a aba mostra só as cartas do local e mantém os outros filtros", async ({ page }) => {
+    await enterWithItems(page, [
+      { card: "bolt", location: "Caixa azul" },
+      { card: "solRing", location: "Caixa azul", language: "en" },
+      { card: "delver", location: "Caixa verde" },
+      { card: "outpost" },
+    ]);
+    await expect(tabs(page)).toHaveText([
+      Collection.tabs.all,
+      "Caixa azul",
+      "Caixa verde",
+      Collection.noLocation,
+    ]);
+    await expect(tab(page, Collection.tabs.all)).toHaveAttribute("aria-selected", "true");
+    await openFilters(page);
+    await page.getByLabel(filters.language).selectOption({ label: Collection.languages.pt });
+    await expect(rows(page)).toHaveCount(3);
+
+    await tab(page, "Caixa azul").click();
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page)).toContainText("Raio");
+    await expect(page.getByLabel(filters.language)).toHaveValue("pt");
+    await expect(page.getByRole("tabpanel", { name: "Caixa azul" })).toBeVisible();
+    await tab(page, Collection.noLocation).click();
+    await expect(rows(page)).toContainText("Abandoned Outpost");
+
+    // Na grade, a mesma aba.
+    await page.getByRole("button", { name: Collection.modes.grid }).click();
+    await expect(gridItems(page)).toHaveCount(1);
+    await expect(tab(page, Collection.noLocation)).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("um endereço com o local abre na aba dele, e local vazio não tem aba", async ({ page }) => {
+    const { email } = await enterWithItems(page, [
+      { card: "bolt", location: "Caixa azul" },
+      { card: "solRing", location: "Caixa verde" },
+    ]);
+    const items = await itemsOf(email);
+    await page.goto(`/colecao?local=${items[1]!.location!.id}`);
+    await expect(tab(page, "Caixa verde")).toHaveAttribute("aria-selected", "true");
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page)).toContainText("Anel Solar");
+
+    // A caixa azul continua em Locais, agora sem nada guardado.
+    await deleteItem(items[0]!.id);
+    await page.goto("/colecao");
+    await expect(tabs(page)).toHaveText([
+      Collection.tabs.all,
+      "Caixa verde",
+      Collection.noLocation,
+    ]);
+  });
+
+  const manyPlaces = Array.from({ length: 15 }, (_, index) => ({
+    card: "bolt" as const,
+    condition: ["M", "NM", "SP"][index % 3],
+    language: ["pt", "en", "es", "fr", "de"][index % 5],
+    location: `Caixa ${String(index + 1).padStart(2, "0")}`,
+  }));
+
+  test("com 15 locais, o teclado chega à última aba, e Tudo continua à vista", async ({ page }) => {
+    await enterWithItems(page, manyPlaces);
+    const last = tab(page, Collection.noLocation);
+    await expect(tabs(page)).toHaveCount(17);
+    await expect(last).not.toBeInViewport();
+    expect(await sideScroll(page)).toBe(0);
+
+    await tab(page, Collection.tabs.all).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tab(page, "Caixa 01")).toBeFocused();
+    // Andar pelas abas não muda o que está à mostra; quem escolhe é Enter ou espaço.
+    await expect(rows(page)).toHaveCount(15);
+    await page.keyboard.press("End");
+    await expect(last).toBeFocused();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(last).toHaveCSS("outline-width", "3px");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Enter");
+    await expect(tab(page, "Caixa 15")).toHaveAttribute("aria-selected", "true");
+    await expect(rows(page)).toHaveCount(1);
+    await expect(tab(page, Collection.tabs.all)).toBeInViewport({ ratio: 1 });
+    expect(await sideScroll(page)).toBe(0);
+
+    // Ao abrir pelo endereço, a aba escolhida já vem à vista.
+    await expect(page).toHaveURL(/local=/);
+    await page.reload();
+    await expect(tab(page, "Caixa 15")).toBeInViewport({ ratio: 1 });
+  });
+
+  test("com 15 locais, a última aba é alcançada por toque e por mouse", async ({
+    page,
+    context,
+    isMobile,
+  }) => {
+    await enterWithItems(page, manyPlaces);
+    const last = tab(page, Collection.noLocation);
+    await expect(last).not.toBeInViewport();
+    const next = page.locator('[data-scroll-tabs="next"]');
+    await expect(next).toBeVisible({ visible: !isMobile });
+    const cdp = await context.newCDPSession(page);
+    await expect(async () => {
+      if (isMobile) {
+        const { y, height } = (await tab(page, Collection.tabs.all).boundingBox())!;
+        const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+          cdp.send("Input.dispatchTouchEvent", {
+            type,
+            touchPoints: x === undefined ? [] : [{ x, y: y + height / 2 }],
+          });
+        await touch("touchStart", 370);
+        for (let x = 355; x >= 130; x -= 15) {
+          await touch("touchMove", x);
+          await page.waitForTimeout(16);
+        }
+        await touch("touchEnd");
+      } else {
+        await next.click({ timeout: 1000 });
+      }
+      await expect(last).toBeInViewport({ ratio: 0.9, timeout: 400 });
+    }).toPass();
+    await expect(tab(page, Collection.tabs.all)).toBeInViewport({ ratio: 1 });
+    expect(await sideScroll(page)).toBe(0);
+    await last.click();
+    await expect(page.getByText(filters.none)).toBeVisible();
+  });
+
+  test("poucas abas não mostram os botões de rolar", async ({ page }) => {
+    await enterWithItems(page, [...sample]);
+    await expect(tabs(page)).toHaveCount(3);
+    await expect(page.locator("[data-scroll-tabs]").locator("visible=true")).toHaveCount(0);
   });
 });
 
@@ -627,11 +880,12 @@ test.describe("adicionar cartas", () => {
 
 test.describe("detalhe da carta", () => {
   const { detail, fields } = Collection;
-  const dialog = (page: Page) => page.getByRole("dialog");
   const press = (page: Page, name: string) =>
-    dialog(page).getByRole("button", { name, exact: true }).click();
-  const open = (page: Page, name: string) =>
-    rows(page).getByRole("button", { name, exact: true }).click();
+    cardDetail(page).getByRole("button", { name, exact: true }).click();
+  const open = async (page: Page, name: string) => {
+    await rows(page).getByRole("button", { name, exact: true }).click();
+    await seeCard(page);
+  };
 
   test("CA-COL-02: mostra o deck como local e, sem alocação, a pasta ou caixa", async ({
     page,
@@ -643,12 +897,12 @@ test.describe("detalhe da carta", () => {
     ]);
 
     await open(page, "Raio");
-    const places = dialog(page).getByRole("list", { name: detail.where }).getByRole("listitem");
+    const places = cardDetail(page).getByRole("list", { name: detail.where }).getByRole("listitem");
     await expect(places).toHaveText([/World Shaper/, /Caixa/]);
-    await press(page, detail.close);
+    await closeCard(page);
     await open(page, "Anel Solar");
     await expect(places).toHaveText([/Pasta azul/]);
-    await press(page, detail.close);
+    await closeCard(page);
     await open(page, "Delver of Secrets // Insectile Aberration");
     await expect(places).toHaveText([Collection.noLocation]);
   });
@@ -659,14 +913,14 @@ test.describe("detalhe da carta", () => {
     ]);
     await open(page, "Raio");
     await press(page, detail.edit);
-    await dialog(page).getByLabel(fields.quantity).fill("1");
+    await cardDetail(page).getByLabel(fields.quantity).fill("1");
     await press(page, detail.save);
 
-    await expect(dialog(page).getByRole("status")).toContainText("World Shaper");
+    await expect(cardDetail(page).getByRole("status")).toContainText("World Shaper");
     expect(await itemsOf(person.email)).toMatchObject([
       { quantity: 1, allocations: [{ quantity: 2 }] },
     ]);
-    await press(page, detail.close);
+    await closeCard(page);
     await expect(rows(page).getByRole("cell").last()).toHaveText("1");
   });
 
@@ -676,8 +930,8 @@ test.describe("detalhe da carta", () => {
     const person = await enterWithItems(page, [{ card: "bolt", quantity: 3 }]);
     await open(page, "Raio");
     await press(page, detail.edit);
-    await dialog(page).getByLabel(fields.quantity).fill("2");
-    await dialog(page).getByLabel(fields.condition).selectOption("SP");
+    await cardDetail(page).getByLabel(fields.quantity).fill("2");
+    await cardDetail(page).getByLabel(fields.condition).selectOption("SP");
     let release = () => {};
     const waiting = new Promise<void>((resolve) => (release = resolve));
     await page.route("**/api/colecao/itens/*", async (route) => {
@@ -687,18 +941,18 @@ test.describe("detalhe da carta", () => {
     await press(page, detail.save);
 
     // Enquanto espera, o botão diz isso e não aceita outro toque.
-    await expect(dialog(page).getByRole("button", { name: detail.saving })).toBeDisabled();
+    await expect(cardDetail(page).getByRole("button", { name: detail.saving })).toBeDisabled();
     release();
-    await expect(dialog(page).getByRole("alert").filter({ hasText: /./ })).toHaveText(
+    await expect(cardDetail(page).getByRole("alert").filter({ hasText: /./ })).toHaveText(
       Collection.errors.SAVE_FAILED,
     );
-    await expect(dialog(page).getByLabel(fields.quantity)).toHaveValue("2");
-    await expect(dialog(page).getByLabel(fields.condition)).toHaveValue("SP");
+    await expect(cardDetail(page).getByLabel(fields.quantity)).toHaveValue("2");
+    await expect(cardDetail(page).getByLabel(fields.condition)).toHaveValue("SP");
     expect(await itemsOf(person.email)).toMatchObject([{ quantity: 3, condition: "NM" }]);
 
     await page.unroute("**/api/colecao/itens/*");
     await press(page, detail.save);
-    await expect(dialog(page).getByRole("button", { name: detail.edit })).toBeVisible();
+    await expect(cardDetail(page).getByRole("button", { name: detail.edit })).toBeVisible();
     expect(await itemsOf(person.email)).toMatchObject([{ quantity: 2, condition: "SP" }]);
   });
 
@@ -709,7 +963,9 @@ test.describe("detalhe da carta", () => {
       await press(page, detail.edit);
       await press(page, fields.less);
       await press(page, detail.save);
-      await expect(dialog(page).getByRole("heading", { name: detail.removeTitle })).toBeVisible();
+      await expect(
+        cardDetail(page).getByRole("heading", { name: detail.removeTitle }),
+      ).toBeVisible();
     };
 
     await reduceToZero();
@@ -718,7 +974,7 @@ test.describe("detalhe da carta", () => {
 
     await reduceToZero();
     await press(page, detail.confirmRemove);
-    await expect(dialog(page)).toBeHidden();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText(Collection.empty)).toBeVisible();
     expect(await itemsOf(person.email)).toEqual([]);
   });
@@ -730,7 +986,7 @@ test.describe("detalhe da carta", () => {
     ]);
     await open(page, "Raio");
     await press(page, detail.remove);
-    await expect(dialog(page)).toContainText("Burn e World Shaper");
+    await expect(cardDetail(page)).toContainText("Burn e World Shaper");
     expect(await itemsOf(person.email)).toHaveLength(2);
 
     await press(page, detail.confirmRemove);
@@ -746,7 +1002,7 @@ test.describe("detalhe da carta", () => {
     await press(page, detail.remove);
     await press(page, detail.confirmRemove);
 
-    await expect(dialog(page)).toContainText("World Shaper");
+    await expect(cardDetail(page)).toContainText("World Shaper");
     expect(await itemsOf(person.email)).toHaveLength(1);
     await press(page, detail.confirmRemove);
     await expect(page.getByText(Collection.empty)).toBeVisible();
@@ -765,12 +1021,13 @@ test.describe("detalhe da carta", () => {
     });
 
     await rows(page).filter({ hasText: "12000" }).getByRole("button").click();
+    await seeCard(page);
     await press(page, detail.edit);
-    await dialog(page).getByLabel(fields.condition).selectOption("SP");
+    await cardDetail(page).getByLabel(fields.condition).selectOption("SP");
     await press(page, detail.save);
 
-    await expect(dialog(page).getByRole("status")).toContainText(detail.merged);
-    await press(page, detail.close);
+    await expect(cardDetail(page).getByRole("status")).toContainText(detail.merged);
+    await closeCard(page);
     await expect(rows(page)).toHaveCount(1);
     expect(sent).toEqual([{ condition: "SP" }]);
     expect(await itemsOf(person.email)).toMatchObject([{ quantity: 12002, condition: "SP" }]);
@@ -780,16 +1037,16 @@ test.describe("detalhe da carta", () => {
     const person = await enterWithItems(page, [{ card: "solRing" }]);
     await open(page, "Anel Solar");
     await press(page, detail.edit);
-    await dialog(page).getByLabel(fields.finish).selectOption("etched");
-    await dialog(page).getByLabel(fields.language).selectOption("en");
-    await dialog(page).getByLabel(fields.location).selectOption({ label: fields.newLocation });
-    await dialog(page).getByLabel(fields.newLocationName).fill("Caixa");
-    await dialog(page).getByLabel(fields.newLocationName).press("Enter");
-    await expect(dialog(page).getByLabel(fields.newLocationName)).toBeHidden();
+    await cardDetail(page).getByLabel(fields.finish).selectOption("etched");
+    await cardDetail(page).getByLabel(fields.language).selectOption("en");
+    await cardDetail(page).getByLabel(fields.location).selectOption({ label: fields.newLocation });
+    await cardDetail(page).getByLabel(fields.newLocationName).fill("Caixa");
+    await cardDetail(page).getByLabel(fields.newLocationName).press("Enter");
+    await expect(cardDetail(page).getByLabel(fields.newLocationName)).toBeHidden();
     await press(page, detail.save);
 
-    await expect(dialog(page).getByRole("heading", { name: "Sol Ring" })).toBeVisible();
-    await expect(dialog(page)).toContainText("Caixa");
+    await expect(cardDetail(page).getByRole("heading", { name: "Sol Ring" })).toBeVisible();
+    await expect(cardDetail(page)).toContainText("Caixa");
     expect(await itemsOf(person.email)).toMatchObject([
       { finish: "etched", language: "en", location: { name: "Caixa" } },
     ]);
@@ -803,26 +1060,26 @@ test.describe("detalhe da carta", () => {
     });
     await open(page, "Raio");
     await press(page, detail.edit);
-    // A edição atual já está no título da janela; não se repete no formulário.
+    // A edição atual já está no título do detalhe; não se repete no formulário.
     await expect(
-      dialog(page).getByRole("button", { name: Collection.addCard.otherPrinting }),
+      cardDetail(page).getByRole("button", { name: Collection.addCard.otherPrinting }),
     ).toBeVisible();
-    await expect(dialog(page).getByText("2X2 #117")).toHaveCount(1);
+    await expect(cardDetail(page).getByText("2X2 #117")).toHaveCount(1);
     await press(page, Collection.addCard.otherPrinting);
-    await expect(dialog(page).locator(":focus")).toHaveCount(1);
+    await expect(cardDetail(page).locator(":focus")).toHaveCount(1);
     await press(page, detail.cancel);
-    await expect(dialog(page).getByLabel(fields.finish)).toHaveValue("foil");
+    await expect(cardDetail(page).getByLabel(fields.finish)).toHaveValue("foil");
 
     await press(page, Collection.addCard.otherPrinting);
-    await dialog(page).getByRole("button", { name: "Ravnica: Clue Edition" }).click();
-    await expect(dialog(page)).toContainText("CLU #141");
-    await expect(dialog(page).getByLabel(fields.finish).getByRole("option")).toHaveText([
+    await cardDetail(page).getByRole("button", { name: "Ravnica: Clue Edition" }).click();
+    await expect(cardDetail(page)).toContainText("CLU #141");
+    await expect(cardDetail(page).getByLabel(fields.finish).getByRole("option")).toHaveText([
       Collection.finishes.nonfoil,
     ]);
     await press(page, detail.save);
 
-    await expect(dialog(page).getByRole("button", { name: detail.edit })).toBeVisible();
-    await expect(dialog(page)).toContainText("Ravnica: Clue Edition");
+    await expect(cardDetail(page).getByRole("button", { name: detail.edit })).toBeVisible();
+    await expect(cardDetail(page)).toContainText("Ravnica: Clue Edition");
     expect(sent).toEqual([{ finish: "nonfoil", cardId: CARDS.boltClue.id }]);
     expect(await itemsOf(person.email)).toMatchObject([
       { cardId: CARDS.boltClue.id, finish: "nonfoil", quantity: 2 },
@@ -834,10 +1091,10 @@ test.describe("detalhe da carta", () => {
     await open(page, "Anel Solar");
     await press(page, detail.edit);
     // Os três acabamentos só aparecem depois que as edições chegam.
-    await expect(dialog(page).getByLabel(fields.finish).getByRole("option")).toHaveCount(3);
+    await expect(cardDetail(page).getByLabel(fields.finish).getByRole("option")).toHaveCount(3);
 
     await expect(
-      dialog(page).getByRole("button", { name: Collection.addCard.otherPrinting }),
+      cardDetail(page).getByRole("button", { name: Collection.addCard.otherPrinting }),
     ).toHaveCount(0);
   });
 
@@ -847,20 +1104,20 @@ test.describe("detalhe da carta", () => {
       { card: "delver", language: "en" },
       { card: "bolt" },
     ]);
-    const title = dialog(page).getByRole("heading", { name: detail.englishText });
+    const title = cardDetail(page).getByRole("heading", { name: detail.englishText });
 
     // Cópia em português: o texto vem em inglês.
     await open(page, "Anel Solar");
     await expect(title).toBeVisible();
-    await expect(dialog(page).getByText("{T}: Add {C}{C}.", { exact: true })).toBeVisible();
-    await expect(dialog(page)).not.toContainText("Adicione");
-    await press(page, detail.close);
+    await expect(cardDetail(page).getByText("{T}: Add {C}{C}.", { exact: true })).toBeVisible();
+    await expect(cardDetail(page)).not.toContainText("Adicione");
+    await closeCard(page);
 
     await open(page, "Delver of Secrets // Insectile Aberration");
     for (const text of ["Delver of Secrets", "Insectile Aberration", "Flying"]) {
-      await expect(dialog(page).getByText(text, { exact: true })).toBeVisible();
+      await expect(cardDetail(page).getByText(text, { exact: true })).toBeVisible();
     }
-    await press(page, detail.close);
+    await closeCard(page);
 
     // Sem texto na base, a parte não aparece.
     await open(page, "Raio");
@@ -893,33 +1150,32 @@ test.describe("detalhe da carta", () => {
     await enlarge.click();
     await enlarged.getByRole("button", { name: detail.close }).click();
     await expect(enlarged).toHaveCount(0);
-    await press(page, detail.close);
+    await closeCard(page);
 
     // Sem imagem, não há o que ampliar.
     await open(page, "Abandoned Outpost");
-    await expect(dialog(page)).toBeVisible();
     await expect(enlarge).toHaveCount(0);
   });
 
   test("o botão de fechar é pequeno e continua visível ao rolar o detalhe", async ({ page }) => {
     await enterWithItems(page, [{ card: "delver", language: "en" }]);
-    const { width } = page.viewportSize()!;
-    await page.setViewportSize({ width, height: 420 });
+    await page.setViewportSize({ width: Math.min(page.viewportSize()!.width, 1000), height: 420 });
     await open(page, "Delver of Secrets // Insectile Aberration");
-    const close = dialog(page).getByRole("button", { name: detail.close });
+    const close = cardDetail(page).getByRole("button", { name: detail.backToCollection });
     const atTop = (await close.boundingBox())!;
     expect(Math.max(atTop.width, atTop.height)).toBeLessThanOrEqual(44);
 
-    await dialog(page).evaluate((element) => element.scrollTo(0, element.scrollHeight));
-    await expect(dialog(page).getByRole("button", { name: detail.remove })).toBeInViewport();
+    await cardDetail(page).evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await expect(cardDetail(page).getByRole("button", { name: detail.remove })).toBeInViewport();
     await expect(close).toBeInViewport({ ratio: 1 });
     // Continua por cima do conteúdo: o clique chega nele.
     await close.click();
-    await expect(dialog(page)).toHaveCount(0);
+    await expectCardClosed(page);
   });
 
   test("com o detalhe aberto, a lista de trás não rola", async ({ page, context, isMobile }) => {
     const conditions = ["M", "NM", "SP", "MP", "HP", "D"];
+    if (!isMobile) await page.setViewportSize({ width: 1100, height: 720 });
     await enterWithItems(
       page,
       conditions.flatMap((condition) =>
@@ -956,7 +1212,7 @@ test.describe("detalhe da carta", () => {
     await expect.poll(scrolled).toBeGreaterThan(0);
 
     await rows(page).nth(12).getByRole("button").first().click();
-    await expect(dialog(page)).toBeVisible();
+    await seeCard(page);
     const opened = await scrolled();
     // Sobre a janela, mais de uma vez para passar do fim dela, e sobre o fundo.
     for (const [x, y] of [
@@ -969,7 +1225,7 @@ test.describe("detalhe da carta", () => {
     }
     expect(await scrolled()).toBe(opened);
 
-    await dialog(page).getByRole("button", { name: detail.close }).click();
+    await closeCard(page);
     expect(await scrolled()).toBe(opened);
     await swipe(width / 2, height / 2);
     await expect.poll(scrolled).toBeGreaterThan(opened);
@@ -981,10 +1237,10 @@ test.describe("detalhe da carta", () => {
     await enterWithItems(page, [{ card: "bolt" }, { card: "delver", language: "en" }]);
     // Sem imagem em português, vale a em inglês, com o nome em português (REQ-COL-07).
     await open(page, "Raio");
-    const image = dialog(page).getByRole("img");
+    const image = cardDetail(page).getByRole("img");
     await expect(image).toHaveAttribute("src", `${IMAGE_HOST}/large/raio.jpg`);
-    await expect(dialog(page).getByRole("button", { name: detail.showBack })).toHaveCount(0);
-    await press(page, detail.close);
+    await expect(cardDetail(page).getByRole("button", { name: detail.showBack })).toHaveCount(0);
+    await closeCard(page);
 
     await page.route(`${IMAGE_HOST}/large/**`, (route) => route.abort());
     await open(page, "Delver of Secrets // Insectile Aberration");
@@ -1000,11 +1256,11 @@ test.describe("detalhe da carta", () => {
     await open(page, "Raio");
     await deleteItem((await itemsOf(person.email))[0]!.id);
     await press(page, detail.edit);
-    await dialog(page).getByLabel(fields.quantity).fill("2");
+    await cardDetail(page).getByLabel(fields.quantity).fill("2");
     await press(page, detail.save);
 
     await expect(page.getByText(Collection.errors.ITEM_NOT_FOUND)).toBeVisible();
-    await expect(dialog(page)).toBeHidden();
+    await expectCardClosed(page);
     await expect(rows(page)).toHaveCount(1);
   });
 
@@ -1017,27 +1273,28 @@ test.describe("detalhe da carta", () => {
     await slow(page, /_rsc=/);
     await open(page, "Raio");
     await press(page, detail.edit);
-    await dialog(page).getByLabel(fields.quantity).fill("1");
+    await cardDetail(page).getByLabel(fields.quantity).fill("1");
     await press(page, detail.save);
     await press(page, detail.edit);
-    await expect(dialog(page).getByLabel(fields.quantity)).toHaveValue("1");
+    await expect(cardDetail(page).getByLabel(fields.quantity)).toHaveValue("1");
     await page.waitForTimeout(900);
-    await dialog(page).getByLabel(fields.language).selectOption("en");
+    await cardDetail(page).getByLabel(fields.language).selectOption("en");
     await press(page, detail.save);
 
-    await expect(dialog(page).getByRole("heading", { name: "Lightning Bolt" })).toBeVisible();
+    await expect(cardDetail(page).getByRole("heading", { name: "Lightning Bolt" })).toBeVisible();
     expect(sent).toEqual([{ quantity: 1 }, { language: "en" }]);
     expect(await itemsOf(person.email)).toMatchObject([{ quantity: 1, language: "en" }]);
   });
 
-  test("fechar durante o salvamento não esconde o aviso dos decks", async ({ page }) => {
+  test("fechar durante o salvamento não esconde o aviso dos decks", async ({ page, isMobile }) => {
     await enterWithItems(page, [{ card: "bolt", quantity: 3, decks: { "World Shaper": 2 } }]);
     await slow(page, "**/api/colecao/itens/*");
     await open(page, "Raio");
     await press(page, detail.edit);
-    await dialog(page).getByLabel(fields.quantity).fill("1");
+    await cardDetail(page).getByLabel(fields.quantity).fill("1");
     await press(page, detail.save);
-    await expect(dialog(page).getByRole("button", { name: detail.close })).toBeDisabled();
+    const close = isMobile ? detail.backToCollection : detail.close;
+    await expect(cardDetail(page).getByRole("button", { name: close })).toBeDisabled();
     // Na segunda vez, o navegador fecha a janela mesmo sem a página deixar.
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
@@ -1049,14 +1306,14 @@ test.describe("detalhe da carta", () => {
     await enterWithItems(page, [{ card: "bolt" }]);
     await open(page, "Raio");
     await press(page, detail.edit);
-    await dialog(page).getByLabel(fields.location).selectOption({ label: fields.newLocation });
-    await dialog(page).getByLabel(fields.newLocationName).fill("Caixa");
+    await cardDetail(page).getByLabel(fields.location).selectOption({ label: fields.newLocation });
+    await cardDetail(page).getByLabel(fields.newLocationName).fill("Caixa");
     await press(page, fields.createLocation);
-    await expect(dialog(page).getByLabel(fields.newLocationName)).toBeHidden();
+    await expect(cardDetail(page).getByLabel(fields.newLocationName)).toBeHidden();
     await press(page, detail.cancel);
     await press(page, detail.edit);
 
-    await dialog(page).getByLabel(fields.location).selectOption({ label: "Caixa" });
+    await cardDetail(page).getByLabel(fields.location).selectOption({ label: "Caixa" });
   });
 
   test("o foco continua na janela ao trocar de passo", async ({ page }) => {
@@ -1064,7 +1321,7 @@ test.describe("detalhe da carta", () => {
     await open(page, "Raio");
     for (const step of [detail.edit, detail.cancel, detail.remove, detail.cancel]) {
       await press(page, step);
-      await expect(dialog(page).locator(":focus")).toHaveCount(1);
+      await expect(cardDetail(page).locator(":focus")).toHaveCount(1);
     }
   });
 
@@ -1079,22 +1336,26 @@ test.describe("detalhe da carta", () => {
     await press(page, detail.remove);
     await press(page, detail.confirmRemove);
 
-    await expect(dialog(page)).toContainText("Burn e World Shaper");
+    await expect(cardDetail(page)).toContainText("Burn e World Shaper");
     expect(await itemsOf(person.email)).toHaveLength(1);
   });
 
-  test("mover a única carta do local filtrado mantém o nome dele no filtro", async ({ page }) => {
+  test("mover a única carta do local filtrado mantém a aba dele (REQ-COL-16)", async ({ page }) => {
     await enterWithItems(page, [{ card: "bolt", location: "Caixa" }, { card: "solRing" }]);
-    await openFilters(page);
-    await page.getByLabel(filters.location).selectOption({ label: "Caixa" });
+    await tab(page, "Caixa").click();
     await open(page, "Raio");
     await press(page, detail.edit);
-    await dialog(page).getByLabel(fields.location).selectOption({ label: Collection.noLocation });
+    await cardDetail(page)
+      .getByLabel(fields.location)
+      .selectOption({ label: Collection.noLocation });
     await press(page, detail.save);
-    await press(page, detail.close);
+    await closeCard(page);
 
     await expect(page.getByText(filters.none)).toBeVisible();
-    await expect(page.getByLabel(filters.location).locator("option:checked")).toHaveText("Caixa");
+    await expect(tab(page, "Caixa")).toHaveAttribute("aria-selected", "true");
+    await tab(page, Collection.tabs.all).click();
+    await expect(rows(page)).toHaveCount(2);
+    await expect(tab(page, "Caixa")).toHaveCount(0);
   });
 
   test("sem conexão, mostra a carta, mas não deixa salvar nem remover", async ({
@@ -1105,11 +1366,344 @@ test.describe("detalhe da carta", () => {
     await context.setOffline(true);
     await open(page, "Raio");
 
-    await expect(dialog(page).getByRole("button", { name: detail.edit })).toBeDisabled();
-    await expect(dialog(page).getByRole("button", { name: detail.remove })).toBeDisabled();
-    await expect(dialog(page).getByText(messages.Offline.requiresConnection)).toBeVisible();
+    await expect(cardDetail(page).getByRole("button", { name: detail.edit })).toBeDisabled();
+    await expect(cardDetail(page).getByRole("button", { name: detail.remove })).toBeDisabled();
+    await expect(cardDetail(page).getByText(messages.Offline.requiresConnection)).toBeVisible();
   });
 });
+
+test.describe("detalhe ao lado da coleção (REQ-COL-11)", () => {
+  const { detail, fields } = Collection;
+  test.skip(({ isMobile }) => isMobile, "a partir de 1.200 px de largura");
+  const press = (page: Page, name: string) =>
+    cardDetail(page).getByRole("button", { name, exact: true }).click();
+  const title = (page: Page, name: string) =>
+    cardDetail(page).getByRole("heading", { name, exact: true, level: 2 });
+
+  test("escolher um item o abre ao lado e mantém a coleção à vista", async ({ page }) => {
+    await enterWithItems(page, [...sample], { list: false });
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await expect(cardDetail(page)).toContainText(detail.choose);
+    const before = await gridItems(page).first().boundingBox();
+
+    for (const mode of [Collection.modes.grid, Collection.modes.list]) {
+      await page.getByRole("button", { name: mode }).click();
+      const collection = page.getByRole("tabpanel");
+      await collection.getByRole("button", { name: /Raio/ }).click();
+      await expect(title(page, "Raio")).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      const [left, right] = [
+        (await collection.boundingBox())!,
+        (await cardDetail(page).boundingBox())!,
+      ];
+      expect(right.x).toBeGreaterThanOrEqual(left.x + left.width);
+      // O escolhido se distingue por um contorno, e não só pela cor.
+      const current = collection.locator('[aria-current="true"]');
+      await expect(current).toHaveCount(1);
+      await expect(current).toHaveAccessibleName(/Raio/);
+      if (mode === Collection.modes.grid) {
+        expect(await gridItems(page).first().boundingBox()).toEqual(before);
+      }
+      await collection.getByRole("button", { name: /Sol Ring/ }).click();
+      await expect(title(page, "Sol Ring")).toBeVisible();
+      await closeCard(page);
+    }
+    expect(await sideScroll(page)).toBe(0);
+  });
+
+  test("continua à vista ao rolar a coleção", async ({ page }) => {
+    const { email } = await enterAsNewPerson(page);
+    await giveManyItems(email, 60);
+    await page.reload();
+    await gridItems(page).first().getByRole("button").click();
+    await page.mouse.move(300, 500);
+    await page.mouse.wheel(0, 1500);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+    await expect(title(page, "Página 001")).toBeInViewport();
+  });
+
+  test("uma carta agrupada mostra as edições, abre uma e volta a elas", async ({ page }) => {
+    await enterWithItems(page, [
+      { card: "bolt", quantity: 4 },
+      { card: "boltClue", quantity: 2, language: "en" },
+    ]);
+    await page.getByRole("button", { name: Collection.modes.group }).click();
+    await rows(page).or(page.getByRole("table").getByRole("row")).getByRole("button").click();
+    const editions = cardDetail(page).getByRole("list", { name: "Edições de Raio" });
+    await expect(editions.getByRole("listitem")).toHaveCount(2);
+    await editions.getByRole("button", { name: "Double Masters 2022" }).click();
+    await expect(title(page, "Raio")).toBeVisible();
+    await expect(cardDetail(page)).toContainText("2X2 #117");
+    await press(page, detail.backToGroup);
+    await expect(editions.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByRole("table")).toBeVisible();
+  });
+
+  test("um filtro que esconde a carta aberta não a tira do painel", async ({ page }) => {
+    await enterWithItems(page, [...sample]);
+    await rows(page).getByRole("button", { name: "Raio" }).click();
+    await page.getByLabel(filters.name).fill("sol ring");
+    await expect(rows(page)).toHaveCount(1);
+    await expect(title(page, "Raio")).toBeVisible();
+    await rows(page).getByRole("button").click();
+    await expect(title(page, "Sol Ring")).toBeVisible();
+  });
+
+  test("escolher outra carta com uma edição não salva pergunta antes (P4)", async ({ page }) => {
+    const { email } = await enterWithItems(page, [
+      { card: "bolt", quantity: 3 },
+      { card: "solRing" },
+    ]);
+    const ask = page.getByRole("dialog", { name: detail.discardTitle });
+    const other = rows(page).getByRole("button", { name: "Anel Solar" });
+    await rows(page).getByRole("button", { name: "Raio" }).click();
+
+    // Sem nenhuma mudança, não há o que perguntar.
+    await press(page, detail.edit);
+    await other.click();
+    await expect(title(page, "Anel Solar")).toBeVisible();
+    await expect(cardDetail(page).getByLabel(fields.quantity)).toHaveCount(0);
+
+    await rows(page).getByRole("button", { name: "Raio" }).click();
+    await press(page, detail.edit);
+    await cardDetail(page).getByLabel(fields.quantity).fill("7");
+    await other.click();
+    await expect(ask).toContainText("Raio");
+    await ask.getByRole("button", { name: detail.keepEditing }).click();
+    await expect(ask).toHaveCount(0);
+    await expect(title(page, "Raio")).toBeVisible();
+    await expect(cardDetail(page).getByLabel(fields.quantity)).toHaveValue("7");
+
+    // Fechar também perderia o que foi digitado.
+    await press(page, detail.close);
+    await page.keyboard.press("Escape");
+    await expect(cardDetail(page).getByLabel(fields.quantity)).toHaveValue("7");
+
+    await other.click();
+    await ask.getByRole("button", { name: detail.discard }).click();
+    await expect(ask).toHaveCount(0);
+    await expect(title(page, "Anel Solar")).toBeVisible();
+    expect(await itemsOf(email)).toMatchObject([{ quantity: 3 }, { quantity: 1 }]);
+  });
+
+  test("durante a gravação, tocar em outra carta não troca o painel", async ({ page }) => {
+    await enterWithItems(page, [
+      { card: "bolt", quantity: 3, decks: { "World Shaper": 2 } },
+      { card: "solRing" },
+    ]);
+    await slow(page, "**/api/colecao/itens/*");
+    await rows(page).getByRole("button", { name: "Raio" }).click();
+    await press(page, detail.edit);
+    await cardDetail(page).getByLabel(fields.quantity).fill("1");
+    await press(page, detail.save);
+    await rows(page).getByRole("button", { name: "Anel Solar" }).click();
+
+    // O aviso da gravação aparece no painel, uma vez só na página.
+    await expect(cardDetail(page).getByRole("status")).toContainText("World Shaper");
+    await expect(title(page, "Raio")).toBeVisible();
+    await expect(page.getByText(/mais cópias em decks/)).toHaveCount(1);
+    await expect(rows(page).first().getByRole("cell").last()).toHaveText("1");
+  });
+
+  test("encolher a tela durante uma edição não perde o que foi digitado", async ({ page }) => {
+    await enterWithItems(page, [{ card: "bolt", quantity: 3 }]);
+    await rows(page).getByRole("button", { name: "Raio" }).click();
+    await press(page, detail.edit);
+    const quantity = page.getByLabel(fields.quantity);
+    await quantity.fill("7");
+    await page.setViewportSize({ width: 800, height: 900 });
+    await expect(quantity).toBeVisible();
+    await expect(quantity).toHaveValue("7");
+    expect(await sideScroll(page)).toBe(0);
+    await page.setViewportSize({ width: 1300, height: 900 });
+    await expect(quantity).toHaveValue("7");
+  });
+
+  test("a aba do local, no detalhe, leva às cartas guardadas nele", async ({ page }) => {
+    await enterWithItems(page, [
+      { card: "bolt", location: "Caixa azul", decks: { "World Shaper": 1 } },
+      { card: "solRing" },
+    ]);
+    await rows(page).getByRole("button", { name: "Raio" }).click();
+    await cardDetail(page)
+      .getByRole("button", { name: /^Caixa azul/ })
+      .click();
+    await expect(tab(page, "Caixa azul")).toHaveAttribute("aria-selected", "true");
+    await expect(tab(page, "Caixa azul")).toBeFocused();
+    await expect(rows(page)).toHaveCount(1);
+    await expect(title(page, "Raio")).toBeVisible();
+  });
+});
+
+for (const size of ["no aparelho", "com 1.199 px"] as const) {
+  test.describe(`detalhe completo com um toque, ${size} (REQ-COL-12)`, () => {
+    const { detail, fields } = Collection;
+    test.skip(({ isMobile }) => isMobile !== (size === "no aparelho"), "uma largura por projeto");
+    test.beforeEach(async ({ page, isMobile }) => {
+      if (!isMobile) await page.setViewportSize({ width: 1199, height: 800 });
+    });
+    const panel = (page: Page) => page.getByRole("dialog").last();
+
+    test("tocar em uma carta abre direto todos os dados dela", async ({ page }) => {
+      await enterWithItems(
+        page,
+        [
+          {
+            card: "bolt",
+            quantity: 3,
+            finish: "foil",
+            condition: "SP",
+            location: "Caixa azul",
+            decks: { "World Shaper": 2 },
+          },
+          { card: "solRing" },
+        ],
+        { list: false },
+      );
+      await expect(page.getByRole("complementary")).toHaveCount(0);
+      const card = gridItems(page).getByRole("button", { name: /Raio/ });
+      await card.click();
+      await expect(page.getByRole("dialog")).toHaveCount(1);
+      await expect(panel(page).getByRole("img", { name: "Raio" })).toBeInViewport({ ratio: 1 });
+      for (const text of [
+        "Raio",
+        "Lightning Bolt",
+        "Double Masters 2022",
+        "2X2 #117",
+        Collection.finishes.foil,
+        Collection.conditions.SP,
+        Collection.languages.pt,
+        "Guardada em Caixa azul",
+      ]) {
+        await expect(panel(page)).toContainText(text);
+      }
+      // O deck vem antes do local (REQ-COL-06), e não há preço nem um lugar vazio para ele.
+      await expect(
+        panel(page).getByRole("list", { name: detail.where }).getByRole("listitem"),
+      ).toHaveText([/World Shaper/, /Caixa azul/]);
+      await expect(panel(page)).not.toContainText(/pre[çc]o|R\$/i);
+
+      await closeCard(page);
+      await expect(card).toBeFocused();
+    });
+
+    test("fechar o painel das edições volta à carta", async ({ page }) => {
+      await enterWithItems(page, [{ card: "bolt" }, { card: "boltClue", language: "en" }]);
+      await page.getByRole("button", { name: Collection.modes.group }).click();
+      const card = page.getByRole("table").getByRole("button");
+      await card.click();
+      // Encostado no rodapé, com a coleção ainda à vista por cima.
+      const { height } = page.viewportSize()!;
+      const box = async () => (await panel(page).boundingBox())!;
+      await expect.poll(async () => (await box()).y + (await box()).height).toBeCloseTo(height, 0);
+      expect((await box()).y).toBeGreaterThan(height / 3);
+      await panel(page).getByRole("button", { name: detail.close }).click();
+      await expectCardClosed(page);
+      await expect(card).toBeFocused();
+      // Um toque na coleção, atrás do painel, também o fecha.
+      await card.click();
+      await expect(panel(page)).toBeVisible();
+      await page.mouse.click(20, 20);
+      await expectCardClosed(page);
+    });
+
+    test("a aba do local fecha o detalhe e mostra as cartas de lá", async ({ page }) => {
+      await enterWithItems(page, [{ card: "bolt", location: "Caixa azul" }, { card: "solRing" }]);
+      await rows(page).getByRole("button", { name: "Raio" }).click();
+      await panel(page)
+        .getByRole("button", { name: /^Caixa azul/ })
+        .click();
+      await expectCardClosed(page);
+      await expect(tab(page, "Caixa azul")).toHaveAttribute("aria-selected", "true");
+      await expect(tab(page, "Caixa azul")).toBeFocused();
+      await expect(rows(page)).toHaveCount(1);
+    });
+
+    test("carta agrupada: o painel lista as edições, e tocar em uma abre o detalhe (P5)", async ({
+      page,
+    }) => {
+      await enterWithItems(page, [
+        { card: "bolt", quantity: 4 },
+        { card: "boltClue", quantity: 2, language: "en" },
+      ]);
+      await page.getByRole("button", { name: Collection.modes.group }).click();
+      await page.getByRole("table").getByRole("button").click();
+      await expect(panel(page).getByRole("listitem")).toHaveCount(2);
+      const edition = panel(page).getByRole("button", { name: /Ravnica: Clue Edition/ });
+      await edition.click();
+      await expect(panel(page).getByRole("list", { name: detail.where })).toBeVisible();
+      await expect(panel(page)).toContainText("CLU #141");
+      await panel(page).getByRole("button", { name: detail.backToGroup }).click();
+      await expect(edition).toBeFocused();
+      await expect(panel(page).getByRole("listitem")).toHaveCount(2);
+    });
+
+    test("sair do detalhe com uma edição não salva também pergunta", async ({ page }) => {
+      await enterWithItems(page, [{ card: "bolt", quantity: 3 }]);
+      await rows(page).getByRole("button", { name: "Raio" }).click();
+      await panel(page).getByRole("button", { name: detail.edit }).click();
+      await panel(page).getByLabel(fields.quantity).fill("7");
+      const ask = page.getByRole("dialog", { name: detail.discardTitle });
+      await page.keyboard.press("Escape");
+      await expect(ask).toBeVisible();
+      await ask.getByRole("button", { name: detail.keepEditing }).click();
+      await expect(panel(page).getByLabel(fields.quantity)).toHaveValue("7");
+      await panel(page).getByRole("button", { name: detail.backToCollection }).click();
+      await ask.getByRole("button", { name: detail.discard }).click();
+      await expectCardClosed(page);
+      await expect(rows(page).getByRole("cell").last()).toHaveText("3");
+    });
+
+    test("a arte só é pedida no detalhe completo e acompanha a face", async ({ page }) => {
+      const arts: string[] = [];
+      page.on("request", (request) => {
+        if (request.url().includes("/art_crop/")) arts.push(request.url());
+      });
+      await enterWithItems(page, [{ card: "delver", language: "en" }], { list: false });
+      await expect(gridItems(page).locator("img")).toBeVisible();
+      await page.getByRole("button", { name: Collection.modes.list }).click();
+      await expect(rows(page).locator("img")).toBeVisible();
+      expect(arts).toEqual([]);
+      await rows(page).getByRole("button").click();
+
+      const art = panel(page).locator('img[src*="/art_crop/"]');
+      await expect(art).toHaveAttribute("src", `${IMAGE_HOST}/art_crop/investigador.jpg`);
+      await expect(art).toHaveCSS("opacity", "1");
+      // Decoração: o leitor de tela só encontra a carta, inteira e por cima da arte.
+      const card = panel(page).getByRole("img");
+      await expect(card).toHaveCount(1);
+      await expect(card).toHaveAccessibleName(/Delver/);
+      const covered = await card.evaluate((image) => {
+        const { x, y, width, height } = image.getBoundingClientRect();
+        const spots = [0.1, 0.5, 0.9].flatMap((h) => [0.1, 0.5, 0.9].map((v) => [h, v] as const));
+        return spots.filter(([h, v]) => {
+          const [top] = document.elementsFromPoint(x + width * h, y + height * v);
+          return !top?.closest("[data-card-pocket], [data-card-pocket] ~ *");
+        }).length;
+      });
+      expect(covered).toBe(0);
+
+      await panel(page).getByRole("button", { name: detail.showBack }).click();
+      await expect(art).toHaveAttribute("src", `${IMAGE_HOST}/art_crop/aberracao.jpg`);
+      await expect(card).toHaveAccessibleName(/^Verso de Delver/);
+    });
+
+    test("sem arte, o alto fica em cor lisa", async ({ page }) => {
+      await page.route(`${IMAGE_HOST}/art_crop/**`, (route) => route.abort());
+      await enterWithItems(page, [{ card: "bolt" }, { card: "outpost", language: "en" }]);
+      for (const name of ["Raio", "Abandoned Outpost"]) {
+        await rows(page).getByRole("button", { name }).click();
+        await expect(panel(page).locator('img[src*="/art_crop/"]')).toHaveCount(0);
+        const [plain, pocket] = await panel(page).evaluate((dialog) => [
+          getComputedStyle(dialog.querySelector("[data-card-art]")!).backgroundColor,
+          getComputedStyle(dialog.querySelector("[data-card-pocket]")!).backgroundColor,
+        ]);
+        expect(plain).toBe(pocket);
+        await closeCard(page);
+      }
+    });
+  });
+}
 
 test.describe("locais de guarda", () => {
   const { Header, Locations } = messages;

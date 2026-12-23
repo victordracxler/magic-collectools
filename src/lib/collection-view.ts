@@ -109,11 +109,14 @@ export type CardGroup = {
   editions: number;
 };
 
-const toGroup = (items: CardGroup["items"]): CardGroup => ({
+export const toGroup = (items: CardGroup["items"]): CardGroup => ({
   items,
   copies: items.reduce((sum, { quantity }) => sum + quantity, 0),
   editions: new Set(items.map((card) => `${card.setCode} ${card.collectorNumber}`)).size,
 });
+
+/** Os itens da carta, para achar na página o botão que a abre. */
+export const itemIds = ({ items }: CardGroup) => items.map(({ id }) => id).join(" ");
 
 /** Cada item como uma carta à parte, para a tela tratar os dois casos do mesmo jeito. */
 export const asGroups = (cards: OfflineCard[]) => cards.map((card) => toGroup([card]));

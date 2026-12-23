@@ -6,9 +6,16 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import messages from "../../src/messages/pt-BR.json" with { type: "json" };
 
-import { CARDS, giveItems, IMAGE_HOST, itemsOf } from "../support/cards";
+import { CARDS, deleteItem, giveItems, IMAGE_HOST, itemsOf } from "../support/cards";
 
-import { enterAsNewPerson, openAccount } from "./account-steps";
+import {
+  cardDetail,
+  closeCard,
+  enterAsNewPerson,
+  openAccount,
+  seeCard,
+  sideScroll,
+} from "./account-steps";
 import { APPEARANCES, expect, test as base } from "./fixtures";
 
 const { App, Collection, Header, Offline } = messages;
@@ -116,14 +123,14 @@ test("sem rede, abre a coleção, busca e mostra uma carta com imagem", async ({
   await offline.getByLabel(Offline.search).fill("RELAMP");
   await expect(offline.getByRole("listitem")).toHaveCount(1);
   await offline.getByRole("button", { name: /Relâmpago/ }).click();
+  await seeCard(offline);
 
-  const image = offline.getByRole("dialog").getByRole("img", { name: "Relâmpago" });
+  const image = cardDetail(offline).getByRole("img", { name: "Relâmpago" });
   await expect(image).toBeVisible();
   await expect
     .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
     .toBeGreaterThan(0);
-  await offline.getByRole("button", { name: Offline.close }).click();
-  await expect(offline.getByRole("dialog")).toHaveCount(0);
+  await closeCard(offline);
 });
 
 test("mostra quantas imagens faltam e completa ao tentar de novo", async ({
@@ -283,19 +290,23 @@ async function expectCopy(context: BrowserContext, check: (offline: Page) => Pro
   await offline.close();
 }
 
+/** As linhas da tabela, sem o cabeçalho, com e sem internet. */
+const rows = (page: Page) => page.getByRole("table").getByRole("row").filter({ hasText: "#" });
+
 /** As telas abrem em grade; estes testes usam a tabela. */
 const chooseList = (page: Page) =>
   page.getByRole("button", { name: Collection.modes.list }).click();
 
 async function setQuantity(page: Page, name: string, quantity: string) {
   const { detail, fields } = Collection;
-  const dialog = page.getByRole("dialog");
   await chooseList(page);
   await page.getByRole("table").getByRole("button", { name }).click();
-  await dialog.getByRole("button", { name: detail.edit }).click();
-  await dialog.getByLabel(fields.quantity).fill(quantity);
-  await dialog.getByRole("button", { name: detail.save }).click();
-  await dialog.getByRole("button", { name: detail.close }).click();
+  await seeCard(page);
+  await cardDetail(page).getByRole("button", { name: detail.edit }).click();
+  await cardDetail(page).getByLabel(fields.quantity).fill(quantity);
+  await cardDetail(page).getByRole("button", { name: detail.save }).click();
+  await expect(cardDetail(page).getByRole("button", { name: detail.edit })).toBeVisible();
+  await closeCard(page);
 }
 
 test("carta adicionada aparece sem rede logo depois", async ({ page, context, images }) => {
@@ -340,7 +351,7 @@ test("duas alterações seguidas deixam a cópia com a última", async ({ page, 
   release();
 
   await expectCopy(context, (offline) =>
-    expect(offline.getByRole("listitem")).toContainText("3 cópias", { timeout: 500 }),
+    expect(rows(offline).getByRole("cell").last()).toHaveText("3", { timeout: 500 }),
   );
 });
 
@@ -365,7 +376,7 @@ test("se a cópia não se atualizar após uma alteração, avisa e deixa tentar 
   await page.getByRole("button", { name: Offline.retry }).click();
   await expect(page.getByText(Offline.copyFailed)).toHaveCount(0);
   await expectCopy(context, (offline) =>
-    expect(offline.getByRole("listitem")).toContainText("2 cópias", { timeout: 500 }),
+    expect(rows(offline).getByRole("cell").last()).toHaveText("2", { timeout: 500 }),
   );
 });
 
@@ -384,7 +395,7 @@ test("uma alteração não espera as imagens que ainda estão baixando", async (
   await setQuantity(page, "Raio", "4");
 
   await expectCopy(context, (offline) =>
-    expect(offline.getByRole("listitem").filter({ hasText: "Raio" })).toContainText("4 cópias", {
+    expect(rows(offline).filter({ hasText: "Raio" }).getByRole("cell").last()).toHaveText("4", {
       timeout: 500,
     }),
   );
@@ -415,15 +426,14 @@ test("remover a última cópia apaga do aparelho a imagem que ninguém mais usa"
   const removeOneBolt = async () => {
     const { detail } = Collection;
     await page.getByRole("table").getByRole("button", { name: "Raio" }).first().click();
-    await page.getByRole("dialog").getByRole("button", { name: detail.remove }).click();
-    await page.getByRole("dialog").getByRole("button", { name: detail.confirmRemove }).click();
+    await seeCard(page);
+    await cardDetail(page).getByRole("button", { name: detail.remove }).click();
+    await cardDetail(page).getByRole("button", { name: detail.confirmRemove }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   };
 
   await removeOneBolt();
-  await expectCopy(context, (offline) =>
-    expect(offline.getByRole("listitem")).toHaveCount(2, { timeout: 500 }),
-  );
+  await expectCopy(context, (offline) => expect(rows(offline)).toHaveCount(2, { timeout: 500 }));
   expect(await storedImages()).toEqual(["aberracao.jpg", "investigador.jpg", "raio.jpg"]);
 
   await removeOneBolt();
@@ -435,6 +445,7 @@ test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados
   page,
   context,
   images,
+  isMobile,
 }) => {
   await useRealCards(context, images.url);
   const { email } = await enterAsNewPerson(page);
@@ -457,8 +468,7 @@ test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados
   await context.setOffline(true);
   await page.goto("/colecao");
 
-  const dialog = page.getByRole("dialog");
-  const items = page.getByRole("listitem");
+  const items = rows(page);
   await expect(items).toHaveCount(3);
   for (const name of ["LIGHTNING", "ráio"]) {
     await page.getByLabel(Offline.search).fill(name);
@@ -469,9 +479,15 @@ test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados
   for (const text of [Collection.finishes.foil, "SP", Collection.languages.pt]) {
     await expect(items).toContainText(text);
   }
+  // A miniatura também vem do aparelho.
+  await expect
+    .poll(() => items.locator("img").evaluate((element: HTMLImageElement) => element.naturalWidth))
+    .toBeGreaterThan(0);
   await items.getByRole("button").click();
-  // A lista de trás não rola com o detalhe aberto.
-  await expect(page.locator("html")).toHaveCSS("overflow-y", "hidden");
+  await seeCard(page);
+  const dialog = cardDetail(page);
+  // No celular, a lista de trás não rola com o detalhe aberto.
+  if (isMobile) await expect(page.locator("html")).toHaveCSS("overflow-y", "hidden");
   for (const text of [
     "Lightning Bolt",
     "Double Masters 2022",
@@ -493,8 +509,13 @@ test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados
       )
       .toBeGreaterThan(0);
   await loaded("Raio");
-  // Nenhum botão que grave: só fechar e ampliar.
-  await expect(dialog.getByRole("button")).toHaveCount(2);
+  // Nenhum botão que grave: só fechar, ampliar e ver o mesmo local.
+  await expect(dialog.getByRole("button")).toHaveCount(3);
+  if (isMobile) {
+    // A arte não fica no aparelho: o alto do detalhe é liso.
+    await expect(dialog.locator("[data-card-art]")).toBeVisible();
+    await expect(dialog.locator("[data-card-art] img")).toHaveCount(0);
+  }
   await dialog.getByRole("button", { name: Collection.detail.enlarge }).click();
   const enlarged = page.getByRole("dialog", { name: Collection.detail.enlarged });
   await expect
@@ -502,21 +523,23 @@ test("CA-PLA-01: sem rede, acha a carta pelos dois nomes e mostra todos os dados
       enlarged.getByRole("img").evaluate((element: HTMLImageElement) => element.naturalWidth),
     )
     .toBeGreaterThan(0);
-  await enlarged.getByRole("button", { name: Offline.close }).click();
+  await enlarged.getByRole("button", { name: Collection.detail.close }).click();
   await expect(enlarged).toHaveCount(0);
-  await dialog.getByRole("button", { name: Offline.close }).click();
+  await closeCard(page);
 
   const delver = "Delver of Secrets // Insectile Aberration";
   await page.getByLabel(Offline.search).fill("delver");
   await items.getByRole("button").click();
+  await seeCard(page);
   await loaded(delver);
   await dialog.getByRole("button", { name: Collection.detail.showBack }).click();
   await loaded(`Verso de ${delver}`);
   await expect(dialog.getByText("Flying", { exact: true })).toBeVisible();
-  await dialog.getByRole("button", { name: Offline.close }).click();
+  await closeCard(page);
 
   await page.getByLabel(Offline.search).fill("outpost");
   await items.getByRole("button").click();
+  await seeCard(page);
   await expect(dialog).toContainText(Offline.noImage);
 });
 
@@ -546,15 +569,16 @@ test("sem rede, abre em grade, e a lista escolhida continua ao recarregar (REQ-C
   await page.getByLabel(Offline.search).fill("raio");
   await expect(items).toHaveCount(1);
   await items.getByRole("button").click();
-  await expect(page.getByRole("dialog")).toContainText("Lightning Bolt");
-  await page.getByRole("dialog").getByRole("button", { name: Offline.close }).click();
+  await seeCard(page);
+  await expect(cardDetail(page)).toContainText("Lightning Bolt");
+  await closeCard(page);
 
   await chooseList(page);
-  await expect(items).toHaveCount(1);
-  await expect(image).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(items).toHaveCount(0);
   await page.reload();
-  await expect(items).toHaveCount(2);
-  await expect(image).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(2);
+  await expect(items).toHaveCount(0);
 });
 
 test("sem rede, mantém as edições agrupadas e abre cada uma", async ({ page, context, images }) => {
@@ -577,12 +601,60 @@ test("sem rede, mantém as edições agrupadas e abre cada uma", async ({ page, 
   await expect(items.first()).toContainText("2 edições");
   await expect(items.first()).toContainText("6 cópias");
   await items.first().getByRole("button").click();
-  const editions = page.getByRole("dialog", { name: "Edições de Raio" });
+  const editions = cardDetail(page).getByRole("list", { name: "Edições de Raio" });
   await editions.getByRole("button", { name: "Ravnica: Clue Edition" }).click();
-  const item = page.getByRole("dialog", { name: "Lightning Bolt", exact: true });
-  await expect(item).toContainText("CLU #141");
-  await item.getByRole("button", { name: Offline.close }).click();
+  await expect(cardDetail(page)).toContainText("CLU #141");
+  await cardDetail(page).getByRole("button", { name: Collection.detail.backToGroup }).click();
   await expect(editions.getByRole("listitem")).toHaveCount(2);
+});
+
+test("sem rede, as abas mostram só as cartas de cada local (REQ-COL-16)", async ({
+  page,
+  context,
+  images,
+  isMobile,
+}) => {
+  await useRealCards(context, images.url);
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [
+    { card: "bolt", location: "Caixa azul" },
+    { card: "solRing", location: "Caixa azul" },
+    { card: "delver", language: "en" },
+    { card: "outpost", location: "Caixa vazia" },
+  ]);
+  await deleteItem((await itemsOf(email))[3]!.id);
+  await page.reload();
+  // A frente e o verso da carta de duas faces contam como duas.
+  await expect(page.getByText(imagesReady(4, 4))).toBeVisible();
+  await appInstalled(page);
+  await context.setOffline(true);
+  await page.goto("/colecao");
+
+  const items = page.getByRole("list", { name: Offline.title }).getByRole("listitem");
+  await expect(page.getByRole("tab")).toHaveText([
+    Collection.tabs.all,
+    "Caixa azul",
+    Collection.noLocation,
+  ]);
+  await page.getByRole("tab", { name: "Caixa azul" }).click();
+  await expect(items).toHaveCount(2);
+  await page.getByLabel(Offline.search).fill("raio");
+  await expect(items).toHaveCount(1);
+  await page.getByRole("tab", { name: Collection.noLocation }).click();
+  await expect(items).toHaveCount(0);
+  await page.getByLabel(Offline.search).fill("");
+  await expect(items).toHaveCount(1);
+
+  // A aba do local, no detalhe, também leva às cartas dele.
+  await page.getByRole("tab", { name: Collection.tabs.all }).click();
+  await items.getByRole("button", { name: /Raio/ }).click();
+  await seeCard(page);
+  if (!isMobile) await expect(items).toHaveCount(3);
+  await cardDetail(page)
+    .getByRole("button", { name: /^Caixa azul/ })
+    .click();
+  await expect(items).toHaveCount(2);
+  expect(await sideScroll(page)).toBe(0);
 });
 
 test("sem rede, a tela usa a fonte do app e a aparência do dispositivo (REQ-IFC-05)", async ({

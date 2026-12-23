@@ -8,7 +8,8 @@ import { CardImage } from "@/components/ui/card-image";
 import { CardPocket } from "@/components/ui/card-pocket";
 import { CloseButton } from "@/components/ui/dialog";
 import { largeImage } from "@/lib/card-image";
-import { displayName } from "@/lib/collection-view";
+import { currentTabClass, tabClass } from "@/components/ui/tabs";
+import { displayName, NO_LOCATION } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 
 import { useCardLabels } from "./ui";
@@ -18,7 +19,7 @@ import { useCardLabels } from "./ui";
 export function CardHeading({ card }: { card: OfflineCard }) {
   const t = useTranslations("Collection");
   return (
-    <div className="sm:pr-8">
+    <div>
       <h2 className="text-[1.5625rem] leading-tight font-bold break-words">{displayName(card)}</h2>
       {card.printedName && <p className="text-sm text-muted">{card.name}</p>}
       <p className="text-sm text-muted">
@@ -35,7 +36,7 @@ export function CardFacts({ card }: { card: OfflineCard }) {
   const labels = useCardLabels();
   return (
     <>
-      <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
         <Attribute label={t("columns.quantity")}>{card.quantity}</Attribute>
         <Attribute label={t("columns.finish")}>{labels.finish(card.finish)}</Attribute>
         <Attribute label={t("columns.condition")}>{labels.condition(card.condition)}</Attribute>
@@ -66,26 +67,30 @@ export function CardText({ card }: { card: OfflineCard }) {
 
 function Attribute({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <>
+    <div>
       <dt className="text-sm text-muted">{label}</dt>
       <dd className="font-semibold">{children}</dd>
-    </>
+    </div>
   );
 }
 
 export function CardFaces({
   card,
+  back,
+  onBack,
   large = false,
   missing,
 }: {
   card: OfflineCard;
+  /** O verso está à mostra. */
+  back: boolean;
+  onBack: (back: boolean) => void;
   /** Tenta antes a imagem maior, que nunca fica guardada no aparelho. */
   large?: boolean;
   /** Explicação para quando não há imagem. */
   missing?: string;
 }) {
   const t = useTranslations("Collection");
-  const [back, setBack] = useState(false);
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const [enlarged, setEnlarged] = useState(false);
   const name = displayName(card);
@@ -96,7 +101,7 @@ export function CardFaces({
   };
 
   return (
-    <div className="mx-auto w-56 space-y-2 sm:w-full">
+    <div className="space-y-2">
       <div className="relative">
         <CardPocket>
           <CardImage key={url} {...image} onLoad={() => setLoadedUrl(url)}>
@@ -116,7 +121,7 @@ export function CardFaces({
       </div>
       {enlarged && <EnlargedImage {...image} onClose={() => setEnlarged(false)} />}
       {card.imageBackUrl && (
-        <Button onClick={() => setBack(!back)} className="w-full">
+        <Button onClick={() => onBack(!back)} className="w-full">
           {t(back ? "detail.showFront" : "detail.showBack")}
         </Button>
       )}
@@ -172,13 +177,63 @@ function Places({ card: { decks, location } }: { card: OfflineCard }) {
   return (
     <div className="space-y-1">
       <h3 className="font-semibold">{t("detail.where")}</h3>
-      <ul aria-label={t("detail.where")}>
+      <ul aria-label={t("detail.where")} className="break-words">
         {decks.map(({ name, quantity }, index) => (
           <li key={index}>{t("detail.inDeck", { deck: name, quantity })}</li>
         ))}
-        {location && <li>{location.name}</li>}
+        {location && (
+          <li className={decks.length > 0 ? "text-muted" : ""}>
+            {t("detail.storedIn", { location: location.name })}
+          </li>
+        )}
         {!location && decks.length === 0 && <li>{t("noLocation")}</li>}
       </ul>
+    </div>
+  );
+}
+
+/** A aba do local da carta, presa ao que está embaixo dela; leva às cartas guardadas ali. */
+export function PlaceTab({
+  card: { location },
+  onLocation,
+}: {
+  card: OfflineCard;
+  onLocation: (locationId: string) => void;
+}) {
+  const t = useTranslations("Collection");
+  const name = location?.name ?? t("noLocation");
+  return (
+    <button
+      type="button"
+      aria-label={t("detail.sameLocation", { location: name })}
+      title={name}
+      onClick={() => onLocation(location?.id ?? NO_LOCATION)}
+      className={`${tabClass} ${currentTabClass} min-w-0 shrink`}
+    >
+      {name}
+    </button>
+  );
+}
+
+/** Decoração do alto do detalhe completo. Sem a arte, fica a cor lisa do bolso. */
+export function CardArt({ url }: { url: string | null }) {
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  return (
+    <div
+      aria-hidden="true"
+      data-card-art
+      className="absolute inset-0 -z-10 overflow-hidden bg-pocket"
+    >
+      {url && state !== "failed" && (
+        // eslint-disable-next-line @next/next/no-img-element -- o otimizador do Next exige rede
+        <img
+          src={url}
+          alt=""
+          onLoad={() => setState("ready")}
+          onError={() => setState("failed")}
+          className={`size-full object-cover transition-opacity duration-150 ${state === "ready" ? "" : "opacity-0"}`}
+        />
+      )}
     </div>
   );
 }

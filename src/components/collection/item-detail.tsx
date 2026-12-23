@@ -1,11 +1,10 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { RequiresConnection } from "@/components/offline/connection-status";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { Message } from "@/components/ui/message";
 import {
   listPrintings,
@@ -13,11 +12,12 @@ import {
   updateItem,
   type StorageLocation,
 } from "@/lib/collection-client";
+import { artImage } from "@/lib/card-image";
 import { displayName } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 import type { Printing } from "@/server/cards/search";
 
-import { CardFaces, CardFacts, CardHeading, CardText } from "./card-info";
+import { CardArt, CardFaces, CardFacts, CardHeading, CardText, PlaceTab } from "./card-info";
 import {
   attributesFor,
   ItemFields,
@@ -29,43 +29,102 @@ import {
 import { PrintingPicker } from "./printing-picker";
 import { StepPanel, useErrorText, useSave } from "./ui";
 
-type DetailProps = {
-  card: OfflineCard;
+type Save = ReturnType<typeof useSave>;
+
+/** O que a edição precisa; sem isto, como na consulta sem internet, o detalhe é só de leitura. */
+export type Editing = {
   locations: StorageLocation[];
+  save: Save;
   /** Avisos da última gravação deste item. */
   notices: string[];
   /** Outro passo começou, e os avisos já foram lidos. */
   onStart: () => void;
   /** `to` é o item que ficou, que muda ao juntar dois, ou `undefined`, se não existe mais. */
   onChanged: (from: string, to: string | undefined, notices: string[]) => void;
+  /** Há mudanças que se perderiam ao sair daqui. */
+  onDirty: (dirty: boolean) => void;
 };
-type Save = ReturnType<typeof useSave>;
 
-export function ItemDialog({ onClose, ...detail }: DetailProps & { onClose: () => void }) {
-  const t = useTranslations("Collection");
-  const save = useSave();
+/** A carta e os dados da cópia, ao lado da coleção ou em uma janela que ocupa a tela do celular. */
+export function ItemDetail({
+  card,
+  closeButton,
+  editing,
+  onLocation,
+}: {
+  card: OfflineCard;
+  /** Só ao lado da coleção; a janela tem o próprio botão. */
+  closeButton?: ReactNode;
+  editing?: Editing;
+  onLocation: (locationId: string) => void;
+}) {
+  const t = useTranslations("Offline");
+  const [turned, setTurned] = useState(false);
+  // A edição trocada pode não ter verso.
+  const back = turned && card.imageBackUrl !== null;
+  const url = back ? card.imageBackUrl : card.imageUrl;
+  const faces = (
+    <CardFaces
+      key={`${card.imageUrl}|${card.imageBackUrl}`}
+      card={card}
+      back={back}
+      onBack={setTurned}
+      large={Boolean(editing)}
+      missing={editing ? undefined : t("noImage")}
+    />
+  );
+  const placeTab = <PlaceTab card={card} onLocation={onLocation} />;
+  const steps = <ItemSteps card={card} editing={editing} />;
 
+  if (closeButton) {
+    return (
+      <>
+        <div className="flex items-end justify-between gap-2 pl-3">
+          {placeTab}
+          {closeButton}
+        </div>
+        {faces}
+        <div className="mt-5">{steps}</div>
+      </>
+    );
+  }
+  const art = url && artImage(url);
   return (
-    <Dialog
-      label={displayName(detail.card)}
-      closeLabel={t("detail.close")}
-      busy={save.busy}
-      onClose={onClose}
-    >
-      <ItemDetail {...detail} save={save} />
-    </Dialog>
+    <div className="relative isolate pb-[calc(2rem+env(safe-area-inset-bottom))]">
+      <div className="absolute inset-x-0 top-0 h-[18.125rem]">
+        <CardArt key={art} url={art} />
+        {/* Os cantos de cima da folha, com a arte por trás deles. */}
+        <div className="absolute inset-x-0 -bottom-px h-[13px] rounded-t-sheet bg-sheet" />
+      </div>
+      <div className="relative flex justify-between gap-3 px-5 pt-11">
+        <div className="flex h-[14.625rem] min-w-0 items-end">{placeTab}</div>
+        <div className="w-[12.875rem] shrink-0">{faces}</div>
+      </div>
+      <div className="relative px-5 pt-5">{steps}</div>
+    </div>
   );
 }
 
-/** Só o conteúdo, sem a janela, para poder aparecer em outro lugar da página. */
-export function ItemDetail({
+function ItemSteps({ card, editing }: { card: OfflineCard; editing?: Editing }) {
+  if (editing) return <EditableItem card={card} {...editing} />;
+  return (
+    <div className="space-y-5">
+      <CardHeading card={card} />
+      <CardFacts card={card} />
+      <CardText card={card} />
+    </div>
+  );
+}
+
+function EditableItem({
   card,
   locations,
+  save,
   notices,
   onStart,
   onChanged,
-  save,
-}: DetailProps & { save: Save }) {
+  onDirty,
+}: { card: OfflineCard } & Editing) {
   const t = useTranslations("Collection");
   const format = useFormatter();
   const [step, setStep] = useState<"view" | "edit" | "remove">("view");
@@ -80,64 +139,62 @@ export function ItemDetail({
   const gone = (reason: string) => save.refresh(() => onChanged(card.id, undefined, [reason]));
 
   return (
-    <div className="grid gap-6 sm:grid-cols-[14rem_1fr]">
-      <CardFaces key={`${card.imageUrl}|${card.imageBackUrl}`} card={card} large />
-      <StepPanel step={step} className="min-w-0 space-y-4">
-        <CardHeading card={card} />
-        <Message role="status">
-          {notices.length > 0 && notices.map((notice) => <p key={notice}>{notice}</p>)}
-        </Message>
-        {step === "view" && (
-          <>
-            <CardFacts card={card} />
-            <CardText card={card} />
-            <RequiresConnection>
-              <div className="flex gap-2">
-                <Button variant="primary" onClick={() => goTo("edit")} className="flex-1">
-                  {t("detail.edit")}
-                </Button>
-                <Button onClick={() => goTo("remove")} className="flex-1">
-                  {t("detail.remove")}
-                </Button>
-              </div>
-            </RequiresConnection>
-          </>
-        )}
-        {step === "edit" && (
-          <EditForm
-            card={card}
-            save={save}
-            locations={[
-              ...locations,
-              ...created.filter(({ id }) => !locations.some((location) => location.id === id)),
-            ]}
-            onLocationCreated={(location) => {
-              setCreated((current) => [...current, location]);
-              save.refresh();
-            }}
-            onCancel={() => goTo("view")}
-            onRemove={() => goTo("remove")}
-            onGone={gone}
-            onSaved={({ id, merged, overAllocated }) => {
-              const decks = overAllocated.map((one) => t("detail.inDeck", one));
-              const lines = [
-                ...(merged ? [t("detail.merged")] : []),
-                ...(decks.length > 0
-                  ? [t("detail.overAllocated", { decks: format.list(decks) })]
-                  : []),
-              ];
-              save.refresh(() => {
-                setStep("view");
-                onChanged(card.id, id, lines);
-              });
-            }}
-          />
-        )}
-        {step === "remove" && (
-          <RemoveForm card={card} save={save} onCancel={() => goTo("view")} onGone={gone} />
-        )}
-      </StepPanel>
-    </div>
+    <StepPanel step={step} className="space-y-5">
+      <CardHeading card={card} />
+      <Message role="status">
+        {notices.length > 0 && notices.map((notice) => <p key={notice}>{notice}</p>)}
+      </Message>
+      {step === "view" && (
+        <>
+          <CardFacts card={card} />
+          <CardText card={card} />
+          <RequiresConnection>
+            <div className="flex gap-2">
+              <Button variant="primary" onClick={() => goTo("edit")} className="flex-1">
+                {t("detail.edit")}
+              </Button>
+              <Button onClick={() => goTo("remove")} className="flex-1">
+                {t("detail.remove")}
+              </Button>
+            </div>
+          </RequiresConnection>
+        </>
+      )}
+      {step === "edit" && (
+        <EditForm
+          card={card}
+          save={save}
+          onDirty={onDirty}
+          locations={[
+            ...locations,
+            ...created.filter(({ id }) => !locations.some((location) => location.id === id)),
+          ]}
+          onLocationCreated={(location) => {
+            setCreated((current) => [...current, location]);
+            save.refresh();
+          }}
+          onCancel={() => goTo("view")}
+          onRemove={() => goTo("remove")}
+          onGone={gone}
+          onSaved={({ id, merged, overAllocated }) => {
+            const decks = overAllocated.map((one) => t("detail.inDeck", one));
+            const lines = [
+              ...(merged ? [t("detail.merged")] : []),
+              ...(decks.length > 0
+                ? [t("detail.overAllocated", { decks: format.list(decks) })]
+                : []),
+            ];
+            save.refresh(() => {
+              setStep("view");
+              onChanged(card.id, id, lines);
+            });
+          }}
+        />
+      )}
+      {step === "remove" && (
+        <RemoveForm card={card} save={save} onCancel={() => goTo("view")} onGone={gone} />
+      )}
+    </StepPanel>
   );
 }
 
@@ -147,6 +204,7 @@ function EditForm({
   card,
   save,
   locations,
+  onDirty,
   onLocationCreated,
   onCancel,
   onRemove,
@@ -156,6 +214,7 @@ function EditForm({
   card: OfflineCard;
   save: Save;
   locations: StorageLocation[];
+  onDirty: (dirty: boolean) => void;
   onLocationCreated: (location: StorageLocation) => void;
   onCancel: () => void;
   onRemove: () => void;
@@ -179,6 +238,16 @@ function EditForm({
     newLocation: null,
   });
   const [values, setValues] = useState(initial);
+
+  const dirty =
+    chosen !== undefined ||
+    (Object.keys(initial) as (keyof ItemValues)[]).some(
+      (field) => values[field] !== initial[field],
+    );
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
 
   const { oracleId } = card;
   useEffect(() => {

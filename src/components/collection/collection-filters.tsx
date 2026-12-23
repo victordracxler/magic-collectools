@@ -5,8 +5,8 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { SelectField, TextField, type Option } from "@/components/ui/field";
+import { Tabs } from "@/components/ui/tabs";
 import { CONDITIONS, FINISHES } from "@/lib/cards";
-import type { StorageLocation } from "@/lib/collection-client";
 import { DEFAULT_VIEW, NO_LOCATION, SORTS, type CollectionView } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 
@@ -18,15 +18,53 @@ function distinct(options: Option[]) {
   return [...byValue.values()].sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
 }
 
+/**
+ * Uma aba para cada local com cartas, além de "Tudo" e "Sem local". O local escolhido continua à
+ * mostra depois de ficar vazio.
+ */
+export function LocationTabs({
+  cards,
+  value,
+  chosenName,
+  panelId,
+  onValue,
+}: {
+  cards: OfflineCard[];
+  value: string;
+  /** Nome do local escolhido, para quando ele não tem mais cartas. */
+  chosenName?: string;
+  panelId: string;
+  onValue: (locationId: string) => void;
+}) {
+  const t = useTranslations("Collection");
+  const used = cards.flatMap(({ location }) =>
+    location ? [{ value: location.id, label: location.name }] : [],
+  );
+  const known = ["", NO_LOCATION, ...used.map((option) => option.value)].includes(value);
+  const chosen = { value, label: chosenName ?? t("errors.LOCATION_NOT_FOUND") };
+
+  return (
+    <Tabs
+      label={t("tabs.label")}
+      options={[
+        { value: "", label: t("tabs.all") },
+        ...distinct(known ? used : [...used, chosen]),
+        { value: NO_LOCATION, label: t("noLocation") },
+      ]}
+      value={value}
+      panelId={panelId}
+      onValue={onValue}
+    />
+  );
+}
+
 /** Oferece só o que existe na coleção, mais o que já veio escolhido no endereço. */
 export function CollectionFilters({
   cards,
-  locations,
   view,
   onChange,
 }: {
   cards: OfflineCard[];
-  locations: StorageLocation[];
   view: CollectionView;
   onChange: (view: CollectionView) => void;
 }) {
@@ -44,8 +82,6 @@ export function CollectionFilters({
     finish: labels.finish,
     condition: labels.condition,
     language: labels.language,
-    locationId: (id: string) =>
-      locations.find((location) => location.id === id)?.name ?? t("errors.LOCATION_NOT_FOUND"),
   };
   const chosen = (field: keyof typeof missing, value: string, options: Option[]) =>
     value && !options.some((option) => option.value === value)
@@ -59,14 +95,6 @@ export function CollectionFilters({
     language: distinct(
       cards.map((card) => ({ value: card.language, label: labels.language(card.language) })),
     ),
-    locationId: [
-      ...distinct(
-        cards.flatMap(({ location }) =>
-          location ? [{ value: location.id, label: location.name }] : [],
-        ),
-      ),
-      { value: NO_LOCATION, label: t("noLocation") },
-    ],
   };
   const select = (field: keyof typeof options, label: string) => (
     <SelectField
@@ -113,7 +141,6 @@ export function CollectionFilters({
         {select("finish", t("filters.finish"))}
         {select("condition", t("filters.condition"))}
         {select("language", t("filters.language"))}
-        {select("locationId", t("filters.location"))}
         <SelectField
           label={t("filters.sort")}
           value={view.sort}
