@@ -23,10 +23,11 @@ Origem: solicitação explícita do dono do produto nesta tarefa; o PDF não def
 
 ### Modified Capabilities
 
+- `interface`: um tema fixo escolhido passa a vencer a preferência do dispositivo (REQ-IFC-05).
 - `platform`: delimitar a exceção à leitura offline para permitir alterar e sincronizar somente a preferência de tema.
 
 ## Impact
 
-- Depende da `interface-foundation`, que entrega as cores, as texturas e o menu da conta; aqui elas não mudam, só passam a obedecer à escolha. Seleção disponível no menu da conta e na página offline.
+- Depende da `interface-foundation`, concluída e arquivada, que entrega as cores, as texturas e o menu da conta; aqui elas não mudam, só passam a obedecer à escolha. Seleção disponível no menu da conta e na página offline.
 - Preferência por conta no modelo de usuário e em uma rota autenticada de API; sincronização local da escolha pendente quando a conexão retornar.
 - Novos textos em `src/messages/pt-BR.json` e cobertura unitária, de integração e E2E para preferência, temas e sincronização.
