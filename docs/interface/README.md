@@ -22,4 +22,4 @@ A navegação do PC e a barra do celular, que aparecem em todas, são da `interf
 - **A navegação está completa,** como ficará no fim do MVP. Cada área só aparece quando a tela dela existir (REQ-IFC-01 e REQ-PLA-13).
 - **A grade continua depois da 18ª carta:** ela rola sem parar, da esquerda para a direita pelos dois lados do fichário. No exemplo, a ordem desce um lado e depois o outro; vale a rolagem contínua (decisão 2 da `collection-binder`).
 - **Mudar o local de várias cartas de uma vez** não aparece nas telas e fica para depois do MVP, na `collection-management-ui`.
-- **O fundo com a arte da carta** depende de conferir as regras do Scryfall sobre recorte. Se não for permitido, o topo usa uma cor lisa.
+- **O fundo com a arte da carta** usa a arte que o Scryfall já oferece recortada. Sem internet, o topo fica em uma cor lisa.

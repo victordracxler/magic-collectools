@@ -29,10 +29,10 @@
   - Verificar: `npm run build && npm run test:e2e` passa em celular, com o alto do detalhe em cor lisa.
 
 - [ ] 2.3 **Pôr a arte da carta ao fundo do detalhe completo.**
-  - Só começa depois de uma pessoa conferir as regras de imagem do Scryfall e o resultado ser registrado, com a data, na decisão 5 do `design.md`. Se o recorte não for permitido, a tarefa é concluída com esse registro, e a cor lisa fica.
-  - Arquivos: alterar `src/components/collection/item-detail.tsx`, `tests/e2e/collection.spec.ts` e `tests/e2e/offline.spec.ts`.
-  - Teste que falha primeiro: o alto usa a imagem já carregada, sem pedir outra à rede; a carta inteira continua visível por cima; leitores de tela ignoram o fundo; sem imagem, fica a cor lisa.
-  - Verificar: `npm run build && npm run test:e2e` passa em celular, inclusive sem internet.
+  - As regras de uso foram conferidas em 22/12/2026 (decisão 5 do `design.md`).
+  - Arquivos: alterar `src/lib/card-image.ts`, `src/lib/card-image.test.ts`, `src/components/collection/item-detail.tsx`, `tests/e2e/collection.spec.ts` e `tests/e2e/offline.spec.ts`.
+  - Teste que falha primeiro: unidade, o endereço da arte é derivado do da imagem `normal`; ponta a ponta, a arte só é pedida ao abrir o detalhe completo, nunca pela lista, pela grade ou pelo painel rápido; a carta inteira continua visível por cima; virar uma carta de duas faces troca a arte; leitores de tela ignoram o fundo; sem internet, sem imagem ou se a arte falhar, fica a cor lisa, e a arte não entra na cópia do aparelho.
+  - Verificar: `npm test` passa, e `npm run build && npm run test:e2e` passa em celular, inclusive sem internet.
 
 ## 3. Verificação final
 
