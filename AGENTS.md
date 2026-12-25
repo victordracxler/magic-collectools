@@ -75,7 +75,7 @@ Quem usa o Superpowers (Claude Code, Copilot CLI e afins) segue esta divisão: o
 - **Todo preço exibido traz fonte e data.** Nunca guardar preço pago nem criar alerta de preço.
 - **Foto da câmera nunca é salva,** nem temporariamente em disco. O app só mostra imagens oficiais.
 - **Coleção e decks nascem privados.** Nenhuma resposta ou erro revela dados de outra conta.
-- **Offline é só leitura** no MVP.
+- **Offline é só leitura** no MVP. A única exceção é a escolha do tema (REQ-THE-03).
 - **Nada essencial existe só no celular.**
 - **Chat interno está fora do projeto,** e scan de várias cartas em uma foto está fora do escopo.
 
