@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 
 import messages from "../../src/messages/pt-BR.json" with { type: "json" };
-import { giveItems, IMAGE_HOST } from "../support/cards";
+import { CARDS, giveItems, IMAGE_HOST } from "../support/cards";
 
 import {
   cardDetail,
@@ -15,7 +15,7 @@ import {
 } from "./account-steps";
 import { APPEARANCES, expect, test } from "./fixtures";
 
-const { Collection, Header, Locations, Offline } = messages;
+const { Collection, Comparison, Header, Locations, Offline } = messages;
 
 test.use({ serviceWorkers: "block" });
 
@@ -48,7 +48,7 @@ test("a navegação mostra só as áreas que existem e indica a atual (REQ-IFC-0
   const area = (name: string) => page.getByRole("link", { name, exact: true });
   await expect(navigation(page)).toHaveCount(1);
   await expect(area(Header.collection)).toHaveAttribute("aria-current", "page");
-  for (const name of ["Decks", "Buscar", "Comparar", "Importar e exportar"]) {
+  for (const name of ["Decks", "Buscar", "Importar e exportar"]) {
     await expect(page.getByText(name, { exact: true })).toHaveCount(0);
   }
 
@@ -105,10 +105,13 @@ test("a área atual e a visão escolhida não dependem da cor (REQ-IFC-04)", asy
 test.describe("no PC", () => {
   test.skip(({ isMobile }) => isMobile, "a barra do celular tem testes próprios");
 
-  test("o topo tem Coleção, Locais e Conta, e não mostra a barra nem o scan", async ({ page }) => {
+  test("o topo tem Coleção, Comparar, Locais e Conta, e não mostra a barra nem o scan", async ({
+    page,
+  }) => {
     const { username } = await enterAsNewPerson(page);
     await expect(navigation(page).getByRole("link")).toHaveText([
       Header.collection,
+      Header.compare,
       Header.locations,
     ]);
     await expect(more(page)).toHaveCount(0);
@@ -201,12 +204,12 @@ test.describe("no celular (REQ-PLA-13)", () => {
     expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
   });
 
-  test("Mais reúne Locais e a conta, com a opção de sair", async ({ page }) => {
+  test("Mais reúne Comparar, Locais e a conta, com a opção de sair", async ({ page }) => {
     const { username } = await enterAsNewPerson(page);
     const panel = page.getByRole("dialog", { name: Header.more });
     await more(page).click();
     await expect(panel).toContainText(username);
-    await expect(panel.getByRole("link")).toHaveText([Header.locations]);
+    await expect(panel.getByRole("link")).toHaveText([Header.compare, Header.locations]);
 
     await panel.getByRole("link", { name: Header.locations }).click();
     await expect(heading(page)).toHaveText(Locations.title);
@@ -339,6 +342,13 @@ test("as telas com login têm controles com nome e fáceis de tocar (REQ-IFC-04)
   await press(detail.remove);
   await expectTouchable("remover");
 
+  await page.goto(`/comparar?cartas=${CARDS.delver.id}`);
+  await expect(page.getByRole("table")).toBeVisible();
+  await expectTouchable("comparar");
+  await press(Comparison.add);
+  await expect(page.getByRole("dialog").getByRole("listitem").first()).toBeVisible();
+  await expectTouchable("adicionar à comparação");
+
   await page.goto("/locais");
   await expectTouchable("locais");
   await press(Locations.remove);
@@ -396,7 +406,7 @@ test("as telas com login seguem a aparência do dispositivo (REQ-IFC-05)", async
   await enterAsNewPerson(page);
   for (const { scheme, background, texture } of APPEARANCES) {
     await page.emulateMedia({ colorScheme: scheme });
-    for (const path of ["/colecao", "/colecao/adicionar", "/locais"]) {
+    for (const path of ["/colecao", "/colecao/adicionar", "/comparar", "/locais"]) {
       await page.goto(path);
       await expect(page.locator("body")).toHaveCSS("background-color", background);
       await expect(page.locator("body")).toHaveCSS("background-image", texture);

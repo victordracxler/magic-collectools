@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react";
 
@@ -14,6 +15,7 @@ import {
 } from "@/lib/collection-client";
 import { artImage } from "@/lib/card-image";
 import { displayName } from "@/lib/collection-view";
+import { comparisonPath } from "@/lib/navigation";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 import type { Printing } from "@/server/cards/search";
 
@@ -127,6 +129,7 @@ function EditableItem({
 }: { card: OfflineCard } & Editing) {
   const t = useTranslations("Collection");
   const format = useFormatter();
+  const router = useRouter();
   const [step, setStep] = useState<"view" | "edit" | "remove">("view");
   // Fica aqui para continuar na lista mesmo que a edição seja cancelada.
   const [created, setCreated] = useState<StorageLocation[]>([]);
@@ -149,11 +152,14 @@ function EditableItem({
           <CardFacts card={card} />
           <CardText card={card} />
           <RequiresConnection>
-            <div className="flex gap-2">
-              <Button variant="primary" onClick={() => goTo("edit")} className="flex-1">
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="primary" onClick={() => goTo("edit")}>
                 {t("detail.edit")}
               </Button>
-              <Button onClick={() => goTo("remove")} className="flex-1">
+              <Button onClick={() => router.push(comparisonPath([card.scryfallId]))}>
+                {t("detail.compare")}
+              </Button>
+              <Button onClick={() => goTo("remove")} className="col-span-2">
                 {t("detail.remove")}
               </Button>
             </div>

@@ -60,3 +60,13 @@ describe.each(["light", "dark"] as const)("aparência %s (REQ-IFC-04)", (appeara
     expect(THEME_COLORS[appearance]).toBe(tokens.background);
   });
 });
+
+test.each(["white", "blue", "black", "red", "green", "generic"])(
+  "a letra do símbolo de mana se lê sobre %s, nas duas aparências",
+  (color) => {
+    const { [`mana-${color}`]: seal, "on-mana": letter } = appearances.light;
+    expect(contrast(letter!, seal!)).toBeGreaterThanOrEqual(4.5);
+    // A aparência escura não troca os selos.
+    expect(appearances.dark).not.toHaveProperty(`mana-${color}`);
+  },
+);

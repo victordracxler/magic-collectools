@@ -12,11 +12,13 @@ const SHOWN_LANGUAGES = ["pt", "en"];
 
 export type CardMatch = {
   oracleId: string;
+  /** A impressão da imagem ou, se não houver nenhuma, a mais nova. */
+  cardId: string;
   name: string;
   printedName: string | null;
   imageUrl: string | null;
 };
-type FoundCard = Omit<CardMatch, "imageUrl">;
+type FoundCard = Omit<CardMatch, "cardId" | "imageUrl">;
 
 export type Printing = {
   /** A impressão de base: a carta em inglês ou, se não houver, a de outro idioma. */
@@ -48,28 +50,37 @@ export async function searchCards(name: string): Promise<CardMatch[]> {
   const text = toSearchText(name).replace(/[\\%_]/g, "\\$&");
   // Procurar no meio do nome é mais lento em textos curtos. Só vale a pena se faltarem resultados.
   const matches = await findCards(text, [`${text}%`, `%\n${text}%`], SHOWN_LANGUAGES);
-  return addImages(matches.length === MAX_RESULTS ? matches : await findCards(text, [`%${text}%`]));
+  return addPrintings(
+    matches.length === MAX_RESULTS ? matches : await findCards(text, [`%${text}%`]),
+  );
 }
 
-/** A imagem da edição mais nova, no idioma do nome mostrado; se não houver, a do outro. */
-async function addImages(found: FoundCard[]): Promise<CardMatch[]> {
+/**
+ * A edição mais nova com imagem, no idioma do nome mostrado; se não houver, a do outro. Uma carta que
+ * só existe em outros idiomas vem sem imagem.
+ */
+async function addPrintings(found: FoundCard[]): Promise<CardMatch[]> {
   if (found.length === 0) return [];
-  const images = await getDb().$queryRaw<{ oracleId: string; lang: string; imageUrl: string }[]>`
-    SELECT DISTINCT ON ("oracleId", "lang") "oracleId", "lang", "imageUrl"
+  type Row = { id: string; oracleId: string; lang: string; imageUrl: string | null };
+  const rows = await getDb().$queryRaw<Row[]>`
+    SELECT DISTINCT ON ("oracleId", "lang") "id", "oracleId", "lang", "imageUrl"
     FROM "card"
-    WHERE "oracleId" = ANY (${found.map(({ oracleId }) => oracleId)}::uuid[])
-      AND "lang" = ANY (${SHOWN_LANGUAGES})
-      AND "imageUrl" IS NOT NULL
-      AND NOT "replaced"
-    ORDER BY "oracleId", "lang", "releasedAt" DESC`;
-  const byCard = new Map(
-    images.map((image) => [`${image.oracleId} ${image.lang}`, image.imageUrl]),
-  );
+    WHERE "oracleId" = ANY (${found.map(({ oracleId }) => oracleId)}::uuid[]) AND NOT "replaced"
+    ORDER BY "oracleId", "lang", "imageUrl" IS NULL, "releasedAt" DESC`;
+  const byCard = Map.groupBy(rows, ({ oracleId }) => oracleId);
 
   return found.map((card) => {
-    const [first, second] = card.printedName ? ["pt", "en"] : ["en", "pt"];
-    const image = (lang: string) => byCard.get(`${card.oracleId} ${lang}`);
-    return { ...card, imageUrl: image(first!) ?? image(second!) ?? null };
+    const printings = byCard.get(card.oracleId) ?? [];
+    const shown = (card.printedName ? ["pt", "en"] : ["en", "pt"]).flatMap(
+      (lang) => printings.find((one) => one.lang === lang) ?? [],
+    );
+    const pictured = shown.find(({ imageUrl }) => imageUrl);
+    return {
+      ...card,
+      // Toda carta achada tem ao menos uma impressão que não foi substituída.
+      cardId: (pictured ?? shown[0] ?? printings[0]!).id,
+      imageUrl: pictured?.imageUrl ?? null,
+    };
   });
 }
 

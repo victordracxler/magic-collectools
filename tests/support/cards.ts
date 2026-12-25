@@ -48,9 +48,18 @@ const delver = {
 
 /** Cartas de exemplo; os itens apontam para a impressão em inglês. */
 export const CARDS = {
-  /** Em português não tem imagem própria. */
-  bolt: card(1, { ...bolt, imageUrl: image("raio") }),
-  boltPt: card(2, { ...bolt, lang: "pt", printedName: "Raio" }),
+  /** Em português não tem imagem própria. Sem texto de regras em nenhum idioma. */
+  bolt: card(1, {
+    ...bolt,
+    imageUrl: image("raio"),
+    faces: [{ name: "Lightning Bolt", manaCost: "{R}", typeLine: "Instant" }],
+  }),
+  boltPt: card(2, {
+    ...bolt,
+    lang: "pt",
+    printedName: "Raio",
+    faces: [{ name: "Raio", manaCost: "{R}", typeLine: "Mágica Instantânea" }],
+  }),
   boltEs: card(9, { ...bolt, lang: "es", printedName: "Rayo" }),
   /** Outra edição, só em inglês e sem foil. */
   boltClue: card(3, {
@@ -66,16 +75,18 @@ export const CARDS = {
     ...solRing,
     finishes: ["nonfoil", "foil", "etched"],
     imageUrl: image("anel"),
-    faces: [{ name: "Sol Ring", text: "{T}: Add {C}{C}." }],
+    faces: [{ name: "Sol Ring", manaCost: "{1}", typeLine: "Artifact", text: "{T}: Add {C}{C}." }],
   }),
   solRingPt: card(5, {
     ...solRing,
     lang: "pt",
     printedName: "Anel Solar",
     imageUrl: image("anel-pt"),
-    faces: [{ name: "Anel Solar", text: "{T}: Adicione {C}{C}." }],
+    faces: [
+      { name: "Anel Solar", manaCost: "{1}", typeLine: "Artefato", text: "{T}: Adicione {C}{C}." },
+    ],
   }),
-  /** Dupla face. */
+  /** Dupla face, sem versão em português. */
   delver: card(6, {
     ...delver,
     imageUrl: image("investigador"),
@@ -83,9 +94,19 @@ export const CARDS = {
     faces: [
       {
         name: "Delver of Secrets",
+        manaCost: "{U}",
+        typeLine: "Creature — Human Wizard",
+        power: "1",
+        toughness: "1",
         text: "At the beginning of your upkeep, look at the top card of your library.",
       },
-      { name: "Insectile Aberration", text: "Flying" },
+      {
+        name: "Insectile Aberration",
+        typeLine: "Creature — Human Insect",
+        power: "3",
+        toughness: "2",
+        text: "Flying",
+      },
     ],
   }),
   /** Só existe em phyrexiano. */

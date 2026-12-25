@@ -18,6 +18,10 @@ export const buttonClass = (variant: ButtonVariant) => variants[variant];
 export const textLinkClass =
   "inline-flex min-h-11 min-w-11 items-center underline underline-offset-4 disabled:opacity-60";
 
+/** Uma opção entre outras, com `aria-pressed`. A escolhida tem contorno e peso, além da cor. */
+export const optionClass =
+  "min-h-11 rounded-control px-4 aria-pressed:bg-pocket aria-pressed:font-semibold aria-pressed:inset-ring-3 aria-pressed:inset-ring-accent";
+
 export function Button({
   variant = "outline",
   className = "",

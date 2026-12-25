@@ -19,7 +19,7 @@
 
 ## 4. Comparação de cartas
 
-- [ ] 4.1 Na comparação, oferecer "Minha coleção" e "Todas as cartas" ao adicionar uma carta (REQ-CMP-06). Verificar: comparar uma carta da coleção com outra que o usuário não possui.
+- [ ] 4.1 Na comparação, oferecer os filtros da busca global quando a origem é "Todas as cartas" (REQ-CMP-06). A escolha da origem, com busca por nome, foi entregue na `card-comparison`. Verificar: filtrar por tipo e comparar uma carta da coleção com outra que o usuário não possui.
 
 ## 5. Validação
 

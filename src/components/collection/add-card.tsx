@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 
+import { useCardSearch } from "@/components/cards/use-card-search";
 import { RequiresConnection } from "@/components/offline/connection-status";
 import { ReadingWidth } from "@/components/page-main";
 import { Button, textLinkClass } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { TextField } from "@/components/ui/field";
 import { Message } from "@/components/ui/message";
 import { PageTitle } from "@/components/ui/page-title";
 import { Sheet } from "@/components/ui/sheet";
-import { addItem, listPrintings, searchCards, type StorageLocation } from "@/lib/collection-client";
+import { addItem, listPrintings, type StorageLocation } from "@/lib/collection-client";
 import { smallImage } from "@/lib/card-image";
 import { displayName } from "@/lib/collection-view";
 import type { CardMatch, Printing } from "@/server/cards/search";
@@ -29,8 +30,6 @@ import {
 } from "./item-fields";
 import { PrintingPicker } from "./printing-picker";
 import { StepPanel, useAction, useErrorText } from "./ui";
-
-const MIN_LETTERS = 3;
 
 /** Nome, depois edição, depois dados da cópia. Ao salvar, volta ao nome para a próxima carta. */
 export function AddCard({ locations: initialLocations }: { locations: StorageLocation[] }) {
@@ -134,11 +133,6 @@ export function AddCard({ locations: initialLocations }: { locations: StorageLoc
   );
 }
 
-type SearchState =
-  | { kind: "idle" | "searching" }
-  | { kind: "found"; matches: CardMatch[] }
-  | { kind: "failed"; code: string };
-
 /** Fica sempre na tela: com uma carta escolhida, serve para trocá-la por outra. */
 function CardSearch({
   floating,
@@ -159,28 +153,9 @@ function CardSearch({
   const t = useTranslations("Collection");
   const errorText = useErrorText();
   const [text, setText] = useState("");
-  const [state, setState] = useState<SearchState>({ kind: "idle" });
+  const { short, state } = useCardSearch(text);
   const [using, setUsing] = useState(false);
   const open = !floating || using;
-  const short = [...text.trim()].length < MIN_LETTERS;
-
-  useEffect(() => {
-    if (short) return;
-    // Uma resposta atrasada não pode trocar os resultados da busca mais nova.
-    let current = true;
-    const timer = setTimeout(async () => {
-      setState({ kind: "searching" });
-      const result = await searchCards(text);
-      if (!current) return;
-      setState(
-        result.ok ? { kind: "found", matches: result.data } : { kind: "failed", code: result.code },
-      );
-    }, 300);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [text, short]);
 
   return (
     <div
