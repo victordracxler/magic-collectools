@@ -41,7 +41,7 @@
 
 ## 4. Verificação final
 
-- [ ] 4.1 **Conferir o link no Gatherer real.** Abrir o endereço de 30 cartas com rulings, com ao menos duas de cada tipo: comum, dividida, de virar, dupla face, aventura, promocional, com acento e com aspas. Verificar: registrar aqui quantas aparecem no resultado e quais não. Se um tipo inteiro falhar, rever a decisão 5 do design antes do PR.
+- [ ] 4.1 **Conferir o link no Gatherer real, à mão.** Uma pessoa abre no navegador, sem script, porque os termos da Wizards proíbem a coleta automática, o endereço de 30 cartas com rulings, com ao menos duas de cada tipo: comum, dividida, de virar, dupla face, aventura, promocional, com acento e com aspas. Verificar: registrar aqui quantas aparecem no resultado e quais não. Se um tipo inteiro falhar, rever a decisão 5 do design antes do PR.
 - [ ] 4.2 **Conferir no aparelho.** O dono do projeto abre uma carta sua com rulings pelo `./scripts/celular.sh`, com e sem internet, e toca no link. Verificar: resultado e data registrados aqui.
 - [ ] 4.3 Conferir cada cenário do delta contra o que foi entregue e rodar todas as verificações do `AGENTS.md`. Verificar: lista no PR com o teste de cada um e `openspec validate --all` sem erros.
 

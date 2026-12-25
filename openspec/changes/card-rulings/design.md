@@ -25,6 +25,13 @@ Medições de 25/12/2026, com o arquivo `rulings` do Scryfall:
 
 Os rulings são ligados às cartas pelo `oracleId`, comum a todas as edições e idiomas.
 
+Regras de uso, lidas em 25/12/2026:
+
+- **O Scryfall libera os dados para apps de Magic,** com as condições de https://scryfall.com/docs/api.
+- **Os termos da Wizards proíbem coletar dados dos sites dela com robôs ou scripts sem autorização** (seção 2.2 de
+  https://company.wizards.com/en/legal/terms). Por isso, o Gatherer não serve como fonte de dados: o app só oferece o link, e
+  quem abre a página é a pessoa.
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -103,7 +110,8 @@ O link abre em outra aba, com `rel="noopener noreferrer"`. Sem conexão, vira te
 ### 6. Testes
 
 Integração cobre a carga e os dados do detalhe; unidade, o endereço do Gatherer; ponta a ponta, a seção no PC, no celular e
-sem internet. Nenhum teste automático acessa o Scryfall ou o Gatherer. O link real é conferido à mão (tarefa 4.1).
+sem internet. Nenhum teste automático acessa o Scryfall ou o Gatherer. O link real é conferido por
+uma pessoa, no navegador (tarefa 4.1), e o app nunca verifica sozinho se ele funciona.
 
 ## Risks / Trade-offs
 
@@ -111,6 +119,9 @@ sem internet. Nenhum teste automático acessa o Scryfall ou o Gatherer. O link r
   Aceito na decisão P1.
 - **[Cartas que o Gatherer ainda não tem]** → A busca abre vazia. Aconteceu no teste com cartas recentes ou não lançadas.
   Os rulings continuam no app.
+- **[Os termos da Wizards citam links em um trecho ambíguo, sobre obras derivadas]** → O nosso é um link comum para a busca
+  pública, sem copiar nem embutir a página, e o Scryfall também fornece links para o Gatherer. Se houver objeção, sai só o
+  link: os rulings não dependem dele.
 - **[A Wizards pode mudar o endereço da busca]** → Ele é montado em um só lugar.
 - **[A coleção fica mais pesada para abrir]** → A tarefa 2.2 mede o peso antes e depois.
 - **[Outras changes mexem nos mesmos arquivos]** → `global-search` e `home-page` alteram a carga; `global-search` e
