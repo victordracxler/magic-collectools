@@ -3,7 +3,8 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SNAPSHOT_VERSION, type OfflineCard, type Snapshot } from "./snapshot";
-import { claimDevice, clearDevice, readSnapshot, saveSnapshot } from "./store";
+import { claimDevice, clearDevice, readOwner, readSnapshot, saveSnapshot } from "./store";
+import { adoptTheme, chooseTheme, hasPendingTheme, themeInUse } from "./theme-choice";
 
 const card = (id: string, name = `Carta ${id}`): OfflineCard => ({
   id,
@@ -100,5 +101,33 @@ describe("cópia da coleção no aparelho", () => {
     expect(await readSnapshot()).toBeNull();
     expect(deleteCache).toHaveBeenCalled();
     expect(await saveSnapshot(snapshot([card("1")], "ana"))).toBe(false);
+  });
+  it("diz de quem é o aparelho, ou que não é de ninguém", async () => {
+    expect(await readOwner()).toBe("ana");
+    await clearDevice();
+    expect(await readOwner()).toBeUndefined();
+  });
+
+  it("sair ou entrar com outra conta apaga a escolha de tema pendente (REQ-THE-03)", async () => {
+    chooseTheme("ana", "obsidianChampagne");
+    await claimDevice("ana");
+    expect(hasPendingTheme()).toBe(true);
+
+    await clearDevice();
+    expect(hasPendingTheme()).toBe(false);
+
+    await claimDevice("ana");
+    chooseTheme("ana", "obsidianChampagne");
+    await claimDevice("bia");
+    expect(hasPendingTheme()).toBe(false);
+  });
+
+  it("assumir o aparelho não apaga o tema que a própria conta acabou de trazer", async () => {
+    adoptTheme("bia", "collectorGallery");
+    chooseTheme("bia", "obsidianChampagne");
+    await claimDevice("bia");
+
+    expect(themeInUse("bia")).toBe("obsidianChampagne");
+    expect(hasPendingTheme()).toBe(true);
   });
 });

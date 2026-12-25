@@ -6,20 +6,26 @@ import { THEME_COLORS } from "./theme-colors";
 
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 
-/** As cores declaradas no primeiro `:root` a partir do trecho dado. */
-function tokensAfter(marker: string) {
-  const start = css.indexOf(marker);
-  if (start === -1) throw new Error(`"${marker}" não está em globals.css`);
-  const block = css.slice(css.indexOf(":root", start)).split("}")[0]!;
-  return Object.fromEntries(
-    [...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/gi)].map(([, name, color]) => [name, color]),
-  );
+/** Os tokens declarados no bloco que começa em cada seletor dado, na ordem do arquivo. */
+function tokensOf(selector: string) {
+  const blocks = css.split(selector).slice(1);
+  return blocks.map((rest) => {
+    const block = rest.slice(rest.indexOf("{") + 1, rest.indexOf("}"));
+    return Object.fromEntries(
+      [...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value]),
+    );
+  });
 }
 
-const appearances = {
-  light: tokensAfter(":root"),
-  dark: tokensAfter("@media (prefers-color-scheme: dark)"),
-};
+const [light] = tokensOf(":root,");
+const [byDevice] = tokensOf('html:not(:has([data-theme="collectorGallery"]))');
+const [byChoice] = tokensOf('html:has([data-theme="obsidianChampagne"]),');
+const appearances = { light: light!, dark: byDevice! };
+
+test("a aparência escura é a mesma pelo dispositivo e pela escolha (REQ-IFC-05)", () => {
+  expect(Object.keys(byChoice!).length).toBeGreaterThan(10);
+  expect(byChoice).toEqual(byDevice);
+});
 
 /** Contraste entre duas cores, como a WCAG 2 define. */
 function contrast(one: string, other: string) {
