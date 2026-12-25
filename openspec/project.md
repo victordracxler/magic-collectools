@@ -65,7 +65,8 @@ valores) ficam lentas e confinadas à tela do celular.
   fallback; se a consulta falhar, exibe o último preço cacheado com sua data original.
 - **Auth no MVP: só e-mail e senha.** Google OAuth fica para o app final.
 - **Offline no MVP: só leitura** — visualizar a coleção, ver as imagens das cartas e
-  buscar na coleção. Gerenciar offline fica para depois.
+  buscar na coleção. A única alteração possível é a do tema (REQ-THE-03). Gerenciar offline
+  fica para depois.
 - **Imagens da câmera NÃO são salvas**; só imagens oficiais via Scryfall/Moxfield, por
   `scryfall_id` + URL oficial.
 
@@ -175,7 +176,7 @@ espanhol (pt-BR continua o principal).
 | pricing | Adaptador LigaMagic, cache, fallback, totais, histórico (pós-MVP) | Cap. 9, 14.5 |
 | import-export | CSV Manabox, listas de decks, exportação CSV/JSON | Cap. 10 |
 | interface | Navegação no PC, adaptação à largura, estados de tela, acessibilidade e aparência clara e escura | Cap. 11, 15; decisão 22/12/2026 |
-| themes | Escolha do tema claro, do escuro ou do que segue o sistema, guardada na conta (criada ao arquivar a `selectable-themes`) | Decisão 22/12/2026 |
+| themes | Escolha do tema claro, do escuro ou do que segue o sistema, guardada na conta e alterável sem internet | Decisão 22/12/2026, fora do PDF |
 | platform | PWA no MVP, APK Android depois, papéis PC/celular, offline e sincronização, idiomas da interface | Cap. 11, 14.5; decisão 21/12/2026 |
 | friends-privacy | Convites, aceite bilateral, privacidade granular, remoção | Cap. 12 |
 | friend-interests | Declaração, popup de edições, status, as duas áreas, cruzamento (pós-MVP) | Cap. 13, 14.5 |
@@ -215,10 +216,9 @@ espanhol (pt-BR continua o principal).
 | import-manabox-csv | Importação Manabox CSV e exportação CSV/JSON | import-export |
 | import-decklists | Importação de listas de decks (Moxfield/Archidekt/texto) | import-export |
 | global-search | Busca global com filtros, busca na coleção, adição pela busca e filtros na busca da comparação | search, collection, decks, card-comparison |
-| selectable-themes | Escolher entre as duas aparências da `interface-foundation` ou seguir a do sistema, com a escolha guardada na conta e alterável sem internet; design aprovado em 22/12/2026 | themes, interface, platform |
+| selectable-themes (concluída em 25/12/2026) | Escolher entre as duas aparências da `interface-foundation` ou seguir a do sistema, com a escolha guardada na conta e alterável sem internet | themes, interface, platform |
 
-Com a `card-comparison` concluída, a `decks-allocation` já pode começar; falta o design dela. A `selectable-themes`
-parte da `interface-foundation`.
+Com a `card-comparison` concluída, a `decks-allocation` já pode começar; falta o design dela.
 
 ### Changes planejadas depois do MVP
 
