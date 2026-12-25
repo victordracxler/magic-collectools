@@ -2,7 +2,7 @@
 
 Organizador de coleção e decks de **Magic: The Gathering** — no PC, pelo navegador, e no celular, por app instalado — com scan contínuo pela câmera e valor da coleção em reais.
 
-> **Status atual:** MVP aprovado em 04/12/2026. As changes [`mvp-foundation`](openspec/changes/archive/2026-12-22-mvp-foundation), [`collection-core`](openspec/changes/archive/2026-12-22-collection-core), [`interface-foundation`](openspec/changes/archive/2026-12-23-interface-foundation), [`collection-binder`](openspec/changes/archive/2026-12-23-collection-binder) e [`card-comparison`](openspec/changes/archive/2026-12-25-card-comparison) foram concluídas e arquivadas. Já existem a base do app, o Docker com banco, as contas com e-mail e senha, o app instalável, com consulta sem internet, a coleção (cadastrar, filtrar, editar e guardar cartas em locais, com uma aba para cada local), a comparação de cartas lado a lado e a base visual e de navegação, com aparência clara e escura. Com isso, a [`decks-allocation`](openspec/changes/decks-allocation), dos decks, já pode começar; falta o design dela.
+> **Status atual:** MVP aprovado em 04/12/2026. As changes [`mvp-foundation`](openspec/changes/archive/2026-12-22-mvp-foundation), [`collection-core`](openspec/changes/archive/2026-12-22-collection-core), [`interface-foundation`](openspec/changes/archive/2026-12-23-interface-foundation), [`collection-binder`](openspec/changes/archive/2026-12-23-collection-binder), [`card-comparison`](openspec/changes/archive/2026-12-25-card-comparison) e [`selectable-themes`](openspec/changes/archive/2026-12-25-selectable-themes) foram concluídas e arquivadas. Já existem a base do app, o Docker com banco, as contas com e-mail e senha, o app instalável, com consulta sem internet, a coleção (cadastrar, filtrar, editar e guardar cartas em locais, com uma aba para cada local), a comparação de cartas lado a lado e a base visual e de navegação, com tema claro, escuro ou o do sistema, à escolha de cada conta. A [`decks-allocation`](openspec/changes/decks-allocation), dos decks, já pode começar; falta o design dela.
 
 ## O problema
 
@@ -107,6 +107,7 @@ magic-collectools/
     │   ├── pricing/spec.md
     │   ├── import-export/spec.md
     │   ├── interface/spec.md
+    │   ├── themes/spec.md
     │   ├── platform/spec.md
     │   ├── friends-privacy/spec.md
     │   ├── friend-interests/spec.md
@@ -115,15 +116,14 @@ magic-collectools/
     │   ├── trade-stats/spec.md
     │   └── infra/spec.md
     └── changes/              # changes do MVP (proposal + tasks + deltas de spec)
-        ├── archive/          # changes concluídas: mvp-foundation, collection-core, interface-foundation, collection-binder e card-comparison
+        ├── archive/          # changes concluídas: mvp-foundation, collection-core, interface-foundation, collection-binder, card-comparison e selectable-themes
         ├── collection-management-ui/  # adiada para depois do MVP
         ├── decks-allocation/
         ├── scan-continuous/
         ├── pricing-ligamagic/
         ├── import-manabox-csv/
         ├── import-decklists/
-        ├── global-search/
-        └── selectable-themes/
+        └── global-search/
 ```
 
 ## Como rodar

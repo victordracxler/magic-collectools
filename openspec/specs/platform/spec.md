@@ -63,14 +63,16 @@ posterior ao MVP (REQ-PLA-09), preparada desde o início por REQ-PLA-10.
 ### Requirement: Offline no MVP é somente leitura [MVP]
 
 O sistema SHALL permitir, no MVP, offline somente leitura: visualizar a coleção,
-ver as imagens das cartas e buscar na coleção, com as informações das cartas. WHEN o
+ver as imagens das cartas e buscar na coleção, com as informações das cartas. A única
+alteração permitida offline é escolher a preferência de tema conforme REQ-THE-03: ela
+se aplica imediatamente neste dispositivo e fica pendente para sincronização. WHEN o
 aparelho está offline no MVP, THEN os botões de edição da coleção estão indisponíveis ou
 claramente sinalizados como "requer conexão", sem perda de dados ao tentar usá-los.
 Gerenciar (criar, editar, alocar, escanear para a coleção) offline fica para o app final
 (REQ-PLA-06).
 
 - **ID:** REQ-PLA-04
-- **Rastreabilidade:** HU-PLA-03 · RN-PLA-04 · CA-PLA-01 · CA-PLA-02
+- **Rastreabilidade:** HU-PLA-03 · RN-PLA-04 · CA-PLA-01 · CA-PLA-02 · decisão do dono do produto em 22/12/2026
 
 #### Scenario: Coleção offline em modo avião
 
@@ -83,6 +85,12 @@ Gerenciar (criar, editar, alocar, escanear para a coleção) offline fica para o
 - **Dado** o aparelho offline no MVP
 - **Quando** o usuário tenta editar a coleção
 - **Então** a edição está indisponível ou sinalizada como "requer conexão", sem perda de dados
+
+#### Scenario: Alterar somente a preferência de tema offline
+
+- **Dado** o usuário na página offline, sem conexão
+- **Quando** escolhe um tema
+- **Então** a escolha se aplica imediatamente e fica pendente para sincronização, sem alterar a coleção
 
 ### Requirement: Dados e imagens da coleção em cache local [MVP]
 

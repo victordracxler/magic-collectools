@@ -9,7 +9,8 @@ context: |
   Limites do MVP:
   - Login só com e-mail e senha.
   - PWA, sem APK. Scan contínuo no app instalado.
-  - Offline só para leitura: ver a coleção e as imagens e buscar na coleção.
+  - Offline só para leitura: ver a coleção e as imagens e buscar na coleção. A única alteração
+    permitida é a escolha do tema (REQ-THE-03).
   - Interface só em pt-BR.
   - Ficam para depois: Google OAuth, amigos e interesses, wishlist, trocas/vendas, estatísticas,
     cartas faltando, histórico de preços, edição offline, APK e outros idiomas.
