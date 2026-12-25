@@ -13,7 +13,7 @@ import { addItem } from "@/server/collection/items";
 import { createLocation } from "@/server/collection/locations";
 import { getDb } from "@/server/db";
 import { addCard, removeCard, updateCard } from "@/server/decks/cards";
-import { createDeck, listDecks, removeDeck, updateDeck } from "@/server/decks/decks";
+import { createDeck, getDeck, listDecks, removeDeck, updateDeck } from "@/server/decks/decks";
 
 import { clearCards, newCard, newDeck, newUser } from "../support/collection";
 import { newSession } from "../support/session";
@@ -346,6 +346,48 @@ describe("alocar cartas", () => {
     });
     expect(await allocationsOf(deck)).toEqual([]);
     expect(await allocationsOf(foreign)).toMatchObject([{ itemId: theirs, quantity: 1 }]);
+  });
+});
+
+describe("página do deck", () => {
+  it("traz cada carta no idioma da cópia, com a quantidade do deck e a possuída", async () => {
+    const oracleId = randomUUID();
+    const english = await newCard({ oracleId, typeLine: "Instant" });
+    await newCard({ oracleId, lang: "pt", printedName: "Raio", typeLine: "Instant" });
+    const { id: item } = await addItem(userId, {
+      cardId: english.id,
+      quantity: 4,
+      finish: "nonfoil",
+      language: "pt",
+    });
+    await giveItem(userId, 9);
+    const { id } = await newDeck(
+      userId,
+      "Burn",
+      { [item]: 2 },
+      { side: { [item]: 1 }, commanders: [item] },
+    );
+
+    const deck = (await getDeck(userId, id))!;
+    expect(deck).toMatchObject({ id, name: "Burn", format: "commander" });
+    expect(deck.cards.toSorted((a, b) => a.board.localeCompare(b.board))).toMatchObject([
+      {
+        card: { id: item, name: "Lightning Bolt", printedName: "Raio", quantity: 4 },
+        typeLine: "Instant",
+        board: "main",
+        quantity: 2,
+        commander: true,
+      },
+      { card: { id: item }, board: "side", quantity: 1, commander: false },
+    ]);
+  });
+
+  it("deck de outra conta não é encontrado, como um que não existe (REQ-DEC-12)", async () => {
+    const { id } = await createDeck(await newUser(), { name: "Alheio", format: "modern" });
+
+    expect(await getDeck(userId, id)).toBeNull();
+    expect(await getDeck(userId, nobody)).toBeNull();
+    expect(await getDeck(userId, "x")).toBeNull();
   });
 });
 

@@ -31,11 +31,12 @@
   - Teste que falha primeiro: com 1 cópia já em um deck, inclusive no sideboard, adicionar a outro grava e devolve `shortage` com o nome do primeiro (**CA-DEC-01**); passar do possuído em um só deck avisa sem citar outros; com cópias livres, `shortage` é nulo; adicionar de novo soma; dez adições simultâneas não perdem nenhuma; mover 1 de 4 deixa 3 e 1; aumentar também avisa, e diminuir não; o terceiro comandante é recusado, assim como um em deck Modern ou no sideboard, e mover o comandante para o sideboard retira a marca; quantidade 0 responde 400; item ou deck de outra conta responde 404, e nada muda.
   - Verificar: `npm run test:integration` passa.
 
-- [ ] 2.4 **Montar os dados da página do deck (REQ-DEC-12) [P6].**
+- [x] 2.4 **Montar os dados da página do deck (REQ-DEC-12) [P6].**
   - Arquivos: criar `src/lib/deck-view.ts` e `src/lib/deck-view.test.ts`; alterar `src/server/decks/decks.ts`, `src/server/collection/items.ts` e `tests/integration/decks.test.ts`.
   - Interface: `getDeck(userId, id)`, com nome, formato e cartas; `DeckCard = { card: OfflineCard; typeLine: string | null; board; quantity; commander }`; `groupByType(cards: DeckCard[])`, com o total de cada grupo. `listItems()` passa a aceitar um deck como filtro, para as duas telas montarem a carta do mesmo jeito.
   - Teste que falha primeiro: unidade, "Artifact Land" fica em terrenos, "Artifact Creature" em criaturas, "Instant // Land" em mágicas instantâneas, e sem tipo, em outras; comandantes e sideboard saem dos grupos; grupo vazio não aparece; integração, a carta vem no idioma da cópia, com a quantidade do deck e não a da coleção; deck de outra conta não é encontrado.
   - Verificar: `npm test` e `npm run test:integration` passam. Medir `getDeck()` com 100 cartas e registrar aqui; a meta é 300 ms.
+  - Medido em 25/12/2026, com 642 itens na coleção e 4 decks de 100 cartas, 20 vezes: `getDeck()` com mediana de 9 ms e pior caso de 37 ms; `listDecks()`, 18 ms e 29 ms.
 
 - [ ] 2.5 **Guardar a legalidade e a identidade de cor das cartas (REQ-DEC-15) [P10].**
   - Arquivos: alterar `prisma/schema.prisma`; gerar a migration `legalidade_das_cartas`; alterar `src/server/cards/scryfall.ts`, `src/server/cards/scryfall.test.ts`, `src/server/cards/sync.ts`, `tests/support/scryfall-cards.json` e `tests/integration/cards.test.ts`.

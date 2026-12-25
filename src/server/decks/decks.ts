@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { displayName } from "@/lib/collection-view";
 import { DECK_NAME_MAX, FORMAT_NAME_MAX, isCommander, toFormat, type Board } from "@/lib/decks";
-import type { OfflineCard } from "@/lib/offline/snapshot";
+import { countCopies, type DeckCard } from "@/lib/deck-view";
 
 import { CollectionError } from "../collection/errors";
 import { listItems } from "../collection/items";
@@ -31,17 +31,6 @@ export type DeckSummary = {
   side: number;
 };
 
-export type DeckCard = {
-  /** A carta como na coleção; `card.quantity` é quanto a pessoa possui. */
-  card: OfflineCard;
-  /** Tipo em inglês, que toda impressão tem. */
-  typeLine: string | null;
-  board: Board;
-  /** Cópias nesta parte do deck. */
-  quantity: number;
-  commander: boolean;
-};
-
 export type Deck = { id: string; name: string; format: string; cards: DeckCard[] };
 
 /** Decks da conta em ordem alfabética. */
@@ -55,14 +44,17 @@ export async function listDecks(userId: string): Promise<DeckSummary[]> {
       commanders: cards
         .filter(({ commander }) => commander)
         .map(({ card }) => ({ name: displayName(card), imageUrl: card.imageUrl })),
-      main: countCopies(cards, "main"),
-      side: countCopies(cards, "side"),
+      main: countCopies(cards.filter(({ board }) => board === "main")),
+      side: countCopies(cards.filter(({ board }) => board === "side")),
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { numeric: true }));
 }
 
-const countCopies = (cards: DeckCard[], board: Board) =>
-  cards.reduce((sum, card) => (card.board === board ? sum + card.quantity : sum), 0);
+/** Nulo se não existe ou é de outra conta: quem pede não sabe qual dos dois. */
+export async function getDeck(userId: string, id: string): Promise<Deck | null> {
+  if (!z.guid().safeParse(id).success) return null;
+  return (await loadDecks(userId, id))[0] ?? null;
+}
 
 /** Os decks com as cartas; com `id`, só aquele. */
 async function loadDecks(userId: string, id?: string): Promise<Deck[]> {

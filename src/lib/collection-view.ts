@@ -74,6 +74,10 @@ const byName = (a: OfflineCard, b: OfflineCard) => compare(a.name, b.name);
 const bySet = (a: OfflineCard, b: OfflineCard) =>
   compare(a.setName, b.setName) || compare(a.collectorNumber, b.collectorNumber);
 
+/** A ordem de sempre: nome em inglês e, na mesma carta, a edição. */
+export const compareCards = (a: OfflineCard, b: OfflineCard) =>
+  byName(a, b) || bySet(a, b) || compare(a.id, b.id);
+
 const COMPARE: Record<Sort, (a: OfflineCard, b: OfflineCard) => number> = {
   nome: byName,
   edicao: bySet,
@@ -99,7 +103,7 @@ export function applyView(cards: OfflineCard[], view: CollectionView): OfflineCa
         matches(view.locationId, card.location?.id ?? NO_LOCATION) &&
         [card.name, card.printedName ?? ""].some((text) => normalizeText(text).includes(name)),
     )
-    .sort((a, b) => sign * order(a, b) || byName(a, b) || bySet(a, b) || compare(a.id, b.id));
+    .sort((a, b) => sign * order(a, b) || compareCards(a, b));
 }
 
 /** Os itens de uma mesma carta, na ordem em que apareceriam sozinhos. */
