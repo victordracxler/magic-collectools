@@ -80,6 +80,21 @@ No menu da conta (`src/components/account/account-menu.tsx`), que no celular fic
 
 A transição é breve, de até 150 ms, e só acontece quando a pessoa troca a opção. `prefers-reduced-motion` a desliga. O seletor funciona por teclado e mostra a opção em uso sem depender só da cor.
 
+### 8. Ajustes feitos na implementação
+
+Em 25/12/2026. Nenhum muda requisito.
+
+- **Marca na área do app:** `ThemeSync` (`src/components/offline/theme-sync.tsx`) envolve as telas com login e `/offline`. Ele põe `data-theme`, já no HTML do servidor, e cuida do envio. As tarefas previam a marca direto no layout, mas ela precisa mudar na hora da escolha.
+- **Conta conferida antes de enviar:** a rota grava na conta da sessão, que pode já ser outra no aparelho. Por isso, o aparelho pergunta antes de quem é a sessão e só envia se for a mesma conta.
+- **Uso do `GET`:** ao reconectar ou ao abrir `/offline` com internet, o aparelho sem nada pendente pergunta à conta o tema que vale.
+- **Quando tenta de novo:** ao reconectar, ao abrir o app e antes de sair. Se a conexão voltar com um envio ainda falhando, há outra tentativa em seguida. Cada envio tem prazo de 8 segundos.
+- **Transição:** a troca usa a View Transition do navegador, que passa a tela inteira de uma aparência à outra em 150 ms, inclusive texturas e janelas. Animar as cores de cada elemento deixaria os textos atrasados. Em navegador sem o recurso, a troca é imediata.
+- **Barra do navegador:** `ThemeSync` põe a cor em uso antes das que vieram na página, porque o navegador usa a primeira que vale, e a retira ao sair do app.
+- **Amostras no seletor:** cada opção mostra uma folha do fichário nas cores do tema. `data-palette` aplica os próprios tokens à amostra, sem repetir cores.
+- **`/offline`:** o seletor fica em um botão “Tema”, no cabeçalho, para não depender de rolar a coleção. O botão e “Conta” usam o mesmo componente, `HeaderMenu`.
+- **Aviso de pendência:** enquanto a escolha não chega à conta, o seletor diz que ela já vale no aparelho e vai para a conta quando houver conexão (REQ-IFC-03).
+- **Precisão da hora:** o tempo de rede do envio conta como parte da escolha. Duas escolhas em aparelhos diferentes, com menos de um instante entre elas, podem se inverter.
+
 ## Decisões do dono do projeto
 
 ### Já decidido
