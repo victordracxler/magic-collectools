@@ -1,3 +1,4 @@
+import type { Snapshot } from "@/lib/offline/snapshot";
 import type { CardMatch, Printing } from "@/server/cards/search";
 import type { ItemInput } from "@/server/collection/items";
 
@@ -28,6 +29,8 @@ async function change<T>(method: string, path: string, body?: object) {
   if (result.ok) window.dispatchEvent(new Event(COLLECTION_CHANGED));
   return result;
 }
+
+export const listCollection = () => call<Snapshot>("/api/colecao");
 
 export const searchCards = (name: string) =>
   call<CardMatch[]>(`/api/cartas?${new URLSearchParams({ nome: name })}`);

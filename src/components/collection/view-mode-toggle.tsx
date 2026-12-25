@@ -2,11 +2,9 @@
 
 import { useTranslations } from "next-intl";
 
-import { useGrouping, useViewMode } from "./use-view-mode";
+import { optionClass } from "@/components/ui/button";
 
-// O que está escolhido tem contorno e peso, além da cor.
-const optionClass =
-  "min-h-11 rounded-control px-4 aria-pressed:bg-pocket aria-pressed:font-semibold aria-pressed:inset-ring-3 aria-pressed:inset-ring-accent";
+import { useGrouping, useViewMode } from "./use-view-mode";
 
 /** Agrupar edições e trocar entre lista e grade; as escolhas valem também sem internet. */
 export function ViewModeToggle() {

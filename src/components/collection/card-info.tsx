@@ -81,7 +81,9 @@ export function CardFaces({
   large = false,
   missing,
 }: {
-  card: OfflineCard;
+  card: Pick<OfflineCard, "name" | "printedName" | "imageUrl" | "imageBackUrl"> & {
+    setName?: string;
+  };
   /** O verso está à mostra. */
   back: boolean;
   onBack: (back: boolean) => void;
