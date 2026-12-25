@@ -8,7 +8,7 @@
 
 ## 2. Criação do deck
 
-- [ ] 2.1 Criar o deck com o formato escolhido; marcar cada carta como possuída/alocada ou faltante (CA-IMP-02).
+- [ ] 2.1 Criar o deck com o formato escolhido; marcar cada carta como possuída/alocada ou faltante (CA-IMP-02). Decidir no design se as faltantes entram como cartas de fora da coleção (REQ-DEC-16).
 - [ ] 2.2 Aviso de alocação acima do possuído sem bloquear a criação do deck.
 - [ ] 2.3 Resumo prévio com linhas não reconhecidas e motivos.
 

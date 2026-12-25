@@ -40,7 +40,7 @@
 ## 4. Verificação final
 
 - [x] 4.1 Conferir cada cenário do delta, o README e `openspec/project.md`. Verificado: lista em https://github.com/victordracxler/magic-collectools/pull/47.
-- [x] 4.2 O dono do projeto completa um deck real com terrenos básicos e uma carta que não tem. Verificado no PC pelo dono do projeto em 25/12/2026, com tudo certo. No celular, só os testes automáticos rodaram.
+- [x] 4.2 O dono do projeto completa um deck real com terrenos básicos e uma carta que não tem. Verificado pelo dono do projeto em 25/12/2026, no PC e no celular, com tudo certo.
 
 ### Cenários conferidos
 

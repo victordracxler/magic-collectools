@@ -16,7 +16,7 @@
 
 ## 3. Totais
 
-- [ ] 3.1 Total da coleção e de cada deck; cartas sem preço contadas à parte (CA-PRE-02). O total do deck (REQ-DEC-07) veio da `decks-allocation` (decisão P1 do design dela) e aparece na página do deck. Verificar: abrir um deck com uma carta com preço e outra sem.
+- [ ] 3.1 Total da coleção e de cada deck; cartas sem preço contadas à parte (CA-PRE-02). O total do deck (REQ-DEC-07) veio da `decks-allocation` (decisão P1 do design dela) e aparece na página do deck. Decidir no design se as cartas de fora da coleção (REQ-DEC-16) entram nesse total. Verificar: abrir um deck com uma carta com preço e outra sem.
 - [ ] 3.2 Confirmar: nenhum alerta de preço em nenhuma situação.
 
 ## 4. Validação
