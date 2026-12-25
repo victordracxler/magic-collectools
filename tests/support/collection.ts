@@ -42,16 +42,27 @@ export function newCard(changes: Partial<Parameters<typeof createCard>[0]> = {})
 const createCard = (data: Parameters<ReturnType<typeof getDb>["card"]["create"]>[0]["data"]) =>
   getDb().card.create({ data });
 
-/** Deck com cópias de itens; ainda não há tela nem rota para criá-lo. */
-export function newDeck(userId: string, name: string, copies: Record<string, number>) {
+/** Um deck criado direto no banco; em `copies`, as cópias de cada item entre as principais. */
+export function newDeck(
+  userId: string,
+  name: string,
+  copies: Record<string, number>,
+  { side = {}, commanders = [] }: { side?: Record<string, number>; commanders?: string[] } = {},
+) {
+  const toRows = (board: string, quantities: Record<string, number>) =>
+    Object.entries(quantities).map(([itemId, quantity]) => ({
+      itemId,
+      quantity,
+      board,
+      commander: board === "main" && commanders.includes(itemId),
+    }));
   return getDb().deck.create({
     data: {
       userId,
       name,
+      nameKey: normalizeText(name),
       format: "commander",
-      allocations: {
-        create: Object.entries(copies).map(([itemId, quantity]) => ({ itemId, quantity })),
-      },
+      allocations: { create: [...toRows("main", copies), ...toRows("side", side)] },
     },
   });
 }

@@ -138,6 +138,13 @@ const db = () =>
     adapter: new PrismaPg({ connectionString: testEnv("_e2e").DATABASE_URL }),
   }));
 
+/** Sem acento e em minúsculas, como o app compara os nomes. */
+const toKey = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
 /** Roda uma vez, antes de todos os testes, com o servidor já no ar e o banco migrado. */
 export default async function seedCards() {
   await db().collectionItem.deleteMany();
@@ -145,15 +152,7 @@ export default async function seedCards() {
   await db().card.createMany({
     data: Object.values(CARDS).map((one) => {
       const row = one as unknown as typeof one & { name: string };
-      const search = [row.name, row.printedName ?? ""]
-        .map((text) =>
-          text
-            .normalize("NFD")
-            .replace(/\p{Diacritic}/gu, "")
-            .toLowerCase(),
-        )
-        .filter(Boolean)
-        .join("\n");
+      const search = [row.name, row.printedName ?? ""].map(toKey).filter(Boolean).join("\n");
       return { ...row, search } as never;
     }),
   });
@@ -170,16 +169,18 @@ type SampleItem = {
   condition?: string;
   language?: string;
   location?: string;
-  /** Cópias por deck, pelo nome. Ainda não há tela para criar decks. */
+  /** Cópias por deck, pelo nome; o deck é criado se ainda não existir. */
   decks?: Record<string, number>;
 };
+
+const createDeck = (userId: string, name: string) =>
+  db().deck.create({ data: { userId, name, nameKey: toKey(name), format: "commander" } });
 
 /** Põe itens direto na coleção de uma conta. */
 export async function giveItems(email: string, items: SampleItem[]) {
   const { id: userId } = await db().user.findUniqueOrThrow({ where: { email } });
   const findDeck = async (name: string) =>
-    (await db().deck.findFirst({ where: { userId, name } })) ??
-    (await db().deck.create({ data: { userId, name, format: "commander" } }));
+    (await db().deck.findFirst({ where: { userId, name } })) ?? (await createDeck(userId, name));
 
   for (const { card: key, location, decks = {}, ...attributes } of items) {
     const nameKey = location?.toLowerCase();
@@ -264,6 +265,6 @@ export const deleteItem = (id: string) => db().collectionItem.delete({ where: { 
 /** Aloca uma cópia a um deck por fora, como outra aba faria. */
 export async function allocate(itemId: string, name: string) {
   const { userId } = await db().collectionItem.findUniqueOrThrow({ where: { id: itemId } });
-  const deck = await db().deck.create({ data: { userId, name, format: "commander" } });
+  const deck = await createDeck(userId, name);
   await db().allocation.create({ data: { deckId: deck.id, itemId, quantity: 1 } });
 }

@@ -184,24 +184,17 @@ describe("cópias e decks (REQ-CMP-03 e 05)", () => {
     expect((await compareOne(card.id)).owned).toBe(3);
   });
 
-  it("soma as cópias de cada deck e separa dois decks de mesmo nome", async () => {
+  it("soma as cópias de cada deck e de cada parte dele", async () => {
     const card = await newCard();
     const [near, played] = [await give(userId, card.id, 1), await give(userId, card.id, 1, "SP")];
-    await newDeck(userId, "Vermelho", { [near.id]: 1, [played.id]: 2 });
-    await newDeck(userId, "Azul", { [near.id]: 1 });
+    await newDeck(userId, "Vermelho", { [near.id]: 1, [played.id]: 1 }, { side: { [near.id]: 1 } });
     await newDeck(userId, "Azul", { [near.id]: 4 });
     await newDeck(userId, "Sem a carta", {});
 
-    const { decks } = await compareOne(card.id);
-    expect(decks).toHaveLength(3);
-    expect(decks).toEqual(
-      expect.arrayContaining([
-        { name: "Azul", quantity: 1 },
-        { name: "Azul", quantity: 4 },
-        { name: "Vermelho", quantity: 3 },
-      ]),
-    );
-    expect(decks.at(-1)!.name).toBe("Vermelho");
+    expect((await compareOne(card.id)).decks).toEqual([
+      { name: "Azul", quantity: 4 },
+      { name: "Vermelho", quantity: 3 },
+    ]);
   });
 
   it("com o mesmo endereço, cada conta recebe as próprias cópias e os próprios decks", async () => {

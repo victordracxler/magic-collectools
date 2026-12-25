@@ -19,17 +19,21 @@ export function writeCollection<T>(userId: string, run: (db: Transaction) => Pro
 }
 
 /**
- * Junta itens que ficaram idênticos: soma quantidades e alocações no que fica e apaga o outro.
+ * Junta itens que ficaram idênticos: soma quantidades e alocações no que fica e apaga o outro. Cada
+ * parte do deck soma em separado, e a carta que sobra é comandante se uma das duas era.
  * `pairs` é uma consulta com as colunas `from` e `to`, em que cada item aparece em um só par: dois
  * `from` para o mesmo `to` perderiam cópias.
  */
 export async function mergeItems(db: Transaction, pairs: Prisma.Sql) {
   await db.$executeRaw`
-    INSERT INTO "allocation" ("deckId", "itemId", "quantity")
-    SELECT "allocation"."deckId", "pair"."to", "allocation"."quantity"
+    INSERT INTO "allocation" ("deckId", "itemId", "board", "quantity", "commander")
+    SELECT "allocation"."deckId", "pair"."to", "allocation"."board", "allocation"."quantity",
+      "allocation"."commander"
     FROM "allocation" JOIN (${pairs}) AS "pair" ON "pair"."from" = "allocation"."itemId"
-    ON CONFLICT ("deckId", "itemId")
-    DO UPDATE SET "quantity" = "allocation"."quantity" + excluded."quantity"`;
+    ON CONFLICT ("deckId", "itemId", "board")
+    DO UPDATE SET
+      "quantity" = "allocation"."quantity" + excluded."quantity",
+      "commander" = "allocation"."commander" OR excluded."commander"`;
   await db.$executeRaw`
     UPDATE "collection_item" AS "kept"
     SET "quantity" = "kept"."quantity" + "gone"."quantity", "updatedAt" = now()
