@@ -21,6 +21,11 @@ export type RuleCard = {
 };
 
 type Counted = { name: string; count: number; limit: number };
+type Checked = Counted & { oracleId: string };
+
+/** Problemas de uma carta, e não do deck inteiro, do mais forte ao mais fraco. */
+const CARD_PROBLEMS = ["banned", "notLegal", "restricted", "copies", "offColor"] as const;
+export type CardProblem = (typeof CARD_PROBLEMS)[number];
 
 /** Um motivo, que a tela traduz. */
 export type Problem =
@@ -63,8 +68,16 @@ export function deckSize(format: string): { min: number; exact: boolean } | unde
 export const usesSideboard = (format: string) => !isListed(format) || RULES[format].side !== null;
 
 /** Confere o deck pelas regras do formato. Só informa: nada é gravado nem impedido. */
-export function checkDeck(format: string, cards: RuleCard[]): DeckCheck {
-  if (!isListed(format)) return { status: "unchecked", problems: [], missingData: false };
+export function checkDeck(
+  format: string,
+  cards: RuleCard[],
+): DeckCheck & {
+  /** Os problemas de cada carta conferida, por `oracleId`; as corretas ficam de fora. */
+  flagged: Map<string, CardProblem[]>;
+} {
+  if (!isListed(format)) {
+    return { status: "unchecked", problems: [], missingData: false, flagged: new Map() };
+  }
   const rules = RULES[format];
   const main = cards.filter(({ board }) => board === "main");
   const checked = rules.side === null ? main : cards;
@@ -72,15 +85,29 @@ export function checkDeck(format: string, cards: RuleCard[]): DeckCheck {
   const byCard = [...Map.groupBy(checked, ({ oracleId }) => oracleId).values()].map((same) => ({
     ...same[0]!,
     count: countCopies(same),
+    limit: Infinity,
     // As edições podem diferir, e uma não permitida basta para apontar a carta.
     is: (legality: Legality) => same.some(({ legalities }) => legalities?.[format] === legality),
   }));
-  const named = (code: "banned" | "notLegal" | "offColor", found: { name: string }[]) =>
-    found.length > 0 ? [{ code, cards: found.map(({ name }) => name) }] : [];
-  const counted = (code: "copies" | "restricted", found: Counted[]) =>
-    found.length > 0
-      ? [{ code, cards: found.map(({ name, count, limit }) => ({ name, count, limit })) }]
-      : [];
+  const found: Record<CardProblem, Checked[]> = {
+    banned: byCard.filter((card) => card.is("banned")),
+    notLegal: byCard.filter((card) => card.is("not_legal")),
+    restricted: byCard
+      .filter((card) => card.is("restricted") && card.count > 1)
+      .map((card) => ({ ...card, limit: 1 })),
+    copies: byCard
+      // De uma banida nenhuma cópia vale, e a restrita já tem o próprio motivo.
+      .filter((card) => !isBasicLand(card) && !card.is("banned") && !card.is("restricted"))
+      .map((card) => ({ ...card, limit: ownLimit(card.text) ?? rules.copies }))
+      .filter(({ count, limit }) => count > limit),
+    offColor: rules.commander ? findOffColor(byCard, commanders) : [],
+  };
+  const flagged = new Map<string, CardProblem[]>();
+  for (const code of CARD_PROBLEMS) {
+    for (const { oracleId } of found[code]) {
+      flagged.set(oracleId, [...(flagged.get(oracleId) ?? []), code]);
+    }
+  }
 
   const mainCount = countCopies(main);
   const sideCount = countCopies(cards) - mainCount;
@@ -91,29 +118,11 @@ export function checkDeck(format: string, cards: RuleCard[]): DeckCheck {
     ...(rules.side !== null && sideCount > rules.side
       ? [{ code: "sideTooMany" as const, count: sideCount, limit: rules.side }]
       : []),
-    ...named(
-      "banned",
-      byCard.filter((card) => card.is("banned")),
+    ...CARD_PROBLEMS.filter((code) => found[code].length > 0).map((code): Problem =>
+      code === "copies" || code === "restricted"
+        ? { code, cards: found[code].map(({ name, count, limit }) => ({ name, count, limit })) }
+        : { code, cards: found[code].map(({ name }) => name) },
     ),
-    ...named(
-      "notLegal",
-      byCard.filter((card) => card.is("not_legal")),
-    ),
-    ...counted(
-      "restricted",
-      byCard
-        .filter((card) => card.is("restricted") && card.count > 1)
-        .map((card) => ({ ...card, limit: 1 })),
-    ),
-    ...counted(
-      "copies",
-      byCard
-        // De uma banida nenhuma cópia vale, e a restrita já tem o próprio motivo.
-        .filter((card) => !isBasicLand(card) && !card.is("banned") && !card.is("restricted"))
-        .map((card) => ({ ...card, limit: ownLimit(card.text) ?? rules.copies }))
-        .filter(({ count, limit }) => count > limit),
-    ),
-    ...named("offColor", rules.commander ? findOffColor(byCard, commanders) : []),
   ];
   const incomplete: Problem[] = [
     ...(mainCount < rules.min
@@ -126,6 +135,7 @@ export function checkDeck(format: string, cards: RuleCard[]): DeckCheck {
     status: illegal.length > 0 ? "illegal" : incomplete.length > 0 ? "incomplete" : "ok",
     problems: [...illegal, ...incomplete],
     missingData: checked.some(({ legalities }) => legalities === null),
+    flagged,
   };
 }
 

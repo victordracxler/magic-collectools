@@ -40,6 +40,7 @@ describe("quantas cartas", () => {
       status: "ok",
       problems: [],
       missingData: false,
+      flagged: new Map(),
     });
     expect(checkDeck("commander", [commander(), forest(98)])).toMatchObject({
       status: "incomplete",
@@ -93,6 +94,7 @@ describe("comandante", () => {
       status: "incomplete",
       problems: [{ code: "noCommander" }],
       missingData: false,
+      flagged: new Map(),
     });
   });
 
@@ -243,6 +245,7 @@ test("um formato escrito em “Outro” não é conferido", () => {
     status: "unchecked",
     problems: [],
     missingData: false,
+    flagged: new Map(),
   });
 });
 
@@ -259,6 +262,7 @@ describe("com a base ainda sem os dados novos", () => {
       status: "ok",
       problems: [],
       missingData: true,
+      flagged: new Map(),
     });
   });
 
@@ -294,4 +298,28 @@ test("a tela sabe o tamanho e se há sideboard em cada formato", () => {
   expect(deckSize("modern")).toEqual({ min: 60, exact: false });
   expect(deckSize("Premodern")).toBeUndefined();
   expect(["commander", "modern", "Premodern"].map(usesSideboard)).toEqual([false, true, true]);
+});
+
+test("cada carta traz os próprios motivos, e as corretas, nenhum (REQ-DEC-14)", () => {
+  const { flagged } = checkDeck(
+    "commander",
+    commanderDeck(
+      card("Black Lotus", { legalities: everywhere("banned"), colorIdentity: ["U"] }),
+      card("Un-carta", { legalities: everywhere("not_legal") }),
+      card("Sol Ring", { quantity: 2 }),
+      card("Raio", { colorIdentity: ["R"] }),
+      card("Reserva", { board: "side", legalities: everywhere("banned") }),
+    ),
+  );
+  expect(Object.fromEntries(flagged)).toEqual({
+    "Black Lotus": ["banned", "offColor"],
+    "Un-carta": ["notLegal"],
+    "Sol Ring": ["copies"],
+    Raio: ["offColor"],
+  });
+
+  const restricted = card("Ancestral", { quantity: 2, legalities: everywhere("restricted") });
+  expect(checkDeck("vintage", modernDeck(restricted)).flagged).toEqual(
+    new Map([["Ancestral", ["restricted"]]]),
+  );
 });

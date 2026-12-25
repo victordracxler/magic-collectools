@@ -1,4 +1,5 @@
 import { compareCards } from "./collection-view";
+import type { CardProblem } from "./deck-rules";
 import type { Board } from "./decks";
 import type { OfflineCard } from "./offline/snapshot";
 
@@ -12,6 +13,8 @@ export type DeckCard = {
   /** Cópias nesta parte do deck. */
   quantity: number;
   commander: boolean;
+  /** O que esta carta infringe no formato do deck; vazia se nada. */
+  problems: CardProblem[];
 };
 
 /** Ordem em que o tipo decide o grupo: um terreno artefato é terreno. */

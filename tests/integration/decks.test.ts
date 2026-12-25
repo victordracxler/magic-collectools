@@ -412,6 +412,38 @@ describe("página do deck", () => {
     expect(await stored()).toEqual(before);
   });
 
+  it("marca a carta com problema nas duas partes, mas não no sideboard de Commander", async () => {
+    const legalities = { modern: "banned", commander: "banned" };
+    const item = await giveItem(userId, 2, { name: "Banida", legalities });
+    const other = await giveItem(userId, 1, {
+      legalities: { modern: "legal", commander: "legal" },
+    });
+    const { id } = await createDeck(userId, { name: "Misto", format: "modern" });
+    await addCard(userId, id, { itemId: item, quantity: 1, board: "main" });
+    await addCard(userId, id, { itemId: item, quantity: 1, board: "side" });
+    await addCard(userId, id, { itemId: other, quantity: 1, board: "main" });
+    const marks = async () =>
+      (await getDeck(userId, id))!.cards
+        .map(({ card, board, problems }) => [
+          card.id === item ? "banida" : "outra",
+          board,
+          problems,
+        ])
+        .sort();
+
+    expect(await marks()).toEqual([
+      ["banida", "main", ["banned"]],
+      ["banida", "side", ["banned"]],
+      ["outra", "main", []],
+    ]);
+    await updateDeck(userId, id, { format: "commander" });
+    expect(await marks()).toEqual([
+      ["banida", "main", ["banned"]],
+      ["banida", "side", []],
+      ["outra", "main", []],
+    ]);
+  });
+
   it("cita a carta pelo nome da tela e lê o limite próprio do texto em inglês", async () => {
     const text = "A deck can have up to nine cards named Nazgûl.";
     const nazgul = { oracleId: randomUUID(), name: "Nazgûl", legalities: { modern: "legal" } };

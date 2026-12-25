@@ -164,6 +164,10 @@ Só técnicos ou de disposição; nenhum muda os requisitos. Registrados em 25/1
   sem conferência ou com a legalidade antiga. Na base carregada em 25/12/2026, todas as edições de uma carta têm a mesma.
 - **Carta banida ou restrita não aparece também como repetida:** o motivo mais forte já diz o que fazer. "Repetida" só
   é usada quando o limite é uma cópia; nos outros casos, o motivo é "Acima do limite de cópias".
+- **As cartas com problema são marcadas na lista e na grade,** a pedido do dono do projeto em 25/12/2026, além dos motivos no
+  alto; REQ-DEC-14 mudou junto. Na lista, o motivo fica sob o nome; na grade, abaixo da imagem, com o contorno do bolso
+  na cor de alerta, porque nada cobre a imagem oficial. Os comandantes no alto seguem a grade. O sideboard de Commander não
+  é marcado, porque não é conferido.
 - **A página de não encontrado ganhou uma versão dentro do app,** com o mesmo conteúdo: a geral repetiria o cabeçalho.
 - **`Dialog` passou a aceitar `data-autofocus`.** O `autoFocus` do React age antes de a janela abrir, e ela o desfaz.
 - **Os campos de quantidade e de lista ou grade** saíram de `item-fields.tsx` e `view-mode-toggle.tsx` para servir também

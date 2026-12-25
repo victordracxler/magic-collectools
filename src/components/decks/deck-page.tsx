@@ -28,7 +28,7 @@ import { DeckCardPicker } from "./deck-card-picker";
 import { CardGroup, CardList, TypeGroups } from "./deck-cards";
 import { DeckEdge } from "./deck-edge";
 import { DeckForm } from "./deck-form";
-import { DeckReport, DeckTag } from "./deck-status";
+import { CardMark, DeckReport, DeckTag } from "./deck-status";
 import { DeckSize, useFormatName } from "./ui";
 
 /** A janela aberta sobre o deck. */
@@ -226,7 +226,7 @@ function Commanders({ cards, onOpen }: { cards: DeckCard[]; onOpen: (card: DeckC
             onClick={() => onOpen(one)}
             className="block w-full rounded-pocket text-left"
           >
-            <CardPocket>
+            <CardPocket flagged={one.problems.length > 0}>
               <CardImage
                 key={one.card.imageUrl}
                 sources={[one.card.imageUrl]}
@@ -234,6 +234,11 @@ function Commanders({ cards, onOpen }: { cards: DeckCard[]; onOpen: (card: DeckC
               >
                 <span className="font-medium break-words">{displayName(one.card)}</span>
               </CardImage>
+              {one.problems.length > 0 && (
+                <span className="mt-1.5 block">
+                  <CardMark problems={one.problems} />
+                </span>
+              )}
             </CardPocket>
           </button>
         </li>

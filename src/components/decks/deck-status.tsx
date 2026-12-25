@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 
-import type { DeckCheck, Problem } from "@/lib/deck-rules";
+import type { CardProblem, DeckCheck, Problem } from "@/lib/deck-rules";
 import { isCommander } from "@/lib/decks";
 
 import { useFormatName } from "./ui";
@@ -23,6 +23,37 @@ export function DeckTag({ status }: { status: DeckCheck["status"] }) {
       className={`inline-block shrink-0 rounded-[5px] border px-2 text-sm leading-6 font-semibold ${TAGS[status]}`}
     >
       {t(status)}
+    </span>
+  );
+}
+
+/** O que uma carta infringe, junto dela; os motivos completos ficam no alto do deck. */
+export function CardMark({ problems }: { problems: CardProblem[] }) {
+  const t = useTranslations("Decks.marks");
+  if (problems.length === 0) return null;
+  return (
+    <span
+      data-card-problems
+      className="flex items-start gap-1.5 text-sm leading-5 font-semibold text-danger"
+    >
+      <svg
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className="mt-[3px] size-3.5 shrink-0"
+      >
+        <circle cx="8" cy="8" r="6.5" />
+        <path d="M3.5 3.5l9 9" />
+      </svg>
+      <span className="min-w-0">
+        {problems.map((problem) => (
+          <span key={problem} className="block">
+            {t(problem)}
+          </span>
+        ))}
+      </span>
     </span>
   );
 }

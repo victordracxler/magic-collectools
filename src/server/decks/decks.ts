@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { Prisma, type Card } from "@/generated/prisma/client";
 import { compareCards, displayName } from "@/lib/collection-view";
-import { checkDeck, type DeckCheck, type RuleCard } from "@/lib/deck-rules";
+import { checkDeck, usesSideboard, type DeckCheck, type RuleCard } from "@/lib/deck-rules";
 import { DECK_NAME_MAX, FORMAT_NAME_MAX, isCommander, toFormat, type Board } from "@/lib/decks";
 import { countCopies, groupByType, type DeckCard, type TypeGroup } from "@/lib/deck-view";
 
@@ -117,10 +117,16 @@ async function loadDecks(userId: string, id?: string): Promise<LoadedDeck[]> {
         return card ? [{ ...one, card, board: board as Board, data: rulesOf(item.card) }] : [];
       })
       .sort((a, b) => compareCards(a.card, b.card));
+    const { flagged, ...check } = checkDeck(deck.format, cards.map(toRuleCard));
+    const isChecked = (board: Board) => board === "main" || usesSideboard(deck.format);
     return {
       ...deck,
-      cards: cards.map(({ data, ...card }) => ({ ...card, typeLine: data.typeLine })),
-      check: checkDeck(deck.format, cards.map(toRuleCard)),
+      cards: cards.map(({ data, ...one }) => ({
+        ...one,
+        typeLine: data.typeLine,
+        problems: (isChecked(one.board) && flagged.get(one.card.oracleId)) || [],
+      })),
+      check,
     };
   });
 }
@@ -158,7 +164,7 @@ function toRuleCard({
   card,
   data,
   ...one
-}: Omit<DeckCard, "typeLine"> & {
+}: Omit<DeckCard, "typeLine" | "problems"> & {
   data: RulesData;
 }): RuleCard {
   return {

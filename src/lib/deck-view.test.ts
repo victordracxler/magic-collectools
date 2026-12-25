@@ -31,6 +31,7 @@ const deckCard = (name: string, typeLine: string | null, changes: Partial<DeckCa
     board: "main",
     quantity: 1,
     commander: false,
+    problems: [],
     ...changes,
   }) satisfies DeckCard;
 const names = (cards: DeckCard[]) => cards.map(({ card }) => card.name);

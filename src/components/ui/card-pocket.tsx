@@ -8,6 +8,7 @@ export function CardPocket({
   fill = false,
   small = false,
   selected = false,
+  flagged = false,
   children,
 }: {
   /** Em uma grade, ocupa a altura toda, para os bolsos da mesma fileira ficarem iguais. */
@@ -16,6 +17,8 @@ export function CardPocket({
   small?: boolean;
   /** O contorno fica por dentro, onde a carta não chega. */
   selected?: boolean;
+  /** O mesmo contorno, na cor de alerta: a carta tem um problema, dito em texto por perto. */
+  flagged?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -25,7 +28,13 @@ export function CardPocket({
         small
           ? "rounded-[5px] p-[2px]"
           : "rounded-pocket bg-linear-to-b from-(--pocket-shine) to-transparent to-[2rem] p-[7px]"
-      } ${fill ? "h-full" : ""} ${selected ? "inset-ring-3 inset-ring-accent" : ""}`}
+      } ${fill ? "h-full" : ""} ${
+        selected
+          ? "inset-ring-3 inset-ring-accent"
+          : flagged
+            ? "inset-ring-3 inset-ring-danger"
+            : ""
+      }`}
     >
       {children}
     </span>

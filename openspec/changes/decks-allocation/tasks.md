@@ -83,6 +83,11 @@
   - Teste que falha primeiro: a etiqueta aparece na lista de decks e no detalhe; os motivos citam as cartas pelo nome da tela; adicionar uma carta repetida grava e muda a etiqueta na hora, e retirá-la a desfaz; o aviso de falta de cópias e o do formato aparecem juntos sem se confundir; "Premodern" não tem etiqueta e diz que não é conferido; com a base sem os dados novos, a tela diz o que não foi conferido; a data dos dados está visível; a etiqueta é lida por leitores de tela e tem contraste suficiente nos dois temas.
   - Verificar: `npm run build && npm run test:e2e` passa em PC e celular, e capturas nos dois temas vão no PR.
 
+- [x] 3.7 **Marcar as cartas com problema na lista e na grade (REQ-DEC-14).** Pedido do dono do projeto em 25/12/2026.
+  - Arquivos: alterar `src/lib/deck-rules.ts`, `src/lib/deck-view.ts`, `src/server/decks/decks.ts`, `src/components/ui/card-pocket.tsx`, `src/components/decks/deck-status.tsx`, `src/components/decks/deck-cards.tsx`, `src/components/decks/deck-page.tsx`, `src/messages/pt-BR.json` e os testes deles.
+  - Teste que falha primeiro: unidade, cada carta traz os próprios motivos, e uma correta não traz nenhum; integração, a carta banida é marcada nas duas partes, mas não no sideboard de Commander; tela, só a carta com problema é marcada, na lista e na grade, e o motivo continua no alto; corrigir o deck retira a marca.
+  - Verificar: `npm test`, `npm run test:integration` e `npm run build && npm run test:e2e` passam em PC e celular.
+
 ## 4. Verificação final
 
 - [x] 4.1 **Conferir na tela os avisos que a `collection-core` só comprovou por teste.** Com decks criados pela tela: reduzir a coleção abaixo do alocado (CA-COL-01) e ver o deck como local da carta (CA-COL-02). Verificar: testes em `tests/e2e/decks.spec.ts` passam em PC e celular.
@@ -118,6 +123,7 @@ Para copiar no PR (tarefa 4.3).
 | REQ-DEC-14 · Deck em montagem | e2e "com 62 cartas, está incompleto e faltam 38" |
 | REQ-DEC-14 · Cartas demais | unidade "Commander pede exatamente 100, com os comandantes" |
 | REQ-DEC-14 · Corrigir o deck | unidade "Commander pede exatamente 100, com os comandantes"; e2e "adicionar uma repetida grava e muda a etiqueta na hora; retirá-la a desfaz" |
+| REQ-DEC-14 · Carta com problema marcada | e2e "a carta com problema é marcada na lista e na grade, com o motivo ainda no alto"; integração "marca a carta com problema nas duas partes, mas não no sideboard de Commander" |
 | REQ-DEC-14 · Formato sem regras conhecidas | e2e "“Premodern” não tem etiqueta e diz que não é conferido" |
 | REQ-DEC-15 · Básico repetido | unidade "terrenos básicos se repetem à vontade, inclusive os nevados e Wastes" |
 | REQ-DEC-15 · Não básico repetido | unidade "duas edições de um terreno não básico somam" |

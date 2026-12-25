@@ -8,6 +8,8 @@ import { CardPocket } from "@/components/ui/card-pocket";
 import { displayName } from "@/lib/collection-view";
 import type { DeckCard, TypeGroup } from "@/lib/deck-view";
 
+import { CardMark } from "./deck-status";
+
 type Mode = "list" | "grid";
 /** As medidas são da folha, e não da tela. */
 const COLUMNS = "gap-x-8 @2xl:columns-2 @5xl:columns-3";
@@ -103,7 +105,7 @@ const keyOf = ({ card, board }: DeckCard) => `${card.id}|${board}`;
 function CardRow({ card: one, onOpen }: { card: DeckCard; onOpen: OnOpen }) {
   const t = useTranslations("Decks");
   const tCollection = useTranslations("Collection");
-  const { card, quantity } = one;
+  const { card, quantity, problems } = one;
   return (
     <button
       type="button"
@@ -114,8 +116,11 @@ function CardRow({ card: one, onOpen }: { card: DeckCard; onOpen: OnOpen }) {
         <span aria-hidden="true">{quantity}</span>
         <span className="sr-only">{t("size", { count: quantity })}</span>
       </span>{" "}
-      <span className="min-w-0 flex-1 truncate" title={displayName(card)}>
-        {displayName(card)}
+      <span className={`min-w-0 flex-1 ${problems.length > 0 ? "py-1" : ""}`}>
+        <span className="block truncate" title={displayName(card)}>
+          {displayName(card)}
+        </span>{" "}
+        <CardMark problems={problems} />
       </span>{" "}
       <span className="shrink-0 pr-1 text-sm text-muted tabular-nums">
         {tCollection("printing", {
@@ -129,14 +134,14 @@ function CardRow({ card: one, onOpen }: { card: DeckCard; onOpen: OnOpen }) {
 
 function CardTile({ card: one, onOpen }: { card: DeckCard; onOpen: OnOpen }) {
   const t = useTranslations("Decks");
-  const { card, quantity } = one;
+  const { card, quantity, problems } = one;
   return (
     <button
       type="button"
       onClick={() => onOpen(one)}
       className="block h-full w-full rounded-pocket text-left"
     >
-      <CardPocket fill>
+      <CardPocket fill flagged={problems.length > 0}>
         <CardImage
           key={card.imageUrl}
           sources={[card.imageUrl]}
@@ -154,7 +159,8 @@ function CardTile({ card: one, onOpen }: { card: DeckCard; onOpen: OnOpen }) {
             {quantity}
           </span>
           <span className="sr-only">{t("size", { count: quantity })}</span>
-        </span>
+        </span>{" "}
+        <CardMark problems={problems} />
       </CardPocket>
     </button>
   );

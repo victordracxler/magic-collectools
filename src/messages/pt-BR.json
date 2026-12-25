@@ -330,6 +330,13 @@
       "date": "Conferido com os dados do Scryfall de {date}.",
       "count": "{name} ({count})"
     },
+    "marks": {
+      "banned": "Banida",
+      "notLegal": "Não permitida",
+      "restricted": "Restrita a 1 cópia",
+      "copies": "Cópias demais",
+      "offColor": "Fora das cores"
+    },
     "problems": {
       "tooFew": "{exact, select, true {{missing, plural, one {Falta # carta} other {Faltam # cartas}} para as {limit}.} other {{missing, plural, one {Falta # carta} other {Faltam # cartas}} para o mínimo de {limit}.}}",
       "tooMany": "{count} cartas; o {format} pede {limit}.",

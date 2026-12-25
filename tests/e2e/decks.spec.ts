@@ -668,6 +668,29 @@ test.describe("situação do deck no formato (REQ-DEC-14 e 15)", () => {
     ]);
   });
 
+  test("a carta com problema é marcada na lista e na grade, com o motivo ainda no alto", async ({
+    page,
+  }) => {
+    await enterDeck(page, {
+      name: "Antigo",
+      format: "legacy",
+      cards: [{ card: "solRing" }, { card: "forest", quantity: 60, owned: 200 }],
+    });
+    const mark = page.locator("[data-card-problems]");
+    for (const mode of [Collection.modes.list, Collection.modes.grid]) {
+      await button(page, mode).click();
+      await expect(mark).toHaveCount(1);
+      await expect(row(page, /Anel Solar.*Banida/)).toBeVisible();
+      await expect(reasons(page)).toHaveText("Banida em Legacy: Anel Solar.");
+      expect(await sideScroll(page)).toBe(0);
+    }
+
+    await row(page, /Anel Solar/).click();
+    await button(page, Decks.card.remove).click();
+    await expect(tag(page)).toHaveCount(0);
+    await expect(mark).toHaveCount(0);
+  });
+
   test("a falta de cópias e o formato aparecem juntos, cada um no seu lugar", async ({ page }) => {
     await enterDeck(page, {
       name: "Burn",
