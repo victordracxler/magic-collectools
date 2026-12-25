@@ -13,19 +13,19 @@
 
 ## 2. Dados e regras
 
-- [ ] 2.1 **Completar o modelo e somar as alocações por deck (REQ-DEC-01, 02, 06 e 10) [P3, P4, P7].**
+- [x] 2.1 **Completar o modelo e somar as alocações por deck (REQ-DEC-01, 02, 06 e 10) [P3, P4, P7].**
   - Arquivos: alterar `prisma/schema.prisma`; gerar a migration `decks` e escrever à mão o `CHECK` das partes e do comandante e o preenchimento de `nameKey`; alterar `src/server/collection/items.ts`, `src/server/collection/write.ts`, `tests/support/collection.ts`, `tests/support/cards.ts`, `tests/integration/collection.test.ts` e `tests/integration/comparison.test.ts`.
   - Não fazer junto com outra change que mude o `schema.prisma`. O teste "separa dois decks de mesmo nome", em `comparison.test.ts`, deixa de valer com o nome único e passa a usar dois nomes.
   - Teste que falha primeiro: o banco recusa dois decks com o mesmo `nameKey` na conta, parte desconhecida e comandante no sideboard; com 2 cópias nas principais e 1 no sideboard do mesmo deck, `listItems()`, a comparação e os avisos de reduzir e remover citam o deck uma vez, com 3; juntar dois itens soma cada parte em separado e mantém o comandante.
   - Verificar: `npm run test:integration` e `./scripts/testar-compose.sh` passam; a migration roda em um banco com dois decks de mesmo nome criados à mão.
 
-- [ ] 2.2 **Criar, editar, listar e excluir decks (REQ-DEC-01, 08 e 11) [P2, P7].**
+- [x] 2.2 **Criar, editar, listar e excluir decks (REQ-DEC-01, 08 e 11) [P2, P7].**
   - Arquivos: criar `src/lib/decks.ts`, `src/lib/decks.test.ts`, `src/server/decks/decks.ts`, `src/app/api/decks/route.ts`, `src/app/api/decks/[id]/route.ts` e `tests/integration/decks.test.ts`; alterar `src/server/collection/errors.ts` e, para reaproveitar a limpeza do nome, `src/server/collection/locations.ts`.
   - Interface: `FORMATS`, `toFormat(text: string): string` e `isCommander(format: string): boolean`, em `src/lib/decks.ts`; `listDecks`, `createDeck`, `updateDeck` e `removeDeck`, todas com `userId` primeiro; códigos `DECK_NOT_FOUND` e `DECK_EXISTS`.
   - Teste que falha primeiro: unidade, "commander", "COMMANDER" e "EDH" viram Commander, e "Premodern" fica como foi escrito; integração, "dragoes" é recusado quando já há "Dragões", mas outra conta pode usá-lo, e um deck pode mudar só as maiúsculas do próprio nome; formato vazio responde 400; sair de Commander retira a marca dos comandantes e mantém as cartas; excluir apaga as alocações e mantém itens e locais; deck de outra conta responde 404 e continua intacto; sem sessão, 401.
   - Verificar: `npm test` e `npm run test:integration` passam.
 
-- [ ] 2.3 **Alocar com aviso, sem bloqueio (REQ-DEC-02 a 05, 10, 11 e 13) [P3, P4].**
+- [x] 2.3 **Alocar com aviso, sem bloqueio (REQ-DEC-02 a 05, 10, 11 e 13) [P3, P4].**
   - Arquivos: criar `src/server/decks/cards.ts`, `src/app/api/decks/[id]/cartas/route.ts` e `src/app/api/decks/[id]/cartas/[itemId]/route.ts`; alterar `src/server/collection/errors.ts` e `tests/integration/decks.test.ts`.
   - Interface: `addCard(userId, deckId, { itemId, quantity, board }): Promise<{ quantity: number; shortage: Shortage | null }>`; `Shortage = { owned: number; allocated: number; otherDecks: { name: string; quantity: number }[] }`; `updateCard` e `removeCard` recebem também a parte; códigos `CARD_NOT_IN_DECK`, `COMMANDER_LIMIT` e `COMMANDER_UNAVAILABLE`.
   - Teste que falha primeiro: com 1 cópia já em um deck, inclusive no sideboard, adicionar a outro grava e devolve `shortage` com o nome do primeiro (**CA-DEC-01**); passar do possuído em um só deck avisa sem citar outros; com cópias livres, `shortage` é nulo; adicionar de novo soma; dez adições simultâneas não perdem nenhuma; mover 1 de 4 deixa 3 e 1; aumentar também avisa, e diminuir não; o terceiro comandante é recusado, assim como um em deck Modern ou no sideboard, e mover o comandante para o sideboard retira a marca; quantidade 0 responde 400; item ou deck de outra conta responde 404, e nada muda.

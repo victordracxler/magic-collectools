@@ -27,9 +27,12 @@ export async function readBody<Schema extends z.ZodType>(request: Request, schem
 
 export type IdContext = { params: Promise<{ id: string }> };
 
+export const readId = async ({ params }: IdContext, notFound: CollectionErrorCode) =>
+  toId((await params).id, notFound);
+
 /** Um id malformado não existe, então responde como os demais inexistentes. */
-export async function readId({ params }: IdContext, notFound: CollectionErrorCode) {
-  const id = z.guid().safeParse((await params).id);
+export function toId(value: string, notFound: CollectionErrorCode) {
+  const id = z.guid().safeParse(value);
   if (!id.success) throw new CollectionError(notFound);
   return id.data;
 }

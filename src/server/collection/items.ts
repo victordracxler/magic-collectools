@@ -28,10 +28,19 @@ export const itemInput = z.object({
 });
 export type ItemInput = z.infer<typeof itemInput>;
 
-/** Todos os itens da conta, na ordem em que entraram, com os dados no idioma de cada cópia. */
-export async function listItems(userId: string): Promise<OfflineCard[]> {
+/**
+ * Os itens da conta, na ordem em que entraram, com os dados no idioma de cada cópia. `inDeck` deixa só
+ * os que estão em um deck: o do id ou, com `true`, qualquer um.
+ */
+export async function listItems(
+  userId: string,
+  { inDeck }: { inDeck?: string | true } = {},
+): Promise<OfflineCard[]> {
   const items = await getDb().collectionItem.findMany({
-    where: { userId },
+    where: {
+      userId,
+      ...(inDeck && { allocations: { some: inDeck === true ? {} : { deckId: inDeck } } }),
+    },
     include: {
       card: true,
       location: { select: { id: true, name: true } },
@@ -52,7 +61,8 @@ export async function listItems(userId: string): Promise<OfflineCard[]> {
       AND "own"."collectorNumber" = "base"."collectorNumber"
       AND "own"."lang" = "item"."language"
       AND NOT "own"."replaced"
-    WHERE "item"."userId" = ${userId}`;
+    WHERE "item"."userId" = ${userId}
+      ${inDeck ? Prisma.sql`AND "item"."id" = ANY (${items.map(({ id }) => id)}::uuid[])` : Prisma.empty}`;
   const localized = new Map(rows.map((row) => [row.itemId, row]));
   const otherFaces = await findEnglishFaces(
     items.flatMap(({ card }) => (card.lang === "en" ? [] : card.oracleId)),
