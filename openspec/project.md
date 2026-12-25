@@ -154,6 +154,7 @@ espanhol (pt-BR continua o principal).
 | Wishlist com preços | Não | Depois | wishlist |
 | Lista de trocas/vendas e estatísticas | Não | Depois | trade-stats |
 | Cartas faltando e histórico de preços | Não | Depois | decks / pricing |
+| Rulings oficiais no detalhe da carta | Não | Depois | collection |
 | Docker e repositório GitHub público | Sim | Sim | infra |
 | Desenvolvimento via OpenSpec | Sim | Sim | (este projeto) |
 | Chat interno | Não | Nunca | — |
@@ -222,7 +223,8 @@ Com a `card-comparison` concluída, a `decks-allocation` já pode começar; falt
 
 ### Changes planejadas depois do MVP
 
-Só a `collection-management-ui` já tem pasta em `openspec/changes/`, porque foi adiada em 22/12/2026.
+Só duas já têm pasta em `openspec/changes/`: a `collection-management-ui`, adiada em 22/12/2026, e a `card-rulings`, com o
+design aprovado em 25/12/2026.
 
 | Change | Entrega | Fase |
 |---|---|---|
@@ -235,6 +237,7 @@ Só a `collection-management-ui` já tem pasta em `openspec/changes/`, porque fo
 | trade-stats | Lista de trocas/vendas e estatísticas | Depois |
 | missing-cards | Visão de cartas faltando para completar um deck | Depois |
 | price-history | Histórico de preços da carta e da coleção | Depois |
+| card-rulings | Rulings oficiais no detalhe da carta, com link para o Gatherer | Depois |
 | android-apk | APK Android depois do MVP: TWA se o scan validar no PWA, Capacitor se exigir nativo | Depois do MVP |
 | interface-languages | Outros idiomas da interface (ex.: inglês e espanhol), com seletor por usuário | Depois do MVP |
 
@@ -272,6 +275,8 @@ uma change pronta.
   alocações pode superar a quantidade possuída; nesse caso o app avisa, sem bloquear.
 - **Local de guarda:** onde a cópia está fisicamente (pasta, caixa ou deck). Para amigos, só
   o deck é visível, e apenas se o deck estiver liberado.
+- **Ruling:** esclarecimento oficial da Wizards sobre como uma carta funciona, com data e texto em inglês. Vale para
+  todas as edições e idiomas da carta.
 - **Interesse:** declaração de um amigo sobre uma cópia específica (ou qualquer edição dela),
   com quantidade e status respondido pelo dono. Não é reserva nem oferta de troca.
 

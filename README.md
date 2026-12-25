@@ -118,6 +118,7 @@ magic-collectools/
     └── changes/              # changes do MVP (proposal + tasks + deltas de spec)
         ├── archive/          # changes concluídas: mvp-foundation, collection-core, interface-foundation, collection-binder, card-comparison e selectable-themes
         ├── collection-management-ui/  # adiada para depois do MVP
+        ├── card-rulings/     # depois do MVP, com design aprovado
         ├── decks-allocation/
         ├── scan-continuous/
         ├── pricing-ligamagic/
