@@ -212,7 +212,7 @@ espanhol (pt-BR continua o principal).
 | card-comparison (concluída em 25/12/2026) | Comparar cartas lado a lado, da coleção ou não, para decidir qual entra no deck | card-comparison |
 | collection-binder (concluída em 23/12/2026) | Coleção no estilo Fichário: locais como abas, detalhe da carta ao lado da coleção em telas largas e completo com um toque nas estreitas, e miniaturas na lista | collection |
 | decks-allocation | Decks, até dois comandantes, sideboard, alocação com aviso, sem bloqueio, e aviso de deck incompleto ou ilegal no formato | decks |
-| deck-cards-outside-collection | Cartas que a pessoa não tem no deck, marcadas, com a opção de cadastrá-las também na coleção (proposta, aguarda aprovação) | decks |
+| deck-cards-outside-collection | Cartas que a pessoa não tem no deck, marcadas, com a opção de cadastrá-las também na coleção | decks, collection |
 | scan-continuous | Scan contínuo no app instalado, correção e desfazer | scan, collection, decks |
 | pricing-ligamagic | Adaptador, cache diário, fallback e totais | pricing |
 | import-manabox-csv | Importação Manabox CSV e exportação CSV/JSON | import-export |

@@ -1,7 +1,5 @@
 # Delta: decks (change deck-cards-outside-collection)
 
-> O texto supõe as opções recomendadas em `design.md`. Se a escolha for outra, ele muda antes do código.
-
 ## MODIFIED Requirements
 
 ### Requirement: Adicionar cartas a partir do deck ou da carta [MVP]
@@ -43,35 +41,29 @@ estão livres. WHEN a carta já está naquela parte do deck, THEN as quantidades
 ### Requirement: Cartas do deck fora da coleção [MVP]
 
 O sistema SHALL permitir que um deck tenha cartas que não estão na coleção, sem criar itens nela. Elas SHALL valer como as
-outras nas contagens, nas regras do formato, no sideboard e na escolha do comandante. WHEN o usuário não tem nenhuma edição
-da carta e ela não é um terreno básico, THEN o deck a marca com "Fora da coleção", na lista e na grade, e diz no alto
-quantas são. A marca SHALL ser diferente da de carta com problema no formato e SHALL NOT impedir nada. WHEN o usuário tem a
-carta na coleção, THEN o sistema oferece trocar a de fora pela cópia dele.
+outras nas contagens, nas regras do formato, no sideboard e na escolha do comandante. A edição SHALL ser a mais nova com
+imagem, em inglês; se a carta não existe em inglês, em outro idioma.
+
+O deck SHALL marcar essas cartas com "Fora da coleção", na lista e na grade, e dizer no alto quantas são. Terrenos básicos não
+recebem a marca nem entram nessa conta. A marca SHALL ser diferente da de carta com problema no formato e SHALL NOT impedir
+nada.
+
+WHEN o usuário cadastra cópias da carta, aumenta a quantidade delas ou adiciona a um deck uma carta de que tem cópias livres,
+THEN o sistema usa sozinho as cópias livres no lugar das de fora, em qualquer edição, sem passar das que existem. As que
+faltarem continuam de fora.
 
 Ao adicionar uma carta de fora, o sistema SHALL oferecer cadastrá-la também na coleção, com essa opção desligada no começo.
 WHEN o usuário a liga, THEN informa edição, acabamento, idioma, condição e local, como em qualquer cadastro, e a carta entra
-na coleção e no deck na mesma gravação, com a mesma quantidade. Ela passa a ser uma carta da coleção, sem a marca.
+na coleção e no deck na mesma gravação, com a mesma quantidade.
 
 - **ID:** REQ-DEC-16
-- **Rastreabilidade:** HU-DEC-03 · pedido do dono do projeto em 25/12/2026
+- **Rastreabilidade:** HU-DEC-03 · decisões do dono do projeto em 25/12/2026
 
 #### Scenario: Carta que não tenho
 
 - **Dado** um usuário sem Sol Ring na coleção
 - **Quando** ele adiciona Sol Ring a um deck
-- **Então** a carta entra no deck com "Fora da coleção", e a coleção continua sem ela
-
-#### Scenario: Adicionar também à coleção
-
-- **Dado** um usuário sem Sol Ring na coleção, adicionando 1 cópia dela a um deck
-- **Quando** ele liga "Adicionar também à minha coleção", informa os dados da cópia e confirma
-- **Então** a coleção passa a ter 1 Sol Ring, alocada a esse deck, e a carta não recebe a marca
-
-#### Scenario: Falha ao cadastrar
-
-- **Dado** um usuário que ligou "Adicionar também à minha coleção"
-- **Quando** a gravação falha
-- **Então** nem a coleção nem o deck mudam, e o app mantém o que ele preencheu
+- **Então** a carta entra no deck em inglês, com "Fora da coleção", e a coleção continua sem ela
 
 #### Scenario: Terreno básico
 
@@ -85,14 +77,26 @@ na coleção e no deck na mesma gravação, com a mesma quantidade. Ela passa a 
 - **Quando** ele abre o deck
 - **Então** vê as duas marcas na carta, distintas uma da outra
 
+#### Scenario: Adicionar também à coleção
+
+- **Dado** um usuário sem Sol Ring na coleção, adicionando 1 cópia dela a um deck
+- **Quando** ele liga "Adicionar também à minha coleção", informa os dados da cópia e confirma
+- **Então** a coleção passa a ter 1 Sol Ring, alocada a esse deck, e a carta não recebe a marca
+
+#### Scenario: Falha ao cadastrar
+
+- **Dado** um usuário que ligou "Adicionar também à minha coleção"
+- **Quando** a gravação falha
+- **Então** nem a coleção nem o deck mudam, e o app mantém o que ele preencheu
+
 #### Scenario: Passei a ter a carta
 
-- **Dada** uma carta de fora da coleção em um deck
-- **Quando** o usuário cadastra uma cópia dela e abre a carta no deck
-- **Então** a marca não aparece mais, e o app oferece usar a cópia da coleção
+- **Dado** um deck com 4 cópias de Lightning Bolt de fora da coleção
+- **Quando** o usuário cadastra 3 cópias dela, de outra edição
+- **Então** o deck passa a usar as 3, e só 1 continua com "Fora da coleção"
 
-#### Scenario: Remover da coleção
+#### Scenario: Cópias já usadas em outro deck
 
-- **Dada** uma carta da coleção que está em um deck
-- **Quando** o usuário a remove da coleção e confirma
-- **Então** ela sai do deck, como já acontece hoje
+- **Dado** um usuário com 1 Sol Ring, alocada ao deck "Elfos"
+- **Quando** ele adiciona Sol Ring a outro deck, buscando em todas as cartas
+- **Então** ela entra como carta de fora, e a cópia continua no "Elfos"

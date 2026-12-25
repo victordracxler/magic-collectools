@@ -3,14 +3,16 @@
 ## Why
 
 Hoje um deck só aceita cartas que estão na coleção. O dono do projeto não cadastra tudo o que usa, como terrenos básicos,
-e também quer montar um deck com cartas que ainda não tem, vendo quais são. Entrega [MVP], a confirmar na aprovação.
+e também quer montar um deck com cartas que ainda não tem, vendo quais são. Entrega [MVP].
 
 ## What Changes
 
 - [MVP] Adicionar ao deck qualquer carta da base, mesmo sem tê-la na coleção.
-- [MVP] Marcar no deck, na lista e na grade, as cartas que a pessoa não tem. Terrenos não recebem a marca.
+- [MVP] Marcar no deck, na lista e na grade, as cartas que a pessoa não tem. Terrenos básicos não
+  recebem a marca.
 - [MVP] Dizer, no alto do deck, quantas cartas estão fora da coleção.
-- [MVP] Trocar uma carta de fora pela cópia da coleção, quando a pessoa passar a tê-la.
+- [MVP] Usar sozinho a cópia da coleção no lugar da carta de fora, quando a pessoa passar a tê-la.
+- [MVP] Ao remover da coleção uma carta que está em um deck, mantê-la nele como carta de fora.
 - [MVP] Ao adicionar uma carta de fora, poder cadastrá-la também na coleção, no mesmo passo. Sem essa escolha, a carta existe
   só no deck, e nada é criado na coleção.
 
@@ -23,6 +25,7 @@ Nenhuma.
 ### Modified Capabilities
 
 - `decks`: muda REQ-DEC-13 (de onde adicionar cartas) e entra REQ-DEC-16 (cartas fora da coleção).
+- `collection`: muda REQ-COL-05 (remover item com alocações).
 
 ## Impact
 

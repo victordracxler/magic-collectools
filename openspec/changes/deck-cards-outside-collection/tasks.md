@@ -1,25 +1,41 @@
 # Tasks: deck-cards-outside-collection
 
-> Rascunho: as tarefas de 2 e 3 são detalhadas, com arquivos e teste que falha primeiro, depois da aprovação do design.
+> Segue o design aprovado em 25/12/2026. Cada tarefa: escrever o teste citado, vê-lo falhar, implementar e vê-lo passar.
 
 ## 1. Design e plano
 
-- [ ] 1.1 **Aprovação do design pelo dono do projeto**, com P1 a P5 respondidas. Verificar: aprovação e data no topo de `design.md`.
-- [ ] 1.2 Ajustar o delta às escolhas e detalhar as tarefas. Verificar: `openspec validate --all` sem erros.
+- [x] 1.1 **Aprovação do design pelo dono do projeto**, com P1 a P5 respondidas. Verificado: aprovação e data no topo de `design.md`.
+- [x] 1.2 Ajustar os deltas às escolhas e detalhar as tarefas. Verificado: `openspec validate --all` sem erros.
 
 ## 2. Dados e regras
 
-- [ ] 2.1 Criar a tabela, com a migration e as restrições (REQ-DEC-16). Verificar: `npm run test:integration` e `./scripts/testar-compose.sh`.
-- [ ] 2.2 Adicionar, ajustar, mover, designar comandante e retirar cartas de fora (REQ-DEC-13 e 16). Verificar: a coleção não muda em nenhum caso; `npm run test:integration`.
-- [ ] 2.3 Juntar as duas origens no deck, com a marca e as regras do formato (REQ-DEC-16). Verificar: `npm test` e `npm run test:integration`.
-- [ ] 2.4 Trocar a carta de fora pela da coleção, somando à que já houver (REQ-DEC-16). Verificar: `npm run test:integration`.
-- [ ] 2.5 Cadastrar na coleção e pôr no deck em uma só gravação (REQ-DEC-16). Verificar: se uma parte falha, nada muda; um item idêntico soma; `npm run test:integration`.
+- [ ] 2.1 **Criar a tabela e as gravações do deck (REQ-DEC-13 e 16) [P2].**
+  - Arquivos: `prisma/schema.prisma`, a migration `cartas_fora_da_colecao`, `src/server/decks/cards.ts`, `src/app/api/decks/[id]/cartas/route.ts`, `tests/support/` e `tests/integration/decks.test.ts`.
+  - Teste que falha primeiro: adicionar pela carta grava a impressão mais nova com imagem em inglês, e a coleção não muda; somar, ajustar, mover, designar comandante e retirar funcionam como nas outras; o limite de dois comandantes conta as duas origens; carta inexistente responde 404.
+  - Verificar: `npm run test:integration` e `./scripts/testar-compose.sh`.
+- [ ] 2.2 **Mostrar as duas origens no deck (REQ-DEC-16) [P1].**
+  - Arquivos: `src/lib/deck-view.ts`, `src/lib/deck-rules.ts`, `src/server/decks/decks.ts`, `src/server/collection/items.ts`, `src/server/cards/comparison.ts` e os testes deles.
+  - Teste que falha primeiro: a carta de fora vem com `copy` nulo e conta nas regras, somada à da coleção; o terreno básico não é marcado; a comparação cita o deck.
+  - Verificar: `npm test` e `npm run test:integration`.
+- [ ] 2.3 **Usar sozinho as cópias livres e manter a carta ao remover (REQ-DEC-16 e REQ-COL-05) [P3, P4].**
+  - Arquivos: criar `src/server/collection/outside.ts`; alterar `src/server/collection/items.ts`, `src/server/decks/cards.ts` e os testes de integração.
+  - Teste que falha primeiro: com 4 de fora, cadastrar 3 de outra edição deixa 3 alocadas e 1 de fora; não usa cópia de outro deck; segue a ordem do design; o comandante continua comandante; remover o item deixa a carta no deck, e cadastrá-la de novo a traz de volta; nada passa de uma conta para outra.
+  - Verificar: `npm run test:integration`.
+- [ ] 2.4 **Cadastrar na coleção e pôr no deck em uma só gravação (REQ-DEC-16) [P5].**
+  - Arquivos: `src/server/collection/items.ts`, `src/server/decks/cards.ts` e `tests/integration/decks.test.ts`.
+  - Teste que falha primeiro: o item e a alocação são criados juntos; um idêntico soma; com o deck excluído ou o acabamento inexistente, nada muda.
+  - Verificar: `npm run test:integration`.
 
 ## 3. Telas
 
-- [ ] 3.1 Buscar em todas as cartas ao adicionar (REQ-DEC-13). Verificar: `npm run build && npm run test:e2e`.
-- [ ] 3.2 Mostrar a marca, a contagem no alto e a troca pela cópia da coleção (REQ-DEC-16). Verificar: `npm run build && npm run test:e2e`, em PC e celular e nos dois temas.
-- [ ] 3.3 Oferecer "Adicionar também à minha coleção", com os campos do cadastro (REQ-DEC-16). Verificar: `npm run build && npm run test:e2e`, em PC e celular.
+- [ ] 3.1 **Buscar em todas as cartas e cadastrar junto (REQ-DEC-13 e 16) [P5].**
+  - Arquivos: `src/components/decks/deck-card-picker.tsx`, `src/components/decks/add-with-copy.tsx`, `src/app/(app)/decks/[id]/page.tsx`, `src/lib/deck-client.ts`, `src/messages/pt-BR.json` e `tests/e2e/decks.spec.ts`.
+  - Teste que falha primeiro: com a coleção vazia, dá para trocar para "Todas as cartas" e adicionar duas seguidas; ligada a opção, os campos vêm preenchidos em inglês, e confirmar cria o item e a alocação; em falha, o que foi preenchido continua.
+  - Verificar: `npm run build && npm run test:e2e`, em PC e celular.
+- [ ] 3.2 **Mostrar a marca e a contagem (REQ-DEC-16 e REQ-COL-05) [P1, P4].**
+  - Arquivos: `src/components/decks/deck-status.tsx`, `src/components/decks/deck-cards.tsx`, `src/components/decks/deck-page.tsx`, `src/components/decks/deck-card-detail.tsx`, `src/components/ui/card-pocket.tsx`, `src/messages/pt-BR.json` e `tests/e2e/decks.spec.ts`.
+  - Teste que falha primeiro: a marca aparece na lista e na grade, e não em Forest; banida e de fora mostra as duas; cadastrar a carta a retira; remover da coleção avisa que ela continua no deck e a marca.
+  - Verificar: `npm run build && npm run test:e2e`, em PC e celular e nos dois temas.
 
 ## 4. Verificação final
 
