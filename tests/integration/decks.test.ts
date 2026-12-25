@@ -10,7 +10,7 @@ import { POST as postCard } from "@/app/api/decks/[id]/cartas/route";
 import { DELETE as deleteDeck, PATCH as patchDeck } from "@/app/api/decks/[id]/route";
 import { GET as getDecks, POST as postDeck } from "@/app/api/decks/route";
 import { Prisma } from "@/generated/prisma/client";
-import { addItem } from "@/server/collection/items";
+import { addItem, removeItem, updateItem } from "@/server/collection/items";
 import { createLocation } from "@/server/collection/locations";
 import { getDb } from "@/server/db";
 import { addCard, removeCard, updateCard } from "@/server/decks/cards";
@@ -516,6 +516,207 @@ describe("página do deck", () => {
     expect(await getDeck(userId, id)).toBeNull();
     expect(await getDeck(userId, nobody)).toBeNull();
     expect(await getDeck(userId, "x")).toBeNull();
+  });
+});
+
+describe("cartas fora da coleção (REQ-DEC-16)", () => {
+  const oracleId = "00000000-0000-4000-9000-0000000000aa";
+  let deckId: string;
+  let newest: string;
+  let old: string;
+
+  beforeEach(async () => {
+    const bolt = { oracleId, name: "Lightning Bolt", typeLine: "Instant" };
+    const imageUrl = "https://imagens.example.com/normal/raio.jpg";
+    ({ id: old } = await newCard({ ...bolt, collectorNumber: "1", imageUrl }));
+    ({ id: newest } = await newCard({
+      ...bolt,
+      collectorNumber: "2",
+      imageUrl,
+      releasedAt: new Date("2024-01-01"),
+    }));
+    // Mais novas, mas sem imagem ou em português.
+    const releasedAt = new Date("2025-01-01");
+    await newCard({ ...bolt, collectorNumber: "3", releasedAt });
+    await newCard({
+      ...bolt,
+      collectorNumber: "4",
+      releasedAt,
+      lang: "pt",
+      printedName: "Raio",
+      imageUrl,
+    });
+    ({ id: deckId } = await createDeck(userId, { name: "Vermelho", format: "commander" }));
+  });
+
+  const outsideOf = (id = deckId) =>
+    getDb().outsideCard.findMany({
+      where: { deckId: id },
+      select: { cardId: true, board: true, quantity: true, commander: true },
+      orderBy: [{ board: "asc" }, { cardId: "asc" }],
+    });
+  const add = (quantity = 1, board: "main" | "side" = "main", id = deckId) =>
+    addCard(userId, id, { oracleId, quantity, board });
+  const copy = (quantity: number, cardId = old) =>
+    addItem(userId, { cardId, quantity, finish: "nonfoil", language: "en" });
+  const itemCount = () => getDb().collectionItem.count({ where: { userId } });
+
+  it("entra a edição mais nova com imagem, em inglês, e a coleção não muda", async () => {
+    expect(await add(2)).toEqual({ quantity: 2, shortage: null });
+    expect(await add(1)).toEqual({ quantity: 3, shortage: null });
+
+    expect(await outsideOf()).toEqual([
+      { cardId: newest, board: "main", quantity: 3, commander: false },
+    ]);
+    expect(await itemCount()).toBe(0);
+    expect((await getDeck(userId, deckId))!.cards).toMatchObject([
+      { copy: null, quantity: 3, card: { id: newest, name: "Lightning Bolt", printedName: null } },
+    ]);
+  });
+
+  it("carta que só existe em outro idioma entra nele; a que não existe é recusada", async () => {
+    const only = randomUUID();
+    const { id } = await newCard({ oracleId: only, collectorNumber: "9", lang: "ja" });
+    await addCard(userId, deckId, { oracleId: only, quantity: 1, board: "main" });
+    expect(await outsideOf()).toMatchObject([{ cardId: id }]);
+
+    await expect(
+      addCard(userId, deckId, { oracleId: nobody, quantity: 1, board: "main" }),
+    ).rejects.toMatchObject({ code: "CARD_NOT_FOUND" });
+  });
+
+  it("ajusta, move, retira e conta no limite de comandantes, como as outras", async () => {
+    await add(3);
+    expect(await updateCard(userId, deckId, newest, { board: "main", quantity: 4 })).toEqual({
+      shortage: null,
+    });
+    await updateCard(userId, deckId, newest, { board: "main", commander: true });
+    for (const last of [false, true]) {
+      const itemId = await giveItem(userId);
+      await addCard(userId, deckId, { itemId, quantity: 1, board: "main" });
+      const designate = updateCard(userId, deckId, itemId, { board: "main", commander: true });
+      if (last) await expect(designate).rejects.toMatchObject({ code: "COMMANDER_LIMIT" });
+      else await designate;
+    }
+    await updateCard(userId, deckId, newest, { board: "main", move: 1 });
+    expect(await outsideOf()).toEqual([
+      { cardId: newest, board: "main", quantity: 3, commander: true },
+      { cardId: newest, board: "side", quantity: 1, commander: false },
+    ]);
+
+    await updateDeck(userId, deckId, { format: "legacy" });
+    await removeCard(userId, deckId, newest, "side");
+    expect(await outsideOf()).toMatchObject([{ board: "main", commander: false }]);
+    await expect(removeCard(userId, deckId, newest, "side")).rejects.toMatchObject({
+      code: "CARD_NOT_IN_DECK",
+    });
+  });
+
+  it("conta nas regras do formato junto com as cópias da coleção", async () => {
+    await updateDeck(userId, deckId, { format: "modern" });
+    const { id: itemId } = await copy(3);
+    await addCard(userId, deckId, { itemId, quantity: 3, board: "main" });
+    await add(2);
+
+    const { cards, check } = (await getDeck(userId, deckId))!;
+    expect(
+      cards.map(({ copy, quantity, problems }) => [copy !== null, quantity, problems]),
+    ).toEqual(
+      expect.arrayContaining([
+        [true, 3, ["copies"]],
+        [false, 2, ["copies"]],
+      ]),
+    );
+    expect(check.problems[0]).toMatchObject({ code: "copies", cards: [{ count: 5, limit: 4 }] });
+    expect(await listDecks(userId)).toMatchObject([{ main: 5 }]);
+  });
+
+  it("cadastrar cópias, de qualquer edição, tira as de fora até onde der", async () => {
+    await add(4);
+    const { id } = await copy(3);
+    expect(await allocationsOf(deckId)).toMatchObject([{ itemId: id, quantity: 3 }]);
+    expect(await outsideOf()).toMatchObject([{ quantity: 1 }]);
+
+    await updateItem(userId, id, { quantity: 6 });
+    expect(await allocationsOf(deckId)).toMatchObject([{ itemId: id, quantity: 4 }]);
+    expect(await outsideOf()).toEqual([]);
+  });
+
+  it("sem cópias para todos, vai o deck mais antigo e, nele, o comandante, que continua um só", async () => {
+    const { id: other } = await createDeck(userId, { name: "Antes no alfabeto", format: "modern" });
+    await add(1, "main", other);
+    await add(2);
+    await add(1, "side");
+    await updateCard(userId, deckId, newest, { board: "main", commander: true });
+
+    const { id } = await copy(1);
+    expect(await allocationsOf(deckId)).toEqual([
+      { itemId: id, board: "main", quantity: 1, commander: true },
+    ]);
+    expect(await outsideOf()).toEqual([
+      { cardId: newest, board: "main", quantity: 1, commander: false },
+      { cardId: newest, board: "side", quantity: 1, commander: false },
+    ]);
+    expect(await outsideOf(other)).toHaveLength(1);
+  });
+
+  it("ao adicionar, usa as cópias livres antes e nunca as de outro deck", async () => {
+    const { id: itemId } = await copy(3);
+    const { id: other } = await createDeck(userId, { name: "Elfos", format: "modern" });
+    await addCard(userId, other, { itemId, quantity: 1, board: "main" });
+
+    expect(await add(3)).toEqual({ quantity: 3, shortage: null });
+    expect(await allocationsOf(deckId)).toMatchObject([{ itemId, quantity: 2 }]);
+    expect(await outsideOf()).toMatchObject([{ quantity: 1 }]);
+    expect(await allocationsOf(other)).toMatchObject([{ quantity: 1 }]);
+  });
+
+  it("remover da coleção deixa a carta no deck, e cadastrá-la de novo a traz de volta", async () => {
+    const { id: itemId } = await copy(2);
+    await addCard(userId, deckId, { itemId, quantity: 2, board: "main" });
+    await updateCard(userId, deckId, itemId, { board: "main", commander: true });
+
+    await removeItem(userId, itemId, { confirmed: true });
+    expect(await outsideOf()).toEqual([
+      { cardId: old, board: "main", quantity: 2, commander: true },
+    ]);
+    const { id } = await copy(2, newest);
+    expect(await allocationsOf(deckId)).toEqual([
+      { itemId: id, board: "main", quantity: 2, commander: true },
+    ]);
+    expect(await outsideOf()).toEqual([]);
+  });
+
+  it("não mexe no deck de outra conta", async () => {
+    await add(1);
+    const other = await newUser();
+    await addItem(other, { cardId: newest, quantity: 4, finish: "nonfoil", language: "en" });
+    expect(await outsideOf()).toHaveLength(1);
+    await expect(
+      addCard(other, deckId, { oracleId, quantity: 1, board: "main" }),
+    ).rejects.toMatchObject({ code: "DECK_NOT_FOUND" });
+  });
+
+  it("adicionar também à coleção grava o item e a alocação juntos, ou nenhum dos dois", async () => {
+    const item = { cardId: newest, finish: "foil", language: "en" } as const;
+    const both = (id: string, changes = {}) =>
+      addCard(userId, id, { item: { ...item, ...changes }, quantity: 2, board: "side" });
+
+    await expect(both(nobody)).rejects.toMatchObject({ code: "DECK_NOT_FOUND" });
+    await expect(both(deckId, { finish: "etched" })).rejects.toMatchObject({
+      code: "FINISH_UNAVAILABLE",
+    });
+    expect(await itemCount()).toBe(0);
+
+    expect(await both(deckId)).toEqual({ quantity: 2, shortage: null });
+    await both(deckId);
+    expect(await itemCount()).toBe(1);
+    expect(await getDb().collectionItem.findFirst({ where: { userId } })).toMatchObject({
+      quantity: 4,
+      finish: "foil",
+    });
+    expect(await allocationsOf(deckId)).toMatchObject([{ board: "side", quantity: 4 }]);
+    expect(await outsideOf()).toEqual([]);
   });
 });
 

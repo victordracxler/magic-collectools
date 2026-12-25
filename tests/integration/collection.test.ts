@@ -477,7 +477,11 @@ describe("remover itens", () => {
     expect(await removeItem(userId, id, { confirmed: true })).toEqual({ removed: true });
     expect(await itemsOf(userId)).toEqual([]);
     expect(await getDb().allocation.count({ where: { itemId: id } })).toBe(0);
-    expect(await getDb().deck.count({ where: { userId } })).toBe(2);
+    // A carta continua nos dois decks, como de fora da coleção (REQ-COL-05).
+    expect(await getDb().outsideCard.findMany({ where: { deck: { userId } } })).toMatchObject([
+      { quantity: 1 },
+      { quantity: 1 },
+    ]);
   });
 
   it("cita uma vez o deck que tem a carta nas duas partes", async () => {

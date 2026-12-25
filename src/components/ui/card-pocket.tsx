@@ -9,6 +9,7 @@ export function CardPocket({
   small = false,
   selected = false,
   flagged = false,
+  vacant = false,
   children,
 }: {
   /** Em uma grade, ocupa a altura toda, para os bolsos da mesma fileira ficarem iguais. */
@@ -19,15 +20,21 @@ export function CardPocket({
   selected?: boolean;
   /** O mesmo contorno, na cor de alerta: a carta tem um problema, dito em texto por perto. */
   flagged?: boolean;
+  /** Contorno tracejado, de lugar vazio: a pessoa não tem a carta. */
+  vacant?: boolean;
   children?: ReactNode;
 }) {
+  const dashed = vacant && !flagged;
   return (
     <span
       data-card-pocket
-      className={`block border border-line bg-pocket ${
+      className={`block bg-pocket ${dashed ? "border-2 border-dashed border-muted" : "border border-line"} ${
         small
           ? "rounded-[5px] p-[2px]"
-          : "rounded-pocket bg-linear-to-b from-(--pocket-shine) to-transparent to-[2rem] p-[7px]"
+          : `rounded-pocket bg-linear-to-b from-(--pocket-shine) to-transparent to-[2rem] ${
+              // O contorno mais grosso não pode apertar a carta.
+              dashed ? "p-[6px]" : "p-[7px]"
+            }`
       } ${fill ? "h-full" : ""} ${
         selected
           ? "inset-ring-3 inset-ring-accent"

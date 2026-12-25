@@ -197,6 +197,17 @@ describe("cópias e decks (REQ-CMP-03 e 05)", () => {
     ]);
   });
 
+  it("cita também o deck que usa a carta sem ela estar na coleção (REQ-DEC-16)", async () => {
+    const card = await newCard();
+    const { id: deckId } = await newDeck(userId, "Azul", {});
+    await getDb().outsideCard.create({ data: { deckId, cardId: card.id, quantity: 2 } });
+
+    expect(await compareOne(card.id)).toMatchObject({
+      owned: 0,
+      decks: [{ name: "Azul", quantity: 2 }],
+    });
+  });
+
   it("com o mesmo endereço, cada conta recebe as próprias cópias e os próprios decks", async () => {
     const card = await newCard();
     const other = await newUser();

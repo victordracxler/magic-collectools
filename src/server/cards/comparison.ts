@@ -45,7 +45,7 @@ export async function getComparison(
   if (chosen.length === 0) return { cards: [], ignored };
 
   const oracleIds = chosen.map(({ oracleId }) => oracleId);
-  const [printings, items] = await Promise.all([
+  const [printings, items, outside] = await Promise.all([
     getDb().card.findMany({
       where: { oracleId: { in: oracleIds }, lang: { in: ["pt", "en"] }, replaced: false },
       orderBy: [{ releasedAt: "desc" }, { setCode: "asc" }, { collectorNumber: "asc" }],
@@ -61,6 +61,10 @@ export async function getComparison(
         },
       },
     }),
+    getDb().outsideCard.findMany({
+      where: { deck: { userId }, card: { oracleId: { in: oracleIds } } },
+      select: { ...allocationSelect, card: { select: { oracleId: true } } },
+    }),
   ]);
 
   const cards = chosen.map((card) => {
@@ -73,7 +77,10 @@ export async function getComparison(
         printings.filter(({ oracleId }) => oracleId === card.oracleId),
       ),
       owned: own.reduce((sum, { quantity }) => sum + quantity, 0),
-      decks: sumByDeck(own.flatMap(({ allocations }) => allocations)),
+      decks: sumByDeck([
+        ...own.flatMap(({ allocations }) => allocations),
+        ...outside.filter((one) => one.card.oracleId === card.oracleId),
+      ]),
     };
   });
   return { cards, ignored };

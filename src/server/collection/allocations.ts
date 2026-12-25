@@ -1,6 +1,6 @@
 import "server-only";
 
-/** O que cada alocação precisa trazer do banco para `sumByDeck`. */
+/** O que cada alocação, ou carta de fora, precisa trazer do banco para `sumByDeck`. */
 export const allocationSelect = {
   quantity: true,
   deck: { select: { id: true, name: true } },

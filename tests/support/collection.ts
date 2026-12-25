@@ -6,6 +6,7 @@ import { getDb } from "@/server/db";
 /** Esvazia a base de cartas e tudo que aponta para ela. */
 export async function clearCards() {
   await getDb().collectionItem.deleteMany();
+  await getDb().outsideCard.deleteMany();
   await getDb().card.deleteMany();
 }
 

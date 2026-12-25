@@ -58,6 +58,37 @@ export function CardMark({ problems }: { problems: CardProblem[] }) {
   );
 }
 
+/** A pessoa não tem esta carta. Neutra: é uma informação, e não um problema do deck. */
+export function OutsideMark() {
+  const t = useTranslations("Decks.outside");
+  return (
+    <span
+      data-card-outside
+      className="flex items-start gap-1.5 text-sm leading-5 font-semibold text-muted"
+    >
+      <OutsideIcon />
+      <span className="min-w-0">{t("mark")}</span>
+    </span>
+  );
+}
+
+/** Uma carta só no contorno. */
+export function OutsideIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeDasharray="2.6 1.8"
+      className="mt-[3px] size-3.5 shrink-0"
+    >
+      <rect x="3" y="1.5" width="10" height="13" rx="1.5" />
+    </svg>
+  );
+}
+
 /** Cada motivo, com o que fazer, e com que dados o deck foi conferido. */
 export function DeckReport({
   format,

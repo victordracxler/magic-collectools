@@ -1,5 +1,5 @@
 import type { Legality } from "./cards";
-import { mainTypes } from "./deck-view";
+import { isBasicLand } from "./deck-view";
 import { isListed, type Board, type Format } from "./decks";
 
 /** O que as regras precisam saber de uma carta em uma parte do deck. */
@@ -97,7 +97,7 @@ export function checkDeck(
       .map((card) => ({ ...card, limit: 1 })),
     copies: byCard
       // De uma banida nenhuma cópia vale, e a restrita já tem o próprio motivo.
-      .filter((card) => !isBasicLand(card) && !card.is("banned") && !card.is("restricted"))
+      .filter((card) => !isBasicLand(card.typeLine) && !card.is("banned") && !card.is("restricted"))
       .map((card) => ({ ...card, limit: ownLimit(card.text) ?? rules.copies }))
       .filter(({ count, limit }) => count > limit),
     offColor: rules.commander ? findOffColor(byCard, commanders) : [],
@@ -140,11 +140,6 @@ export function checkDeck(
 }
 
 const countCopies = (cards: RuleCard[]) => cards.reduce((sum, { quantity }) => sum + quantity, 0);
-
-function isBasicLand({ typeLine }: RuleCard) {
-  const words = mainTypes(typeLine);
-  return words.includes("basic") && words.includes("land");
-}
 
 /** Sem comandante, ou sem a cor de um deles, não há com o que comparar. */
 function findOffColor<Card extends RuleCard>(cards: Card[], commanders: RuleCard[]) {

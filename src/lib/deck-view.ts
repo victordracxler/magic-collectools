@@ -5,8 +5,22 @@ import type { OfflineCard } from "./offline/snapshot";
 
 /** Uma carta em uma parte do deck. */
 export type DeckCard = {
-  /** A carta como na coleção: `card.quantity` é quanto a pessoa possui. */
-  card: OfflineCard;
+  /** `id` é o do item da coleção ou, para uma carta de fora dela, o da impressão. */
+  card: Pick<
+    OfflineCard,
+    | "id"
+    | "oracleId"
+    | "name"
+    | "printedName"
+    | "setCode"
+    | "setName"
+    | "collectorNumber"
+    | "imageUrl"
+    | "imageBackUrl"
+    | "englishText"
+  >;
+  /** O item da coleção, com quantas cópias a pessoa possui; nulo se a carta é de fora dela. */
+  copy: Pick<OfflineCard, "quantity" | "finish" | "condition" | "language"> | null;
   /** Tipo em inglês, que toda impressão tem na base. */
   typeLine: string | null;
   board: Board;
@@ -36,6 +50,15 @@ const SHOWN: CardType[] = [...PRECEDENCE.slice(1), "land", "other"];
 /** Palavras do tipo da frente, sem os subtipos: "Basic Land" em "Basic Land — Forest". */
 export const mainTypes = (typeLine: string | null) =>
   (typeLine ?? "").split(" // ")[0]!.split("—")[0]!.toLowerCase().trim().split(/\s+/);
+
+export function isBasicLand(typeLine: string | null) {
+  const words = mainTypes(typeLine);
+  return words.includes("basic") && words.includes("land");
+}
+
+/** A carta que falta à pessoa. Terrenos básicos ficam de fora: quase ninguém os cadastra. */
+export const isMissing = ({ copy, typeLine }: Pick<DeckCard, "copy" | "typeLine">) =>
+  copy === null && !isBasicLand(typeLine);
 
 export function typeOf(typeLine: string | null): CardType {
   const words = mainTypes(typeLine);

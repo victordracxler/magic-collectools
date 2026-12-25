@@ -17,9 +17,10 @@ import { Message } from "@/components/ui/message";
 import { PageTitle } from "@/components/ui/page-title";
 import { Sheet } from "@/components/ui/sheet";
 import { displayName } from "@/lib/collection-view";
+import type { StorageLocation } from "@/lib/collection-client";
 import { removeDeck } from "@/lib/deck-client";
 import { deckSize, usesSideboard } from "@/lib/deck-rules";
-import { countCopies, sectionsOf, type DeckCard } from "@/lib/deck-view";
+import { countCopies, isMissing, sectionsOf, type DeckCard } from "@/lib/deck-view";
 import type { Board } from "@/lib/decks";
 import type { Deck } from "@/server/decks/decks";
 
@@ -28,13 +29,13 @@ import { DeckCardPicker } from "./deck-card-picker";
 import { CardGroup, CardList, TypeGroups } from "./deck-cards";
 import { DeckEdge } from "./deck-edge";
 import { DeckForm } from "./deck-form";
-import { CardMark, DeckReport, DeckTag } from "./deck-status";
+import { CardMark, DeckReport, DeckTag, OutsideIcon, OutsideMark } from "./deck-status";
 import { DeckSize, useFormatName } from "./ui";
 
 /** A janela aberta sobre o deck. */
 type Opened = { kind: "add" | "edit" | "remove" } | { kind: "card"; itemId: string; board: Board };
 
-export function DeckPage({ deck }: { deck: Deck }) {
+export function DeckPage({ deck, locations }: { deck: Deck; locations: StorageLocation[] }) {
   const t = useTranslations("Decks");
   const save = useSave();
   const formatName = useFormatName();
@@ -47,6 +48,7 @@ export function DeckPage({ deck }: { deck: Deck }) {
   const { commanders, groups, side } = sectionsOf(deck.cards);
   const commanderCopies = countCopies(commanders);
   const main = commanderCopies + groups.reduce((sum, { copies }) => sum + copies, 0);
+  const missing = countCopies(deck.cards.filter(isMissing));
   const card =
     opened?.kind === "card"
       ? deck.cards.find((one) => one.card.id === opened.itemId && one.board === opened.board)
@@ -131,6 +133,14 @@ export function DeckPage({ deck }: { deck: Deck }) {
               className="h-9"
             />
           </div>
+          {missing > 0 && (
+            <p className="flex items-start gap-1.5">
+              <span className="flex h-6 items-center text-muted">
+                <OutsideIcon />
+              </span>
+              {t("outside.count", { count: missing })}
+            </p>
+          )}
           <DeckReport {...deck} />
         </div>
       </Sheet>
@@ -169,6 +179,7 @@ export function DeckPage({ deck }: { deck: Deck }) {
       {opened?.kind === "add" && (
         <DeckCardPicker
           deckId={deck.id}
+          locations={locations}
           save={save}
           onGone={(message) => finish([message])}
           onClose={close}
@@ -226,7 +237,7 @@ function Commanders({ cards, onOpen }: { cards: DeckCard[]; onOpen: (card: DeckC
             onClick={() => onOpen(one)}
             className="block w-full rounded-pocket text-left"
           >
-            <CardPocket flagged={one.problems.length > 0}>
+            <CardPocket flagged={one.problems.length > 0} vacant={isMissing(one)}>
               <CardImage
                 key={one.card.imageUrl}
                 sources={[one.card.imageUrl]}
@@ -234,9 +245,9 @@ function Commanders({ cards, onOpen }: { cards: DeckCard[]; onOpen: (card: DeckC
               >
                 <span className="font-medium break-words">{displayName(one.card)}</span>
               </CardImage>
-              {one.problems.length > 0 && (
+              {(one.problems.length > 0 || isMissing(one)) && (
                 <span className="mt-1.5 block">
-                  <CardMark problems={one.problems} />
+                  <CardMark problems={one.problems} /> {isMissing(one) && <OutsideMark />}
                 </span>
               )}
             </CardPocket>
