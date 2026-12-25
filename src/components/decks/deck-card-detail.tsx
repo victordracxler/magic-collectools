@@ -21,7 +21,7 @@ import { useShortageText } from "./shortage";
 /** Uma carta do deck: a imagem, a cópia de que se trata e o que dá para mudar nela. */
 export function DeckCardDetail({
   deck,
-  card: { card, board, quantity, commander },
+  card: { card, copy, board, quantity, commander },
   save,
   notices,
   onChanged,
@@ -88,7 +88,7 @@ export function DeckCardDetail({
     setError(undefined);
     const result = await save.run(() => removeCard(deck.id, card.id, board));
     if (!result) return;
-    if (result.ok) onGone([t("card.removed", { name })]);
+    if (result.ok) onGone([t(copy ? "card.removed" : "card.removedOutside", { name })]);
     else fail(result.code, "REMOVE_FAILED");
   }
 
@@ -106,16 +106,28 @@ export function DeckCardDetail({
           <Fact label={t("boards.label")}>
             {commander ? t("commanders", { count: 1 }) : t(`boards.${board}`)}
           </Fact>
-          <Fact label={t("card.owned")}>{tCollection("copies", { quantity: card.quantity })}</Fact>
+          {copy ? (
+            <Fact label={t("card.owned")}>
+              {tCollection("copies", { quantity: copy.quantity })}
+            </Fact>
+          ) : (
+            <Fact label={t("outside.label")}>{t("outside.mark")}</Fact>
+          )}
           <Fact label={tCollection("columns.set")}>
             {tCollection("printing", {
               set: card.setCode.toUpperCase(),
               number: card.collectorNumber,
             })}
           </Fact>
-          <Fact label={tCollection("columns.finish")}>{labels.finish(card.finish)}</Fact>
-          <Fact label={tCollection("columns.condition")}>{labels.condition(card.condition)}</Fact>
-          <Fact label={tCollection("columns.language")}>{labels.language(card.language)}</Fact>
+          {copy && (
+            <>
+              <Fact label={tCollection("columns.finish")}>{labels.finish(copy.finish)}</Fact>
+              <Fact label={tCollection("columns.condition")}>
+                {labels.condition(copy.condition)}
+              </Fact>
+              <Fact label={tCollection("columns.language")}>{labels.language(copy.language)}</Fact>
+            </>
+          )}
         </dl>
       </div>
       <Message role="status">

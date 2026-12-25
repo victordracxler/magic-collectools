@@ -212,7 +212,7 @@
       "overAllocated": "Alteração salva. Agora há mais cópias em decks do que na coleção. Confira: {decks}.",
       "removeTitle": "Remover da coleção?",
       "removeText": "{quantity, plural, one {A única cópia de {name} vai sair} other {As # cópias de {name} vão sair}} da sua coleção.",
-      "removeDecks": "As cópias desta carta também vão sair destes decks: {decks}.",
+      "removeDecks": "Ela continua nestes decks, como carta de fora da coleção: {decks}.",
       "confirmRemove": "Remover da coleção",
       "removed": "{name} saiu da sua coleção.",
       "saving": "Salvando…",
@@ -283,14 +283,32 @@
     "picker": {
       "title": "Adicionar ao deck",
       "close": "Voltar ao deck",
+      "source": "Onde buscar",
+      "collection": "Minha coleção",
+      "all": "Todas as cartas",
       "search": "Buscar na sua coleção",
+      "searchAll": "Buscar em todas as cartas",
       "results": "Cartas da coleção",
+      "resultsAll": "Cartas encontradas",
+      "owned": "Você tem {owned}",
+      "alsoCollect": "Adicionar também à minha coleção",
       "loading": "Abrindo sua coleção…",
       "none": "Nenhuma carta da sua coleção tem esse nome.",
       "first": "Estas são as primeiras {shown} de {total}. Digite o nome para achar as outras.",
-      "emptyHint": "Só dá para adicionar cartas que estão na sua coleção.",
+      "emptyHint": "Cadastre a primeira ou busque em “Todas as cartas” para montar o deck mesmo assim.",
       "register": "Cadastrar uma carta",
       "free": "{free, plural, =0 {Nenhuma livre} one {# livre} other {# livres}} de {owned}"
+    },
+    "both": {
+      "loading": "Abrindo as edições…",
+      "submit": "Adicionar aos dois",
+      "back": "Voltar à busca",
+      "done": "{name} entrou na sua coleção e no deck."
+    },
+    "outside": {
+      "mark": "Fora da coleção",
+      "label": "Coleção",
+      "count": "{count, plural, one {# carta fora da sua coleção} other {# cartas fora da sua coleção}}"
     },
     "added": "{name}: {quantity, plural, one {agora há # cópia} other {agora há # cópias}} {board, select, side {no sideboard} other {entre as principais}}.",
     "shortage": {
@@ -310,7 +328,8 @@
       "isCommander": "{name} é comandante deste deck.",
       "notCommander": "{name} não é mais comandante.",
       "remove": "Retirar do deck",
-      "removed": "{name} saiu do deck e continua na sua coleção."
+      "removed": "{name} saiu do deck e continua na sua coleção.",
+      "removedOutside": "{name} saiu do deck."
     },
     "addToDeck": {
       "title": "Adicionar a um deck",

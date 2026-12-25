@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { cache } from "react";
 
 import { DeckPage } from "@/components/decks/deck-page";
+import { listLocations } from "@/server/collection/locations";
 import { getDeck } from "@/server/decks/decks";
 import { requireUser } from "@/server/session";
 
@@ -22,5 +23,5 @@ export default async function DeckDetailPage({ params }: PageProps<"/decks/[id]"
 
   // O deck de outra pessoa responde como um que não existe (REQ-DEC-12).
   const deck = (await readDeck(user.id, (await params).id)) ?? notFound();
-  return <DeckPage deck={deck} />;
+  return <DeckPage deck={deck} locations={await listLocations(user.id)} />;
 }

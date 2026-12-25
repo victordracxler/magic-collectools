@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { groupByType, sectionsOf, typeOf, type DeckCard } from "./deck-view";
+import { groupByType, isMissing, sectionsOf, typeOf, type DeckCard } from "./deck-view";
 import type { OfflineCard } from "./offline/snapshot";
 
 test.each([
@@ -28,6 +28,7 @@ const deckCard = (name: string, typeLine: string | null, changes: Partial<DeckCa
   ({
     card: { id: name, name, setName: "", collectorNumber: "1" } as OfflineCard,
     typeLine,
+    copy: null,
     board: "main",
     quantity: 1,
     commander: false,
@@ -69,4 +70,12 @@ test("os comandantes e o sideboard ficam fora dos grupos", () => {
   expect(names(commanders)).toEqual(["Krenko"]);
   expect(groups).toMatchObject([{ type: "creature", copies: 1 }]);
   expect(names(side)).toEqual(["Raio", "Zebra"]);
+});
+
+test("falta à pessoa a carta de fora da coleção que não é terreno básico (REQ-DEC-16)", () => {
+  const copy = { quantity: 1, finish: "nonfoil", condition: "NM", language: "en" };
+  expect(isMissing({ copy: null, typeLine: "Instant" })).toBe(true);
+  expect(isMissing({ copy: null, typeLine: "Land" })).toBe(true);
+  expect(isMissing({ copy: null, typeLine: "Basic Snow Land — Forest" })).toBe(false);
+  expect(isMissing({ copy, typeLine: "Instant" })).toBe(false);
 });

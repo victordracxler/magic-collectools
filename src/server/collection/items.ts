@@ -13,6 +13,7 @@ import { findPrinting, type Printing } from "../cards/search";
 import { getDb } from "../db";
 import { allocationSelect, sumByDeck } from "./allocations";
 import { CollectionError } from "./errors";
+import { claimFreeCopies, keepInDecks } from "./outside";
 import { mergeItems, writeCollection, type Transaction } from "./write";
 
 export const itemInput = z.object({
@@ -93,7 +94,7 @@ export async function listItems(
 }
 
 /** Faces da edição em inglês mais nova, para as cartas cuja impressão não existe em inglês. */
-async function findEnglishFaces(oracleIds: string[]) {
+export async function findEnglishFaces(oracleIds: string[]) {
   if (oracleIds.length === 0) return new Map<string, Prisma.JsonValue>();
   const cards = await getDb().card.findMany({
     where: { oracleId: { in: oracleIds }, lang: "en", replaced: false },
@@ -105,7 +106,7 @@ async function findEnglishFaces(oracleIds: string[]) {
 }
 
 /** Cartas reversíveis trazem a mesma face duas vezes: o texto aparece uma só. */
-function toText(faces: Prisma.JsonValue | undefined): OfflineCard["englishText"] {
+export function toText(faces: Prisma.JsonValue | undefined): OfflineCard["englishText"] {
   const texts = new Map<string, { name: string; text: string }>();
   for (const { name, text } of (faces ?? []) as CardFace[]) {
     if (text) texts.set(`${name}\n${text}`, { name, text });
@@ -113,17 +114,24 @@ function toText(faces: Prisma.JsonValue | undefined): OfflineCard["englishText"]
   return [...texts.values()];
 }
 
-/** Cria o item ou soma ao idêntico. */
-export async function addItem(userId: string, input: ItemInput) {
-  const { quantity, finish, language, condition = "NM", locationId = null } = input;
-
+/** Cria o item ou soma ao idêntico. Os decks que esperavam a carta passam a usar as cópias livres. */
+export function addItem(userId: string, input: ItemInput) {
   return writeCollection(userId, async (db) => {
-    const printing = await getPrinting(db, input.cardId);
-    checkFinish(printing, finish);
-    checkLanguage(printing, language);
-    await checkLocation(db, userId, locationId);
-    await moveToBase(db, userId, printing);
-    const [item] = await db.$queryRaw<{ id: string; quantity: number }[]>`
+    const item = await insertItem(db, userId, input);
+    await claimFreeCopies(db, userId, item.id);
+    return item;
+  });
+}
+
+/** O cadastro em si, para quem já está em uma gravação e vai dar destino às cópias. */
+export async function insertItem(db: Transaction, userId: string, input: ItemInput) {
+  const { quantity, finish, language, condition = "NM", locationId = null } = input;
+  const printing = await getPrinting(db, input.cardId);
+  checkFinish(printing, finish);
+  checkLanguage(printing, language);
+  await checkLocation(db, userId, locationId);
+  await moveToBase(db, userId, printing);
+  const [item] = await db.$queryRaw<{ id: string; quantity: number }[]>`
       INSERT INTO "collection_item" (
         "id", "userId", "cardId", "quantity", "finish", "condition", "language", "locationId",
         "updatedAt"
@@ -137,8 +145,7 @@ export async function addItem(userId: string, input: ItemInput) {
         "quantity" = "collection_item"."quantity" + excluded."quantity",
         "updatedAt" = excluded."updatedAt"
       RETURNING "id", "quantity"`;
-    return item!;
-  });
+  return item!;
 }
 
 /**
@@ -176,6 +183,7 @@ export async function updateItem(userId: string, id: string, changes: Partial<It
     await moveToBase(db, userId, printing, id);
     await db.collectionItem.update({ where: { id }, data: { quantity } });
     const keptId = await moveOrMerge(db, userId, id, { ...identity, cardId: printing.cardId });
+    if (quantity > current.quantity) await claimFreeCopies(db, userId, keptId);
     return {
       id: keptId,
       merged: keptId !== id,
@@ -184,7 +192,10 @@ export async function updateItem(userId: string, id: string, changes: Partial<It
   });
 }
 
-/** Com cópias em decks, só remove se `confirmed`; antes disso, devolve os decks afetados. */
+/**
+ * Com cópias em decks, só remove se `confirmed`; antes disso, devolve os decks afetados. Neles, a
+ * carta continua, como de fora da coleção.
+ */
 export async function removeItem(
   userId: string,
   id: string,
@@ -196,6 +207,7 @@ export async function removeItem(
     if (decks.length > 0 && !confirmed) {
       return { removed: false, decks: decks.map(({ name }) => name) };
     }
+    await keepInDecks(db, id);
     await db.collectionItem.delete({ where: { id } });
     return { removed: true };
   });

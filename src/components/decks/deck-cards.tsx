@@ -6,9 +6,9 @@ import { useId, type ReactNode } from "react";
 import { CardImage } from "@/components/ui/card-image";
 import { CardPocket } from "@/components/ui/card-pocket";
 import { displayName } from "@/lib/collection-view";
-import type { DeckCard, TypeGroup } from "@/lib/deck-view";
+import { isMissing, type DeckCard, type TypeGroup } from "@/lib/deck-view";
 
-import { CardMark } from "./deck-status";
+import { CardMark, OutsideMark } from "./deck-status";
 
 type Mode = "list" | "grid";
 /** As medidas são da folha, e não da tela. */
@@ -116,11 +116,11 @@ function CardRow({ card: one, onOpen }: { card: DeckCard; onOpen: OnOpen }) {
         <span aria-hidden="true">{quantity}</span>
         <span className="sr-only">{t("size", { count: quantity })}</span>
       </span>{" "}
-      <span className={`min-w-0 flex-1 ${problems.length > 0 ? "py-1" : ""}`}>
+      <span className={`min-w-0 flex-1 ${problems.length > 0 || isMissing(one) ? "py-1" : ""}`}>
         <span className="block truncate" title={displayName(card)}>
           {displayName(card)}
         </span>{" "}
-        <CardMark problems={problems} />
+        <CardMark problems={problems} /> {isMissing(one) && <OutsideMark />}
       </span>{" "}
       <span className="shrink-0 pr-1 text-sm text-muted tabular-nums">
         {tCollection("printing", {
@@ -141,7 +141,7 @@ function CardTile({ card: one, onOpen }: { card: DeckCard; onOpen: OnOpen }) {
       onClick={() => onOpen(one)}
       className="block h-full w-full rounded-pocket text-left"
     >
-      <CardPocket fill flagged={problems.length > 0}>
+      <CardPocket fill flagged={problems.length > 0} vacant={isMissing(one)}>
         <CardImage
           key={card.imageUrl}
           sources={[card.imageUrl]}
@@ -160,7 +160,7 @@ function CardTile({ card: one, onOpen }: { card: DeckCard; onOpen: OnOpen }) {
           </span>
           <span className="sr-only">{t("size", { count: quantity })}</span>
         </span>{" "}
-        <CardMark problems={problems} />
+        <CardMark problems={problems} /> {isMissing(one) && <OutsideMark />}
       </CardPocket>
     </button>
   );

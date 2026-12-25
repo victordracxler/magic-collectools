@@ -127,6 +127,7 @@ model Card {
   /// O Scryfall passou a usar outro registro para esta impressão.
   replaced        Boolean          @default(false)
   items           CollectionItem[]
+  outside         OutsideCard[]
 
   // A migration traz também um índice único em edição, número e idioma, que ignora as substituídas.
   @@index([oracleId])
@@ -206,6 +207,7 @@ model Deck {
   createdAt   DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
   allocations Allocation[]
+  outside     OutsideCard[]
 
   @@unique([userId, nameKey])
   @@map("deck")
@@ -227,4 +229,19 @@ model Allocation {
   @@id([deckId, itemId, board])
   @@index([itemId])
   @@map("allocation")
+}
+
+/// Carta que um deck usa sem estar na coleção. As colunas em comum valem como em `Allocation`.
+model OutsideCard {
+  deckId    String  @db.Uuid
+  deck      Deck    @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  cardId    String  @db.Uuid
+  card      Card    @relation(fields: [cardId], references: [id])
+  board     String  @default("main")
+  quantity  Int
+  commander Boolean @default(false)
+
+  @@id([deckId, cardId, board])
+  @@index([cardId])
+  @@map("outside_card")
 }

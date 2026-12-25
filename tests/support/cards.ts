@@ -204,6 +204,7 @@ const toKey = (text: string) =>
 /** Roda uma vez, antes de todos os testes, com o servidor já no ar e o banco migrado. */
 export default async function seedCards() {
   await db().collectionItem.deleteMany();
+  await db().outsideCard.deleteMany();
   await db().card.deleteMany();
   await db().card.createMany({
     data: Object.values(CARDS).map((one) => {
@@ -336,13 +337,13 @@ type SampleDeckCard = {
   card: SampleCard;
   /** Cópias no deck; por padrão, uma. */
   quantity?: number;
-  /** Cópias na coleção; por padrão, as que estão no deck. */
+  /** Cópias na coleção; por padrão, as que estão no deck. Zero é uma carta de fora da coleção. */
   owned?: number;
   board?: "main" | "side";
   commander?: boolean;
 };
 
-/** Um deck pronto, com as cartas também na coleção. Devolve o id dele. */
+/** Um deck pronto, com as cartas também na coleção, a não ser as com `owned: 0`. Devolve o id dele. */
 export async function giveDeck(
   email: string,
   { name, format = "commander", cards }: { name: string; format?: string; cards: SampleDeckCard[] },
@@ -350,6 +351,13 @@ export async function giveDeck(
   const { id: userId } = await db().user.findUniqueOrThrow({ where: { email } });
   const deck = await db().deck.create({ data: { userId, name, nameKey: toKey(name), format } });
   for (const { card: key, quantity = 1, owned = quantity, board = "main", commander } of cards) {
+    if (owned === 0) {
+      const cardId = CARDS[key].id;
+      await db().outsideCard.create({
+        data: { deckId: deck.id, cardId, quantity, board, commander },
+      });
+      continue;
+    }
     const where = { userId, cardId: CARDS[key].id };
     const item =
       (await db().collectionItem.findFirst({ where })) ??
@@ -365,12 +373,16 @@ export async function giveDeck(
 
 /** O que está gravado em um deck da conta, na ordem dos nomes das cartas. */
 export async function deckOf(email: string, name: string) {
-  const { allocations, ...deck } = await db().deck.findFirstOrThrow({
+  const { allocations, outside, ...deck } = await db().deck.findFirstOrThrow({
     where: { user: { email }, name },
-    include: { allocations: { include: { item: { include: { card: true } } } } },
+    include: {
+      allocations: { include: { item: { include: { card: true } } } },
+      outside: { include: { card: true } },
+    },
   });
   return {
     ...deck,
+    outside: outside.map(({ card, board, quantity }) => ({ name: card.name, board, quantity })),
     cards: allocations
       .map(({ item, board, quantity, commander }) => ({
         name: item.card.name,

@@ -9,7 +9,7 @@ import { DECK_NAME_MAX, FORMAT_NAME_MAX, isCommander, toFormat, type Board } fro
 import { countCopies, groupByType, type DeckCard, type TypeGroup } from "@/lib/deck-view";
 
 import { CollectionError } from "../collection/errors";
-import { listItems } from "../collection/items";
+import { findEnglishFaces, listItems, toText } from "../collection/items";
 import { nameInput, toNameKey } from "../collection/names";
 import { writeCollection, type Transaction } from "../collection/write";
 import { getDb } from "../db";
@@ -95,28 +95,45 @@ async function loadDecks(userId: string, id?: string): Promise<LoadedDeck[]> {
             item: { select: { card: { select: rulesSelect } } },
           },
         },
+        outside: { select: { board: true, quantity: true, commander: true, card: true } },
       },
     }),
     listItems(userId, { inDeck: id ?? true }),
   ]);
   const owned = new Map(items.map((item) => [item.id, item]));
-  const otherRules = await findOtherRules(
-    decks.flatMap(({ allocations }) =>
-      allocations.flatMap(({ item: { card } }) => (isOutdated(card) ? card.oracleId : [])),
-    ),
-  );
+  const outsideCards = decks.flatMap(({ outside }) => outside.map(({ card }) => card));
+  const inDecks = [
+    ...decks.flatMap(({ allocations }) => allocations.map(({ item }) => item.card)),
+    ...outsideCards,
+  ];
+  const [otherRules, otherFaces] = await Promise.all([
+    findOtherRules(inDecks.flatMap((card) => (isOutdated(card) ? card.oracleId : []))),
+    findEnglishFaces(outsideCards.flatMap((card) => (card.lang === "en" ? [] : card.oracleId))),
+  ]);
 
   const rulesOf = (own: RulesData) =>
     isOutdated(own) ? { ...own, ...otherRules.get(own.oracleId) } : own;
 
-  return decks.map(({ allocations, ...deck }) => {
-    const cards = allocations
-      .flatMap(({ itemId, item, board, ...one }) => {
-        const card = owned.get(itemId);
-        // As duas consultas não são um só instante: o item pode ter saído da coleção entre elas.
-        return card ? [{ ...one, card, board: board as Board, data: rulesOf(item.card) }] : [];
-      })
-      .sort((a, b) => compareCards(a.card, b.card));
+  return decks.map(({ allocations, outside, ...deck }) => {
+    const ownCards = allocations.flatMap(({ itemId, item, board, ...one }) => {
+      const card = owned.get(itemId);
+      // As duas consultas não são um só instante: o item pode ter saído da coleção entre elas.
+      if (!card) return [];
+      const { quantity, finish, condition, language } = card;
+      const copy = { quantity, finish, condition, language };
+      return [{ ...one, card, copy, board: board as Board, data: rulesOf(item.card) }];
+    });
+    const others = outside.map(({ card, board, ...one }) => ({
+      ...one,
+      card: {
+        ...pick(card),
+        englishText: toText(card.lang === "en" ? card.faces : otherFaces.get(card.oracleId)),
+      },
+      copy: null,
+      board: board as Board,
+      data: rulesOf(card),
+    }));
+    const cards = [...ownCards, ...others].sort((a, b) => compareCards(a.card, b.card));
     const { flagged, ...check } = checkDeck(deck.format, cards.map(toRuleCard));
     const isChecked = (board: Board) => board === "main" || usesSideboard(deck.format);
     return {
@@ -130,6 +147,18 @@ async function loadDecks(userId: string, id?: string): Promise<LoadedDeck[]> {
     };
   });
 }
+
+const pick = (card: Card) => ({
+  id: card.id,
+  oracleId: card.oracleId,
+  name: card.name,
+  printedName: card.printedName,
+  setCode: card.setCode,
+  setName: card.setName,
+  collectorNumber: card.collectorNumber,
+  imageUrl: card.imageUrl,
+  imageBackUrl: card.imageBackUrl,
+});
 
 const rulesSelect = {
   oracleId: true,
@@ -193,13 +222,15 @@ export function updateDeck(userId: string, id: string, input: Partial<DeckInput>
     await findDeck(db, userId, id);
     const nameKey = name === undefined ? undefined : await checkName(db, userId, name, id);
     if (format !== undefined && !isCommander(format)) {
-      await db.allocation.updateMany({ where: { deckId: id }, data: { commander: false } });
+      const all = { where: { deckId: id }, data: { commander: false } };
+      await db.allocation.updateMany(all);
+      await db.outsideCard.updateMany(all);
     }
     return db.deck.update({ where: { id }, data: { name, nameKey, format }, select: summary });
   });
 }
 
-/** As cartas voltam a estar só na coleção: o banco apaga as alocações junto com o deck. */
+/** As cartas voltam a estar só na coleção: o banco apaga o resto junto com o deck. */
 export function removeDeck(userId: string, id: string) {
   return writeCollection(userId, async (db) => {
     await findDeck(db, userId, id);

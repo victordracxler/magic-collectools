@@ -779,6 +779,132 @@ test.describe("situação do deck no formato (REQ-DEC-14 e 15)", () => {
   });
 });
 
+test.describe("cartas fora da coleção (REQ-DEC-16)", () => {
+  const { both, outside } = Decks;
+  const mark = (page: Page) => page.locator("[data-card-outside]");
+  async function searchAll(page: Page) {
+    await button(page, deckPage.add).click();
+    await button(page, picker.all).click();
+  }
+  const pick = async (page: Page, search: string, name: RegExp) => {
+    await page.getByLabel(picker.searchAll).fill(search);
+    await dialog(page).getByRole("listitem").getByRole("button", { name }).click();
+  };
+
+  test("com a coleção vazia, adiciona terrenos básicos e outra carta, e só ela é marcada", async ({
+    page,
+  }) => {
+    const { email } = await enterDeck(page, { name: "Verde", cards: [] });
+    await searchAll(page);
+    await page.getByLabel(Collection.fields.quantity).fill("30");
+    await pick(page, "forest", /Forest/);
+    await expect(page.getByText(/Forest: agora há 30 cópias/)).toBeVisible();
+    await expect(page.getByLabel(picker.searchAll)).toBeFocused();
+    await pick(page, "anel", /Anel Solar/);
+    await expect(page.getByText(/Anel Solar: agora há 1 cópia/)).toBeVisible();
+    await button(page, picker.close).click();
+
+    await expect(page.getByText("1 carta fora da sua coleção")).toBeVisible();
+    await expect(page.getByText("31/100")).toBeVisible();
+    for (const mode of [Collection.modes.list, Collection.modes.grid]) {
+      await button(page, mode).click();
+      await expect(mark(page)).toHaveCount(1);
+      await expect(row(page, /Sol Ring.*Fora da coleção/)).toBeVisible();
+      expect(await sideScroll(page)).toBe(0);
+    }
+    expect(await itemsOf(email)).toEqual([]);
+    expect((await deckOf(email, "Verde")).outside).toHaveLength(2);
+
+    await row(page, /Sol Ring/).click();
+    await expect(dialog(page).getByText(outside.mark)).toBeVisible();
+    await expect(dialog(page).getByText(Collection.columns.condition)).toHaveCount(0);
+    await button(page, Decks.card.remove).click();
+    await expect(page.getByText("Sol Ring saiu do deck.")).toBeVisible();
+    await expect(mark(page)).toHaveCount(0);
+  });
+
+  test("banida e fora da coleção mostra as duas marcas", async ({ page }) => {
+    await enterDeck(page, {
+      name: "Antigo",
+      format: "legacy",
+      cards: [{ card: "solRing", owned: 0 }],
+    });
+    await expect(row(page, /Banida.*Fora da coleção/)).toBeVisible();
+  });
+
+  test("adicionar também à coleção: os campos vêm em inglês, e a carta entra nos dois", async ({
+    page,
+  }) => {
+    const { email } = await enterDeck(page, { name: "Burn", format: "modern", cards: [] });
+    await searchAll(page);
+    await page.getByLabel(Collection.fields.quantity).fill("2");
+    await page.getByLabel(picker.alsoCollect).check();
+    await pick(page, "raio", /Raio/);
+
+    const language = page.getByLabel(Collection.fields.language);
+    await expect(language).toHaveValue("en");
+    await expect(page.getByLabel(Collection.fields.quantity)).toHaveValue("2");
+    await page.getByLabel(Collection.fields.condition).selectOption("SP");
+
+    // Em falha, nada é gravado, e o que foi preenchido continua.
+    await page.route("**/cartas", (route) => route.abort());
+    await button(page, both.submit).click();
+    await expect(dialog(page).getByText(Collection.errors.SAVE_FAILED)).toBeVisible();
+    await expect(page.getByLabel(Collection.fields.condition)).toHaveValue("SP");
+    expect(await itemsOf(email)).toEqual([]);
+    await page.unroute("**/cartas");
+
+    await button(page, both.submit).click();
+    await expect(page.getByText("Raio entrou na sua coleção e no deck.")).toBeVisible();
+    await expect(page.getByLabel(picker.searchAll)).toBeFocused();
+    await expect(page.getByLabel(picker.alsoCollect)).toBeChecked();
+    expect(await itemsOf(email)).toMatchObject([
+      { quantity: 2, condition: "SP", language: "en", allocations: [{ quantity: 2 }] },
+    ]);
+    await button(page, picker.close).click();
+    await expect(mark(page)).toHaveCount(0);
+    await expect(row(page, /Lightning Bolt/)).toBeVisible();
+  });
+
+  test("cadastrar a carta tira a marca, e removê-la da coleção a traz de volta", async ({
+    page,
+  }) => {
+    const { email, id } = await enterDeck(page, {
+      name: "Verde",
+      cards: [{ card: "solRing", owned: 0 }],
+    });
+    await expect(mark(page)).toHaveCount(1);
+    await page.goto("/colecao/adicionar");
+    await page.getByLabel(Collection.addCard.search).fill("anel");
+    await page.getByRole("button", { name: /Anel Solar/ }).click();
+    await button(page, Collection.addCard.submit).click();
+    await expect(page.getByText(/Anel Solar/).first()).toBeVisible();
+    await expect
+      .poll(async () => (await deckOf(email, "Verde")).cards)
+      .toMatchObject([{ name: "Sol Ring", quantity: 1 }]);
+    await page.goto(`/decks/${id}`);
+    await expect(row(page, /Anel Solar/)).toBeVisible();
+    await expect(mark(page)).toHaveCount(0);
+
+    await page.goto("/colecao");
+    await page
+      .getByRole("button", { name: /Anel Solar/ })
+      .first()
+      .click();
+    await seeCard(page);
+    await cardDetail(page).getByRole("button", { name: Collection.detail.remove }).click();
+    await expect(
+      cardDetail(page).getByText(
+        "Ela continua nestes decks, como carta de fora da coleção: Verde.",
+      ),
+    ).toBeVisible();
+    await cardDetail(page).getByRole("button", { name: Collection.detail.confirmRemove }).click();
+    await expect.poll(async () => itemsOf(email)).toEqual([]);
+    await page.goto(`/decks/${id}`);
+    await expect(mark(page)).toHaveCount(1);
+  });
+});
+
 test.describe("avisos da coleção com decks criados pela tela", () => {
   test("CA-COL-01 e CA-COL-02: o deck é o local da carta, e reduzir avisa", async ({ page }) => {
     const { email } = await enterAsNewPerson(page);
