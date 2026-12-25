@@ -3,8 +3,12 @@
 /*
  * As cores têm nome de função, e os componentes só usam estes nomes. `line` é decorativa: não tem
  * contraste para ser o único contorno de um controle, que usa `muted`.
+ *
+ * `data-theme` marca a área do app com o tema escolhido na conta e muda a página inteira. Sem a
+ * marca, vale o dispositivo. `data-palette` só pinta o próprio elemento, nas amostras do seletor.
  */
-:root {
+:root,
+[data-palette="collectorGallery"] {
   color-scheme: light dark;
 
   /* Galeria de colecionador */
@@ -44,7 +48,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  html:not(:has([data-theme="collectorGallery"])) {
     /* Obsidiana & champanhe */
     --background: #1d1b22;
     --sheet: #292630;
@@ -62,6 +66,34 @@
     --sheet-shadow: 0 12px 28px -8px rgb(0 0 0 / 0.5);
     --pocket-shine: rgb(255 255 255 / 0.12);
   }
+}
+
+html:has([data-theme="obsidianChampagne"]),
+[data-palette="obsidianChampagne"] {
+  /* Os mesmos valores de cima; um teste confere. */
+  --background: #1d1b22;
+  --sheet: #292630;
+  --pocket: #37333f;
+  --ink: #f4f0e8;
+  --muted: #bbb4be;
+  --line: #4a4553;
+  --accent: #e6cb96;
+  --on-accent: #241d10;
+  --danger: #f2a79e;
+  --on-danger: #2a0f0c;
+  --warning: #4a3a16;
+  --on-warning: #f4dda8;
+  --texture: url("./texture-dark.png");
+  --sheet-shadow: 0 12px 28px -8px rgb(0 0 0 / 0.5);
+  --pocket-shine: rgb(255 255 255 / 0.12);
+}
+
+/* Os controles do próprio navegador, como a barra de rolagem. */
+html:has([data-theme="obsidianChampagne"]) {
+  color-scheme: dark;
+}
+html:has([data-theme="collectorGallery"]) {
+  color-scheme: light;
 }
 
 @theme inline {
@@ -110,6 +142,13 @@
       }
     }
   }
+}
+
+/* A troca de tema, a única que usa isto: a tela inteira passa de uma aparência à outra. */
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 150ms;
 }
 
 @media (width < 64rem) {

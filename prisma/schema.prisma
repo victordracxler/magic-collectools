@@ -28,6 +28,10 @@ model User {
   locations       Location[]
   items           CollectionItem[]
   decks           Deck[]
+  /// Uma das opções de src/lib/theme.ts. Vazio: a pessoa nunca escolheu, e vale o dispositivo.
+  theme           String?
+  /// Quando a escolha foi feita, na hora do servidor. A mais recente vence, não a última a chegar.
+  themeChosenAt   DateTime?        @db.Timestamptz(3)
 
   @@map("user")
 }

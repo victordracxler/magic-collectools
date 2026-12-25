@@ -7,7 +7,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { AREAS, isCurrentArea } from "@/lib/navigation";
 
+import type { AccountUser } from "./account/account-menu";
 import { SignOutButton } from "./account/sign-out-button";
+import { ThemePicker } from "./account/theme-picker";
 import { CloseButton } from "./ui/dialog";
 import { Message } from "./ui/message";
 
@@ -61,7 +63,7 @@ const itemColor = (current: boolean) => (current ? "font-bold text-accent" : "te
 /** O menor texto do app; só aqui (decisão 5 do design). */
 const itemLabelClass = "text-[13px] leading-4";
 
-export function MobileNavigation({ username }: { username: string }) {
+export function MobileNavigation({ user }: { user: AccountUser }) {
   const t = useTranslations("Header");
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -130,13 +132,13 @@ export function MobileNavigation({ username }: { username: string }) {
         </div>
       </nav>
       {/* Fora da barra: se a tela alargar com o painel aberto, ele continua à vista para ser fechado. */}
-      {moreOpen && <MorePanel username={username} onClose={() => setMoreOpen(false)} />}
+      {moreOpen && <MorePanel user={user} onClose={() => setMoreOpen(false)} />}
     </>
   );
 }
 
 /** Sobe do rodapé com as áreas que não estão na barra e a conta. */
-function MorePanel({ username, onClose }: { username: string; onClose: () => void }) {
+function MorePanel({ user, onClose }: { user: AccountUser; onClose: () => void }) {
   const t = useTranslations("Header");
   const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -179,8 +181,9 @@ function MorePanel({ username, onClose }: { username: string; onClose: () => voi
         <section aria-label={t("account")} className="space-y-3 border-t border-line pt-4">
           <p className="text-muted">
             {t("account")}
-            <span className="block font-semibold break-words text-ink">{username}</span>
+            <span className="block font-semibold break-words text-ink">{user.username}</span>
           </p>
+          <ThemePicker userId={user.id} />
           <SignOutButton />
         </section>
       </div>

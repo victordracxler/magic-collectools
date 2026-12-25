@@ -5,7 +5,7 @@ import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
 import { ServiceWorker } from "@/components/offline/service-worker";
-import { THEME_COLORS } from "@/lib/theme-colors";
+import { barColors } from "@/lib/theme";
 
 import "./globals.css";
 
@@ -28,10 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   // Sem isto, o iPhone informa zero como área segura, e a barra ficaria sob o traço do sistema.
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
-    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
-  ],
+  themeColor: barColors(null),
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

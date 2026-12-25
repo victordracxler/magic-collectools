@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Message } from "@/components/ui/message";
 import { authClient } from "@/lib/auth-client";
 import { clearDevice } from "@/lib/offline/store";
+import { hasPendingTheme, syncTheme } from "@/lib/offline/theme-choice";
 
 export function SignOutButton() {
   const t = useTranslations("Header");
@@ -19,6 +20,8 @@ export function SignOutButton() {
   async function signOut() {
     if (pending) return;
     setState("pending");
+    // Depois de sair, a conta não recebe mais a escolha, e o aparelho a apaga.
+    if (hasPendingTheme()) await syncTheme();
     const { error } = await authClient.signOut().catch(() => ({ error: {} }));
     if (error) return setState("failed");
     // Se falhar, a cópia ainda é apagada quando outra conta entrar neste aparelho.

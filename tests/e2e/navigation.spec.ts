@@ -130,6 +130,9 @@ test.describe("no PC", () => {
     await enterAsNewPerson(page);
     await account(page).focus();
     await page.keyboard.press("Enter");
+    // Antes de "Sair" fica o seletor de tema, uma parada só.
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("radio", { checked: true })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(signOut(page)).toBeFocused();
     await page.keyboard.press("Escape");

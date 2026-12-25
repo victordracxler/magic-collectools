@@ -28,6 +28,13 @@
     "signOutFailed": "Não foi possível sair. Verifique sua conexão e tente de novo.",
     "closeMore": "Fechar"
   },
+  "Theme": {
+    "label": "Tema",
+    "obsidianChampagne": "Escuro: Obsidiana & champanhe",
+    "collectorGallery": "Claro: Galeria de colecionador",
+    "system": "Seguir o tema do sistema",
+    "waiting": "O tema já vale neste aparelho. Ele vai para a sua conta quando houver conexão."
+  },
   "Collection": {
     "title": "Sua coleção",
     "empty": "Sua coleção está vazia.",
