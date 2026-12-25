@@ -284,12 +284,11 @@ describe("busca de cartas por nome", () => {
   const found = async (text: string) => (await searchCards(text)).map(({ name }) => name);
 
   it("acha a mesma carta pelo nome impresso, sem acento, e pelo nome em inglês", async () => {
-    const { oracleId } = await save("Lightning Strike", "Golpe de Relâmpago");
+    const { id: cardId, oracleId } = await save("Lightning Strike", "Golpe de Relâmpago");
     await save("Lightning Strike", null, { oracleId });
     await save("Giant Growth", "Crescimento Gigante");
-    const expected = [
-      { oracleId, name: "Lightning Strike", printedName: "Golpe de Relâmpago", imageUrl: null },
-    ];
+    const name = { name: "Lightning Strike", printedName: "Golpe de Relâmpago" };
+    const expected = [{ oracleId, cardId, ...name, imageUrl: null }];
 
     expect(await searchCards("relamp")).toEqual(expected);
     expect(await searchCards("LIGHTNING  str")).toEqual(expected);
@@ -297,16 +296,15 @@ describe("busca de cartas por nome", () => {
 
   it("acha pelo nome em outro idioma, mas mostra a carta só em inglês (P12)", async () => {
     const { oracleId } = await save("Lightning Helix", "Hélice de Rayos", { lang: "es" });
-    await save("Lightning Helix", "Hélice de Raios", { oracleId });
-    await save("Lightning Helix", null, { oracleId });
+    const portuguese = await save("Lightning Helix", "Hélice de Raios", { oracleId });
+    const english = await save("Lightning Helix", null, { oracleId });
+    const found = { oracleId, name: "Lightning Helix", imageUrl: null };
 
     expect(await searchCards("rayos")).toEqual([
-      { oracleId, name: "Lightning Helix", printedName: null, imageUrl: null },
+      { ...found, cardId: english.id, printedName: null },
     ]);
     // Em português ou em inglês, os dois nomes aparecem.
-    const both = [
-      { oracleId, name: "Lightning Helix", printedName: "Hélice de Raios", imageUrl: null },
-    ];
+    const both = [{ ...found, cardId: portuguese.id, printedName: "Hélice de Raios" }];
     expect(await searchCards("raios")).toEqual(both);
     expect(await searchCards("helix")).toEqual(both);
   });
@@ -326,11 +324,30 @@ describe("busca de cartas por nome", () => {
 
   it("sem imagem no idioma do nome, usa a do outro", async () => {
     const { oracleId } = await save("Lightning Helix", "Hélice de Raios");
-    await save("Lightning Helix", null, { oracleId, imageUrl: "en" });
+    const { id: cardId } = await save("Lightning Helix", null, { oracleId, imageUrl: "en" });
 
     expect(await searchCards("raios")).toMatchObject([
-      { printedName: "Hélice de Raios", imageUrl: "en" },
+      { cardId, printedName: "Hélice de Raios", imageUrl: "en" },
     ]);
+  });
+
+  it("aponta a impressão da imagem e, sem nenhuma imagem, a mais nova (REQ-CMP-06)", async () => {
+    const newer = { releasedAt: new Date("2030-01-01") };
+    const shown = await save("Lightning Helix", null, { imageUrl: "en" });
+    await save("Lightning Helix", null, { ...newer, oracleId: shown.oracleId });
+    const old = await save("Lightning Strike", null);
+    const recent = await save("Lightning Strike", null, { ...newer, oracleId: old.oracleId });
+
+    expect(await searchCards("lightning")).toMatchObject([
+      { cardId: shown.id, imageUrl: "en" },
+      { cardId: recent.id, imageUrl: null },
+    ]);
+  });
+
+  it("carta que só existe em outro idioma também aponta a impressão dela", async () => {
+    const { id: cardId } = await save("Elesh Norn", null, { lang: "ph", imageUrl: "ph" });
+
+    expect(await searchCards("elesh")).toMatchObject([{ cardId, imageUrl: null }]);
   });
 
   it("traz antes as cartas achadas em português ou inglês (P12)", async () => {
@@ -462,7 +479,7 @@ describe("rotas de cartas", () => {
 
     expect(await answer(await cards("raio"))).toEqual([
       200,
-      [{ oracleId, name: "Lightning Bolt", printedName: "Raio", imageUrl: null }],
+      [{ oracleId, cardId: id, name: "Lightning Bolt", printedName: "Raio", imageUrl: null }],
     ]);
     expect(await answer(await printings(oracleId))).toMatchObject([200, [{ cardId: id }]]);
   });
