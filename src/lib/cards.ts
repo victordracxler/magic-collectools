@@ -36,3 +36,6 @@ export type CardFace = {
 
 /** Quantas cartas a comparação mostra; no celular cabem duas por vez. */
 export const COMPARISON_MAX = 4;
+
+/** Situação de uma carta em um formato, com os códigos do Scryfall. */
+export type Legality = "legal" | "not_legal" | "banned" | "restricted";

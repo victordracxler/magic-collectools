@@ -11,7 +11,7 @@ import { getDb } from "../db";
 import { parseCard, type CardRow } from "./scryfall";
 
 /** Aumente ao guardar campos novos: a base é carregada de novo na próxima conferência. */
-export const CARD_FIELDS_VERSION = 1;
+export const CARD_FIELDS_VERSION = 2;
 
 const SCRYFALL_API = "https://api.scryfall.com";
 // O Scryfall recusa pedidos sem estes cabeçalhos.
@@ -189,7 +189,7 @@ async function saveCards(cards: CardRow[]) {
     "id" uuid, "oracleId" uuid, "lang" text, "name" text, "printedName" text, "setCode" text,
     "setName" text, "collectorNumber" text, "releasedAt" date, "rarity" text, "typeLine" text,
     "finishes" text[], "imageStatus" text, "imageUrl" text, "imageBackUrl" text, "search" text,
-    "faces" jsonb
+    "faces" jsonb, "legalities" jsonb, "colorIdentity" text[]
   )`;
 
   await getDb().$transaction(
@@ -207,7 +207,7 @@ async function saveCards(cards: CardRow[]) {
       INSERT INTO "card" (
         "id", "oracleId", "lang", "name", "printedName", "setCode", "setName", "collectorNumber",
         "releasedAt", "rarity", "typeLine", "finishes", "imageStatus", "imageUrl", "imageBackUrl",
-        "search", "faces"
+        "search", "faces", "legalities", "colorIdentity"
       )
       SELECT * FROM ${rows}
       ON CONFLICT ("id") DO UPDATE SET
@@ -218,7 +218,8 @@ async function saveCards(cards: CardRow[]) {
         "typeLine" = excluded."typeLine", "finishes" = excluded."finishes",
         "imageStatus" = excluded."imageStatus", "imageUrl" = excluded."imageUrl",
         "imageBackUrl" = excluded."imageBackUrl", "search" = excluded."search",
-        "faces" = excluded."faces", "replaced" = excluded."replaced"
+        "faces" = excluded."faces", "legalities" = excluded."legalities",
+        "colorIdentity" = excluded."colorIdentity", "replaced" = excluded."replaced"
       WHERE ("card".*) IS DISTINCT FROM (excluded.*)`;
     },
     // O padrão de 5 s é curto para um lote em disco lento. Menor que o prazo da trava.

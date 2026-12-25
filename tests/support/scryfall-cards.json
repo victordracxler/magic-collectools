@@ -23,6 +23,17 @@
     "image_status": "lowres",
     "image_uris": {
       "normal": "https://cards.scryfall.io/normal/front/e/0/e07f0415-05d1-4d40-a09f-521bed33e7e9.jpg?1782853528"
+    },
+    "color_identity": ["U"],
+    "legalities": {
+      "standard": "not_legal",
+      "pioneer": "not_legal",
+      "modern": "not_legal",
+      "legacy": "legal",
+      "pauper": "banned",
+      "vintage": "legal",
+      "commander": "legal",
+      "brawl": "not_legal"
     }
   },
   "duasFaces": {
@@ -69,7 +80,18 @@
           "normal": "https://cards.scryfall.io/normal/back/a/a/aacc4102-7867-46e6-9d2a-82184b11f765.jpg?1782988185"
         }
       }
-    ]
+    ],
+    "color_identity": ["U"],
+    "legalities": {
+      "standard": "not_legal",
+      "pioneer": "legal",
+      "modern": "legal",
+      "legacy": "legal",
+      "pauper": "legal",
+      "vintage": "legal",
+      "commander": "legal",
+      "brawl": "legal"
+    }
   },
   "aventura": {
     "id": "b2ac809d-de9e-46b1-9b7b-87c468cd0d11",
@@ -113,7 +135,18 @@
         "oracle_text": "Damage can't be prevented this turn. Stomp deals 2 damage to any target.",
         "printed_text": "Nenhum dano pode ser prevenido neste turno. Pisar causa 2 pontos de dano a qualquer alvo."
       }
-    ]
+    ],
+    "color_identity": ["R"],
+    "legalities": {
+      "standard": "not_legal",
+      "pioneer": "legal",
+      "modern": "legal",
+      "legacy": "legal",
+      "pauper": "not_legal",
+      "vintage": "legal",
+      "commander": "legal",
+      "brawl": "legal"
+    }
   },
   "semImagem": {
     "id": "2ac9fcba-0e61-4cdc-893c-3a63f324b1f6",
@@ -137,6 +170,17 @@
     "image_status": "placeholder",
     "image_uris": {
       "normal": "https://cards.scryfall.io/normal/front/2/a/2ac9fcba-0e61-4cdc-893c-3a63f324b1f6.jpg?1783034043"
+    },
+    "color_identity": ["W"],
+    "legalities": {
+      "standard": "not_legal",
+      "pioneer": "not_legal",
+      "modern": "not_legal",
+      "legacy": "legal",
+      "pauper": "legal",
+      "vintage": "legal",
+      "commander": "legal",
+      "brawl": "not_legal"
     }
   },
   "estrela": {
@@ -160,6 +204,17 @@
     "image_status": "highres_scan",
     "image_uris": {
       "normal": "https://cards.scryfall.io/normal/front/5/a/5aa90ab6-2686-4462-8725-5d4370c05437.jpg?1783944260"
+    },
+    "color_identity": ["U"],
+    "legalities": {
+      "standard": "not_legal",
+      "pioneer": "not_legal",
+      "modern": "not_legal",
+      "legacy": "not_legal",
+      "pauper": "not_legal",
+      "vintage": "not_legal",
+      "commander": "not_legal",
+      "brawl": "not_legal"
     }
   },
   "digital": {
@@ -183,6 +238,17 @@
     "image_status": "highres_scan",
     "image_uris": {
       "normal": "https://cards.scryfall.io/normal/front/8/d/8d80663b-ea3f-4f7a-bff1-8fde04c05bce.jpg?1783942644"
+    },
+    "color_identity": ["W"],
+    "legalities": {
+      "standard": "not_legal",
+      "pioneer": "not_legal",
+      "modern": "not_legal",
+      "legacy": "legal",
+      "pauper": "not_legal",
+      "vintage": "legal",
+      "commander": "legal",
+      "brawl": "not_legal"
     }
   },
   "japones": {
@@ -209,6 +275,17 @@
     "image_status": "lowres",
     "image_uris": {
       "normal": "https://cards.scryfall.io/normal/front/e/6/e617c65e-aeff-43a3-b689-89ef8308bdf9.jpg?1782853527"
+    },
+    "color_identity": ["U"],
+    "legalities": {
+      "standard": "not_legal",
+      "pioneer": "not_legal",
+      "modern": "not_legal",
+      "legacy": "legal",
+      "pauper": "banned",
+      "vintage": "legal",
+      "commander": "legal",
+      "brawl": "not_legal"
     }
   },
   "asterisco": {
@@ -232,6 +309,17 @@
     "image_status": "highres_scan",
     "image_uris": {
       "normal": "https://cards.scryfall.io/normal/front/1/c/1cfdd410-391b-4b71-8139-f5a30653097a.jpg?1783938394"
+    },
+    "color_identity": ["G"],
+    "legalities": {
+      "standard": "legal",
+      "pioneer": "legal",
+      "modern": "legal",
+      "legacy": "legal",
+      "pauper": "not_legal",
+      "vintage": "legal",
+      "commander": "legal",
+      "brawl": "legal"
     }
   },
   "reversivel": {
@@ -274,7 +362,18 @@
           "normal": "https://cards.scryfall.io/normal/back/6/a/6adadbc9-4a08-4c1d-adf7-edee73799d9e.jpg?1783913089"
         }
       }
-    ]
+    ],
+    "color_identity": ["G", "U"],
+    "legalities": {
+      "standard": "not_legal",
+      "pioneer": "not_legal",
+      "modern": "not_legal",
+      "legacy": "legal",
+      "pauper": "not_legal",
+      "vintage": "legal",
+      "commander": "legal",
+      "brawl": "legal"
+    }
   },
   "planinauta": {
     "id": "d48d8b10-c593-48e0-984e-1465a8584519",
@@ -299,6 +398,17 @@
     "image_status": "lowres",
     "image_uris": {
       "normal": "https://cards.scryfall.io/normal/front/d/4/d48d8b10-c593-48e0-984e-1465a8584519.jpg?1782921027"
+    },
+    "color_identity": ["G", "W"],
+    "legalities": {
+      "standard": "not_legal",
+      "pioneer": "legal",
+      "modern": "legal",
+      "legacy": "legal",
+      "pauper": "not_legal",
+      "vintage": "legal",
+      "commander": "legal",
+      "brawl": "legal"
     }
   },
   "etched": {
@@ -322,6 +432,17 @@
     "image_status": "highres_scan",
     "image_uris": {
       "normal": "https://cards.scryfall.io/normal/front/d/e/de313e48-4e68-48ea-973e-37aef5b9c1d0.jpg?1783920672"
+    },
+    "color_identity": ["B", "R", "U"],
+    "legalities": {
+      "standard": "not_legal",
+      "pioneer": "not_legal",
+      "modern": "not_legal",
+      "legacy": "legal",
+      "pauper": "not_legal",
+      "vintage": "legal",
+      "commander": "legal",
+      "brawl": "not_legal"
     }
   }
 }

@@ -1,6 +1,7 @@
 import "server-only";
 
-import type { CardFace } from "@/lib/cards";
+import type { CardFace, Legality } from "@/lib/cards";
+import { FORMATS, type Format } from "@/lib/decks";
 import { normalizeText } from "@/lib/search";
 
 /** Uma linha da tabela `Card`. */
@@ -22,6 +23,9 @@ export type CardRow = {
   imageBackUrl: string | null;
   search: string;
   faces: CardFace[] | null;
+  /** Só os formatos do app. */
+  legalities: Partial<Record<Format, Legality>>;
+  colorIdentity: string[];
 };
 
 type RawFace = {
@@ -52,6 +56,8 @@ type RawCard = RawFace & {
   games: string[];
   image_status: string;
   card_faces?: RawFace[];
+  legalities: Record<string, Legality>;
+  color_identity: string[];
 };
 
 /**
@@ -97,11 +103,18 @@ export function parseCard(line: string): CardRow | null {
       card.lang === "en" || card.lang === "pt"
         ? faces.map((face) => toFace(face, card.lang === "en"))
         : null,
+    legalities: card.legalities && pickFormats(card.legalities),
+    colorIdentity: card.color_identity,
   };
   const missing = Object.entries(row).find(([, value]) => value === undefined);
   if (missing) throw new Error(`Carta do Scryfall sem ${missing[0]}: ${card.id}`);
   return row;
 }
+
+const pickFormats = (legalities: Record<string, Legality>) =>
+  Object.fromEntries(
+    FORMATS.flatMap((format) => (legalities[format] ? [[format, legalities[format]]] : [])),
+  );
 
 function toFace(face: RawFace, english: boolean): CardFace {
   const values = {

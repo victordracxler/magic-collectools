@@ -119,6 +119,11 @@ model Card {
   search          String
   /// Dados de jogo por face, só em inglês e português.
   faces           Json?
+  /// Situação da carta em cada formato de src/lib/decks.ts. Nula até a base ser recarregada.
+  legalities      Json?
+  /// Letras das cores, vazia se a carta não tem cor. Só vale quando há `legalities`: o Prisma lê a
+  /// lista nula como vazia.
+  colorIdentity   String[]
   /// O Scryfall passou a usar outro registro para esta impressão.
   replaced        Boolean          @default(false)
   items           CollectionItem[]

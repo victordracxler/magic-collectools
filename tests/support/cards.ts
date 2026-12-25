@@ -156,7 +156,7 @@ export default async function seedCards() {
       return { ...row, search } as never;
     }),
   });
-  const loaded = { loadedAt: new Date(), fieldsVersion: 1 };
+  const loaded = { loadedAt: new Date(), fieldsVersion: 2 };
   await db().cardSync.upsert({ where: { id: 1 }, create: loaded, update: loaded });
   await db().$disconnect();
   client = undefined;
