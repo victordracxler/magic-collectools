@@ -273,6 +273,8 @@ test("só com o teclado, abrir uma carta e fechá-la devolve o foco a ela (REQ-I
       await expect(page.getByRole("dialog", { name: "Raio" })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
+      // A janela some antes de a tela saber que ela fechou, e até lá a carta não abre de novo.
+      await expect(card).not.toHaveAttribute("aria-current");
     } else {
       const panel = cardDetail(page);
       await expect(panel.getByRole("heading", { name: "Raio" })).toBeVisible();
@@ -287,6 +289,41 @@ test("só com o teclado, abrir uma carta e fechá-la devolve o foco a ela (REQ-I
     }
     await expect(card).toBeFocused();
   }
+});
+
+test("ao fechar uma carta, o foco não sai de onde a pessoa já o levou (REQ-IFC-04)", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "No PC, a carta aparece ao lado, e não em uma janela.");
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [{ card: "bolt" }, { card: "solRing" }]);
+  await page.reload();
+  const card = page.getByRole("button", { name: /Raio/ });
+  const next = page.getByRole("button", { name: /Anel Solar/ });
+  await card.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Raio" })).toBeVisible();
+
+  // O navegador devolve o foco ao fechar a janela, mas só avisa a página depois. Com o aparelho
+  // ocupado, a pessoa usa o teclado nesse meio-tempo; aqui, o aviso espera por ela.
+  await page.evaluate(() => {
+    const hold = (event: Event) => {
+      event.stopImmediatePropagation();
+      window.addEventListener("aviso", () => event.target!.dispatchEvent(new Event("close")), {
+        once: true,
+      });
+    };
+    window.addEventListener("close", hold, { capture: true, once: true });
+  });
+  await page.keyboard.press("Escape");
+  await expect(card).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(next).toBeFocused();
+
+  await page.evaluate(() => window.dispatchEvent(new Event("aviso")));
+  await expect(card).not.toHaveAttribute("aria-current");
+  await expect(next).toBeFocused();
 });
 
 test("as telas com login têm controles com nome e fáceis de tocar (REQ-IFC-04)", async ({
