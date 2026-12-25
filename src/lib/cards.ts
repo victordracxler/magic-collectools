@@ -33,3 +33,6 @@ export type CardFace = {
   loyalty?: string;
   defense?: string;
 };
+
+/** Quantas cartas a comparação mostra; no celular cabem duas por vez. */
+export const COMPARISON_MAX = 4;
