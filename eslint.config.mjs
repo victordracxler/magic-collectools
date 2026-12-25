@@ -24,6 +24,8 @@ export default defineConfig([
     },
   },
   globalIgnores([
+    // Outras cópias do repositório, cada uma conferida na própria pasta.
+    ".claude/**",
     ".next/**",
     "next-env.d.ts",
     "src/generated/**",
