@@ -24,6 +24,15 @@
   --sheet-shadow: 0 12px 28px -8px rgb(37 34 42 / 0.22);
   --pocket-shine: rgb(255 255 255 / 0.55);
 
+  /* Selos dos símbolos de mana, iguais nas duas aparências. */
+  --mana-white: #f3ecc8;
+  --mana-blue: #a9d3ea;
+  --mana-black: #b9b1ba;
+  --mana-red: #f0a68c;
+  --mana-green: #a3d0a8;
+  --mana-generic: #d3cdc5;
+  --on-mana: #25222a;
+
   /* As argolas do fichário, em pé no meio da grade e deitadas na margem da lista. A altura de cada
      imagem é a distância entre duas argolas, porque ela se repete para baixo. */
   --ring-upright: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='272'%3E%3ClinearGradient id='m'%3E%3Cstop stop-color='%23575160'/%3E%3Cstop offset='.45' stop-color='%23bdb6c1'/%3E%3Cstop offset='1' stop-color='%2368616f'/%3E%3C/linearGradient%3E%3Crect y='100' width='14' height='54' rx='7' fill='url(%23m)'/%3E%3C/svg%3E");
@@ -72,6 +81,7 @@
   --color-on-danger: var(--on-danger);
   --color-warning: var(--warning);
   --color-on-warning: var(--on-warning);
+  --color-on-mana: var(--on-mana);
 
   --font-sans: var(--font-familjen), ui-sans-serif, system-ui, sans-serif;
 

@@ -201,6 +201,22 @@
       "removing": "Removendo…"
     }
   },
+  "Mana": {
+    "W": "branco",
+    "U": "azul",
+    "B": "preto",
+    "R": "vermelho",
+    "G": "verde",
+    "C": "incolor",
+    "T": "virar",
+    "Q": "desvirar",
+    "S": "neve",
+    "E": "energia",
+    "P": "2 pontos de vida",
+    "A": "bolota",
+    "TK": "tíquete",
+    "CHAOS": "caos"
+  },
   "Locations": {
     "title": "Locais de guarda",
     "empty": "Você ainda não tem locais. Crie o primeiro ao adicionar uma carta.",
