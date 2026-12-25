@@ -86,6 +86,10 @@ export function useOpenCard(cards: OfflineCard[], locations?: StorageLocation[])
     const card = sheet?.querySelector<HTMLElement>(
       ids.map((id) => `[data-items~="${id}"]`).join(","),
     );
+    // Uma janela já devolveu o foco antes de avisar que fechou, e a pessoa pode tê-lo levado adiante.
+    const { activeElement } = document;
+    if (activeElement && ![document.body, sheet, card].includes(activeElement as HTMLElement))
+      return;
     (card ?? sheet)?.focus({ preventScroll: true });
     if (card?.matches(":focus-visible")) card.scrollIntoView({ block: "nearest" });
   }, [opened, sheetId]);
