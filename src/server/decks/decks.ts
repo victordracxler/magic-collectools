@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import type { Card } from "@/generated/prisma/client";
+import { Prisma, type Card } from "@/generated/prisma/client";
 import { compareCards, displayName } from "@/lib/collection-view";
 import { checkDeck, type DeckCheck, type RuleCard } from "@/lib/deck-rules";
 import { DECK_NAME_MAX, FORMAT_NAME_MAX, isCommander, toFormat, type Board } from "@/lib/decks";
@@ -100,13 +100,21 @@ async function loadDecks(userId: string, id?: string): Promise<LoadedDeck[]> {
     listItems(userId, { inDeck: id ?? true }),
   ]);
   const owned = new Map(items.map((item) => [item.id, item]));
+  const otherRules = await findOtherRules(
+    decks.flatMap(({ allocations }) =>
+      allocations.flatMap(({ item: { card } }) => (isOutdated(card) ? card.oracleId : [])),
+    ),
+  );
+
+  const rulesOf = (own: RulesData) =>
+    isOutdated(own) ? { ...own, ...otherRules.get(own.oracleId) } : own;
 
   return decks.map(({ allocations, ...deck }) => {
     const cards = allocations
       .flatMap(({ itemId, item, board, ...one }) => {
         const card = owned.get(itemId);
         // As duas consultas não são um só instante: o item pode ter saído da coleção entre elas.
-        return card ? [{ ...one, card, board: board as Board, data: item.card }] : [];
+        return card ? [{ ...one, card, board: board as Board, data: rulesOf(item.card) }] : [];
       })
       .sort((a, b) => compareCards(a.card, b.card));
     return {
@@ -117,14 +125,41 @@ async function loadDecks(userId: string, id?: string): Promise<LoadedDeck[]> {
   });
 }
 
-const rulesSelect = { typeLine: true, legalities: true, colorIdentity: true } as const;
+const rulesSelect = {
+  oracleId: true,
+  typeLine: true,
+  legalities: true,
+  colorIdentity: true,
+  replaced: true,
+} as const;
+type RulesData = Pick<Card, keyof typeof rulesSelect>;
+
+/** Sem os dados, ou com os de quando o Scryfall trocou o registro: a carga não o alcança mais. */
+const isOutdated = ({ legalities, replaced }: RulesData) => replaced || legalities === null;
+
+/** Legalidade e cor de outra edição, de preferência atual. São da carta, iguais em todas. */
+async function findOtherRules(oracleIds: string[]) {
+  if (oracleIds.length === 0) return new Map<string, Pick<Card, "legalities" | "colorIdentity">>();
+  const cards = await getDb().card.findMany({
+    where: { oracleId: { in: oracleIds }, legalities: { not: Prisma.AnyNull } },
+    select: { oracleId: true, legalities: true, colorIdentity: true },
+    distinct: ["oracleId"],
+    orderBy: [{ replaced: "asc" }, { releasedAt: "desc" }],
+  });
+  return new Map(
+    cards.map(({ oracleId, legalities, colorIdentity }) => [
+      oracleId,
+      { legalities, colorIdentity },
+    ]),
+  );
+}
 
 function toRuleCard({
   card,
   data,
   ...one
 }: Omit<DeckCard, "typeLine"> & {
-  data: Pick<Card, keyof typeof rulesSelect>;
+  data: RulesData;
 }): RuleCard {
   return {
     ...one,

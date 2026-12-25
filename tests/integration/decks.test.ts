@@ -9,6 +9,7 @@ import {
 import { POST as postCard } from "@/app/api/decks/[id]/cartas/route";
 import { DELETE as deleteDeck, PATCH as patchDeck } from "@/app/api/decks/[id]/route";
 import { GET as getDecks, POST as postDeck } from "@/app/api/decks/route";
+import { Prisma } from "@/generated/prisma/client";
 import { addItem } from "@/server/collection/items";
 import { createLocation } from "@/server/collection/locations";
 import { getDb } from "@/server/db";
@@ -452,6 +453,29 @@ describe("página do deck", () => {
       cardsUpdatedAt: fileUpdatedAt.toISOString(),
     });
     await getDb().cardSync.deleteMany();
+  });
+
+  it("confere pela outra edição a carta cujo registro saiu da base (REQ-DEC-15)", async () => {
+    const oracleId = randomUUID();
+    const item = await giveItem(userId, 1, { oracleId, name: "Lightning Bolt" });
+    const { id } = await createDeck(userId, { name: "Vermelho", format: "commander" });
+    await addCard(userId, id, { itemId: item, quantity: 1, board: "main" });
+    await getDb().card.updateMany({ where: { oracleId }, data: { replaced: true } });
+    await newCard({
+      oracleId,
+      name: "Lightning Bolt",
+      collectorNumber: "901",
+      legalities: { commander: "banned" },
+      colorIdentity: ["R"],
+    });
+
+    // Sem o dado, e com o que valia antes do banimento.
+    for (const legalities of [Prisma.DbNull, { commander: "legal" }]) {
+      await getDb().card.updateMany({ where: { oracleId, replaced: true }, data: { legalities } });
+      const { check } = (await getDeck(userId, id))!;
+      expect(check.missingData).toBe(false);
+      expect(check.problems[0]).toEqual({ code: "banned", cards: ["Lightning Bolt"] });
+    }
   });
 
   it("deck de outra conta não é encontrado, como um que não existe (REQ-DEC-12)", async () => {

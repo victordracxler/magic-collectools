@@ -88,6 +88,44 @@
 - [x] 4.1 **Conferir na tela os avisos que a `collection-core` só comprovou por teste.** Com decks criados pela tela: reduzir a coleção abaixo do alocado (CA-COL-01) e ver o deck como local da carta (CA-COL-02). Verificar: testes em `tests/e2e/decks.spec.ts` passam em PC e celular.
 - [ ] 4.2 **Montar um deck de verdade.** O dono do projeto cria um dos seus decks no PC e o confere no celular, pelo `./scripts/celular.sh`, inclusive se a etiqueta do formato está certa. Verificar: resultado e data registrados aqui.
 - [ ] 4.3 Conferir cada cenário do delta e de REQ-DEC-03 a 06 e 08 contra o que foi entregue, e atualizar o README e `openspec/project.md`. Verificar: lista no PR com o teste de cada um, `openspec validate --all` sem erros e revisão de segredos.
+  - Conferido em 25/12/2026: lista abaixo, README, `openspec/project.md`, `openspec validate --all` e segredos. Falta só levar a lista ao PR.
+
+### Cenários conferidos
+
+Para copiar no PR (tarefa 4.3).
+
+| Cenário | Teste |
+|---|---|
+| REQ-DEC-01 · Formato informado | e2e "sem decks, convida a criar o primeiro; o formato da lista leva ao deck" |
+| REQ-DEC-01 · Formato fora da lista | e2e "em “Outro”, o deck mostra o formato escrito" |
+| REQ-DEC-01 · Nome já usado | e2e "nome repetido mostra o erro no campo e mantém o que foi digitado"; integração "não repete o nome na conta, mas outra conta pode usá-lo" |
+| REQ-DEC-02 · Designar, dois e terceiro comandante | e2e "CA-DEC-02: dois comandantes aparecem no alto, e o terceiro explica o limite" |
+| REQ-DEC-02 · Deck de outro formato | e2e "em Modern, não há opção de comandante" |
+| REQ-DEC-03 e 04 · Uma cópia em dois decks e nome do outro deck | integração "CA-DEC-01: sem cópia livre, grava e avisa citando o outro deck"; e2e "CA-DEC-01: avisa quanto há, quanto está alocado e onde, com a carta já gravada" |
+| REQ-DEC-05 · Hábito pessoal não vira bloqueio | os dois testes de CA-DEC-01: a carta é gravada sem confirmação |
+| REQ-DEC-06 · Carta em dois decks | e2e "CA-DEC-03: com dois decks criados pela tela, mostra as quantidades em cada um" |
+| REQ-DEC-08 · Excluir preserva a coleção | integração "excluir apaga as alocações e mantém os itens e os locais"; e2e "excluir pergunta antes e mantém as cartas na coleção" |
+| REQ-DEC-10 · Mover para o sideboard | integração "move 1 de 4 e deixa 3 e 1; mover o resto junta tudo na outra parte"; e2e "mover para o sideboard muda as duas contagens" |
+| REQ-DEC-10 · Sideboard ocupa a cópia | integração "a cópia no sideboard de outro deck também está ocupada" |
+| REQ-DEC-10 · Comandante vai para o sideboard | integração "o comandante que vai para o sideboard deixa de ser comandante" |
+| REQ-DEC-11 · Retirar carta | integração "retirar tira só daquela parte, e a coleção não muda"; e2e "retirar tira do deck, avisa, e a coleção não muda" |
+| REQ-DEC-11 · Trocar o formato | integração "ao sair de Commander, as cartas ficam e nenhuma é mais comandante" |
+| REQ-DEC-12 · Lista por tipo e trocar para imagens | e2e "abre em lista por tipo; a grade vale ao reabrir, sem mudar a da coleção" |
+| REQ-DEC-12 · Deck de outra conta | e2e "deck de outra conta e deck que não existe mostram a mesma página" |
+| REQ-DEC-13 · Várias em sequência | e2e "continua aberta, com o foco na busca e a carta já no deck" |
+| REQ-DEC-13 · A partir da carta | e2e "CA-DEC-03: com dois decks criados pela tela, mostra as quantidades em cada um" |
+| REQ-DEC-13 · Ainda sem decks | e2e "sem decks, oferece criar o primeiro e continua na carta" |
+| REQ-DEC-14 · Deck em montagem | e2e "com 62 cartas, está incompleto e faltam 38" |
+| REQ-DEC-14 · Cartas demais | unidade "Commander pede exatamente 100, com os comandantes" |
+| REQ-DEC-14 · Corrigir o deck | unidade "Commander pede exatamente 100, com os comandantes"; e2e "adicionar uma repetida grava e muda a etiqueta na hora; retirá-la a desfaz" |
+| REQ-DEC-14 · Formato sem regras conhecidas | e2e "“Premodern” não tem etiqueta e diz que não é conferido" |
+| REQ-DEC-15 · Básico repetido | unidade "terrenos básicos se repetem à vontade, inclusive os nevados e Wastes" |
+| REQ-DEC-15 · Não básico repetido | unidade "duas edições de um terreno não básico somam" |
+| REQ-DEC-15 · Limite escrito na carta | unidade "o limite escrito na carta vale no lugar do comum" |
+| REQ-DEC-15 · Limite somado com o sideboard | unidade "em Modern, principais e sideboard somam: 3 e 2 passam das 4" |
+| REQ-DEC-15 · Carta banida | e2e "banida, fora das cores e sem comandante têm motivos próprios"; integração "confere pela outra edição a carta cujo registro saiu da base" |
+| REQ-DEC-15 · Fora das cores | unidade "só a carta fora das cores dos dois comandantes é apontada" |
+| REQ-DEC-15 · Dados ainda não carregados | e2e "sem os dados novos na base, diz o que ainda não foi conferido" |
 
 ## Workflow follow-up
 

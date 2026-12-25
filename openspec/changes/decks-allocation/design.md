@@ -160,6 +160,8 @@ Só técnicos ou de disposição; nenhum muda os requisitos. Registrados em 25/1
   falta de cópias.
 - **`legalities` nula é o que diz que a carta está sem dados.** O Prisma lê uma lista nula como vazia, e `colorIdentity`
   sozinha não distinguiria uma carta sem cor.
+- **Registro que saiu do arquivo do Scryfall usa os dados de outra edição.** A carga não o alcança mais, e o deck ficaria
+  sem conferência ou com a legalidade antiga. Na base carregada em 25/12/2026, todas as edições de uma carta têm a mesma.
 - **Carta banida ou restrita não aparece também como repetida:** o motivo mais forte já diz o que fazer. "Repetida" só
   é usada quando o limite é uma cópia; nos outros casos, o motivo é "Acima do limite de cópias".
 - **A página de não encontrado ganhou uma versão dentro do app,** com o mesmo conteúdo: a geral repetiria o cabeçalho.
