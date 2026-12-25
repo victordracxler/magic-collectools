@@ -2,7 +2,7 @@
 
 Organizador de coleção e decks de **Magic: The Gathering** — no PC, pelo navegador, e no celular, por app instalado — com scan contínuo pela câmera e valor da coleção em reais.
 
-> **Status atual:** MVP aprovado em 04/12/2026. As changes [`mvp-foundation`](openspec/changes/archive/2026-12-22-mvp-foundation), [`collection-core`](openspec/changes/archive/2026-12-22-collection-core), [`interface-foundation`](openspec/changes/archive/2026-12-23-interface-foundation) e [`collection-binder`](openspec/changes/archive/2026-12-23-collection-binder) foram concluídas e arquivadas. Já existem a base do app, o Docker com banco, as contas com e-mail e senha, o app instalável, com consulta sem internet, a coleção (cadastrar, filtrar, editar e guardar cartas em locais, com uma aba para cada local) e a base visual e de navegação, com aparência clara e escura. A próxima change é a [`card-comparison`](openspec/changes/card-comparison), para comparar cartas lado a lado, com design aprovado.
+> **Status atual:** MVP aprovado em 04/12/2026. As changes [`mvp-foundation`](openspec/changes/archive/2026-12-22-mvp-foundation), [`collection-core`](openspec/changes/archive/2026-12-22-collection-core), [`interface-foundation`](openspec/changes/archive/2026-12-23-interface-foundation) e [`collection-binder`](openspec/changes/archive/2026-12-23-collection-binder) foram concluídas e arquivadas. Já existem a base do app, o Docker com banco, as contas com e-mail e senha, o app instalável, com consulta sem internet, a coleção (cadastrar, filtrar, editar e guardar cartas em locais, com uma aba para cada local) e a base visual e de navegação, com aparência clara e escura. A [`card-comparison`](openspec/changes/card-comparison), para comparar cartas lado a lado, está implementada e será arquivada depois do merge.
 
 ## O problema
 
@@ -128,7 +128,7 @@ magic-collectools/
 
 ## Como rodar
 
-> O app já tem as contas (cadastro, login e recuperação de senha) e a coleção, que pode ser consultada sem internet. Decks, preços, importação e scan chegam nas próximas changes.
+> O app já tem as contas (cadastro, login e recuperação de senha), a coleção, que pode ser consultada sem internet, e a comparação de cartas. Decks, preços, importação e scan chegam nas próximas changes.
 >
 > Ao criar uma conta, abra o e-mail de confirmação em http://localhost:8025: no ambiente local, nenhuma mensagem sai da máquina.
 

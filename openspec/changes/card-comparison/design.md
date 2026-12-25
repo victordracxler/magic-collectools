@@ -2,7 +2,7 @@
 
 > **Status: aprovado pelo dono do projeto em 22/12/2026,** com a opção A em P1 a P4 e a ordem de P5
 > (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)). No mesmo dia, ele mudou a ordem e definiu o visual;
-> as mudanças estão em P5 e P6.
+> as mudanças estão em P5 e P6. Em 25/12/2026, ele pediu para escolher também cartas de fora da coleção (P7).
 
 ## Context
 
@@ -23,7 +23,7 @@ O motivo e o escopo estão em `proposal.md`; os requisitos, no delta desta chang
 **Goals:**
 
 - Ler e comparar as candidatas sem abrir uma carta por vez.
-- Receber cartas de fora da coleção, na `global-search`, sem refazer a tela.
+- Comparar também cartas de fora da coleção (P7).
 
 **Non-Goals:**
 
@@ -70,14 +70,42 @@ celular, acima dos valores, sem gastar uma coluna. Assim as linhas se alinham so
 
 ### 4. Escolher cartas
 
-"Adicionar carta" abre a busca na coleção, por nome em português ou inglês, com uma linha por carta. A busca
-recebe a origem como parâmetro; a `global-search` acrescenta "Todas as cartas" ao lado de "Minha coleção"
-(REQ-CMP-06). O detalhe da carta ganha o botão "Comparar".
+"Adicionar carta" abre a busca por nome, em português ou inglês, com uma linha por carta. Acima do campo, a pessoa
+escolhe a origem: "Minha coleção", que vem marcada, ou "Todas as cartas" (REQ-CMP-06, P7). O detalhe da carta ganha
+o botão "Comparar".
+
+- **"Todas as cartas" usa a busca do cadastro,** `GET /api/cartas`, com as mesmas regras: ao menos 3 letras e até 20
+  resultados. Cada resultado passa a trazer `cardId`, a impressão da imagem mostrada, que vai para o endereço.
+- **Trocar a origem mantém o nome digitado,** e a origem escolhida continua valendo para a próxima carta.
+- **Os filtros ficam para a `global-search`,** que os acrescenta nesta mesma busca.
 
 ### 5. Testes
 
 Integração cobre os dados: soma entre edições, escolha do idioma, repetidas, ids inválidos e outra conta.
 Ponta a ponta cobre o fluxo em desktop e celular. O dono do projeto confere a leitura no próprio celular.
+
+### 6. Ajustes feitos na implementação
+
+Só técnicos ou de disposição; nenhum muda os requisitos. Registrados em 23/12/2026.
+
+- **O plano da tarefa 2.4 continua valendo depois da `collection-binder`.** O detalhe ao lado da coleção e o de tela
+  cheia usam o mesmo `ItemDetail`, então o botão "Comparar" entra uma vez só. No painel de 300 px não cabem três
+  botões em uma linha: "Editar" e "Comparar" ficam juntos, como na referência, e "Remover", logo abaixo.
+- **`ComparedCard` ganhou `oracleId`,** para a busca não oferecer outra edição de uma carta já presente, e **`en` nunca
+  é nulo:** sem impressão em inglês na base, traz o nome e o tipo que a carta tem.
+- **Uma impressão "tem texto em português" quando toda face que tem texto em inglês também tem em português.** Assim,
+  carta sem regras, como uma criatura simples, aparece em português sem aviso. O tipo que faltar vem do inglês.
+- **`ignored` conta só ids inválidos, desconhecidos ou além de quatro.** Uma segunda impressão da mesma carta não gera
+  aviso. As cartas válidas ocupam os lugares, mesmo depois de ids que não valem.
+- **O corte entre celular e PC é o da navegação, de 1.024 px.** Abaixo dele valem duas colunas e o máximo de duas
+  cartas para adicionar.
+- **No celular não há folha em volta da tabela,** como na referência: a margem dela estreitaria as colunas. "Retirar"
+  fica embaixo da imagem, em texto, porque ao lado sobrariam cerca de 120 px para a carta.
+- **A ordem das linhas é a da decisão 3 também no celular.** Na imagem de referência, "Você tem" vem antes de "Texto".
+- **Carta sem uma informação que outra tem mostra "Não tem",** no lugar de uma célula vazia.
+- **As cores dos símbolos de mana são variáveis em `globals.css`,** iguais nas duas aparências, com teste de contraste.
+- **Sem conexão, "Comparar", "Adicionar carta" e "Retirar" ficam desabilitados** e a tela diz o motivo (P4).
+- **A busca em "Minha coleção" mostra até 50 cartas por vez** e pede o nome para achar as outras.
 
 ## Risks / Trade-offs
 
@@ -96,7 +124,8 @@ Nenhuma mudança no banco. Para reverter, volta-se o código.
 
 Em 22/12/2026: serve para escolher qual carta entra no deck; duas cartas no celular e mais no PC; sem botão
 para adicionar ao deck neste momento; cartas da coleção agora e qualquer carta quando a busca global existir,
-com a escolha entre as duas origens; entra no MVP.
+com a escolha entre as duas origens; entra no MVP. A escolha da origem foi antecipada para esta change em 25/12/2026
+(P7).
 
 ### P1. Máximo de cartas no PC
 
@@ -142,3 +171,8 @@ com a navegação, os componentes e as cores definitivas. A comparação continu
 **Decisão em 22/12/2026:** a direção Fichário, com as telas de referência em
 [`docs/interface/`](../../../docs/interface/README.md). No PC, os títulos das linhas ficam à esquerda. O que a tela mostra
 não muda.
+
+### P7. Cartas de fora da coleção
+
+**Decisão em 25/12/2026, a pedido do dono do projeto:** ao adicionar uma carta à comparação, escolher entre todas as
+cartas e só as da coleção. O REQ-CMP-06, que estava na `global-search`, passa para esta change, com busca por nome.

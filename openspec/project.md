@@ -207,14 +207,14 @@ espanhol (pt-BR continua o principal).
 | mvp-foundation (concluída em 22/12/2026) | Repositório, Docker, estrutura OpenSpec, auth e-mail/senha, PWA com leitura offline | auth, infra, platform |
 | collection-core (concluída em 22/12/2026) | Base de cartas do Scryfall, CRUD da coleção com todos os atributos, locais de guarda e modelo mínimo de decks | collection, infra |
 | interface-foundation (concluída em 23/12/2026) | Base visual (direção Fichário, com aparência clara e escura), componentes comuns, larguras, acessibilidade, navegação no PC e no celular e coleção aberta em grade | interface, platform, collection |
-| card-comparison | Comparar cartas lado a lado, para decidir qual entra no deck | card-comparison |
+| card-comparison | Comparar cartas lado a lado, da coleção ou não, para decidir qual entra no deck | card-comparison |
 | collection-binder (concluída em 23/12/2026) | Coleção no estilo Fichário: locais como abas, detalhe da carta ao lado da coleção em telas largas e completo com um toque nas estreitas, e miniaturas na lista | collection |
 | decks-allocation | Decks, comandante e alocação com aviso, sem bloqueio | decks |
 | scan-continuous | Scan contínuo no app instalado, correção e desfazer | scan, collection, decks |
 | pricing-ligamagic | Adaptador, cache diário, fallback e totais | pricing |
 | import-manabox-csv | Importação Manabox CSV e exportação CSV/JSON | import-export |
 | import-decklists | Importação de listas de decks (Moxfield/Archidekt/texto) | import-export |
-| global-search | Busca global com filtros, busca na coleção, adição pela busca e comparação com qualquer carta | search, collection, decks, card-comparison |
+| global-search | Busca global com filtros, busca na coleção, adição pela busca e filtros na busca da comparação | search, collection, decks, card-comparison |
 | selectable-themes | Escolher entre as duas aparências da `interface-foundation` ou seguir a do sistema, com a escolha guardada na conta e alterável sem internet; design aprovado em 22/12/2026 | themes, interface, platform |
 
 A `card-comparison` é a próxima, por decisão do dono do projeto em 22/12/2026, e vem antes da `decks-allocation`.

@@ -16,7 +16,8 @@ para a wishlist.
 - Modo "só na minha coleção", com os atributos do item (quantidade, foil, local, decks);
   funciona offline a partir dos dados locais.
 - Resultados da busca global indicam o que o usuário já possui (quantidade e decks).
-- Na comparação de cartas, escolha entre "apenas da minha coleção" e qualquer carta existente.
+- Na comparação de cartas, os filtros da busca global também em "Todas as cartas"; a escolha da origem já vem da
+  `card-comparison`.
 
 ## Impact
 
