@@ -18,6 +18,7 @@
     "signOut": "Sair",
     "nav": "Páginas",
     "collection": "Coleção",
+    "decks": "Decks",
     "compare": "Comparar",
     "locations": "Locais",
     "account": "Conta",
@@ -168,6 +169,14 @@
       "LOCATION_NOT_FOUND": "Este local não existe mais.",
       "LOCATION_EXISTS": "Você já tem um local com esse nome.",
       "LOCATION_NAME": "Use um nome de 1 a 60 caracteres.",
+      "DECK_NOT_FOUND": "Este deck não existe mais.",
+      "DECK_EXISTS": "Você já tem um deck com esse nome.",
+      "DECK_NAME": "Use um nome de 1 a 60 caracteres.",
+      "DECK_FORMAT": "Escolha o formato do deck.",
+      "FORMAT_NAME": "Escreva o formato, com até 40 caracteres.",
+      "CARD_NOT_IN_DECK": "Esta carta não está mais nessa parte do deck. A página foi atualizada.",
+      "COMMANDER_LIMIT": "Este deck já tem dois comandantes. Retire um para definir outro.",
+      "COMMANDER_UNAVAILABLE": "Só uma carta principal de um deck Commander pode ser comandante.",
       "UNAUTHORIZED": "Sua sessão terminou. Entre de novo para continuar.",
       "SAVE_FAILED": "Não foi possível salvar. Verifique sua conexão e tente de novo.",
       "REMOVE_FAILED": "Não foi possível remover. Verifique sua conexão e tente de novo.",
@@ -207,7 +216,131 @@
       "confirmRemove": "Remover da coleção",
       "removed": "{name} saiu da sua coleção.",
       "saving": "Salvando…",
-      "removing": "Removendo…"
+      "removing": "Removendo…",
+      "addToDeck": "Adicionar a um deck"
+    }
+  },
+  "Decks": {
+    "title": "Seus decks",
+    "empty": "Você ainda não tem decks.",
+    "emptyHint": "Crie o primeiro e adicione cartas da sua coleção.",
+    "create": "Criar deck",
+    "createFirst": "Criar o primeiro deck",
+    "close": "Fechar",
+    "cancel": "Cancelar",
+    "saving": "Salvando…",
+    "form": {
+      "name": "Nome do deck",
+      "format": "Formato",
+      "choose": "Escolha o formato",
+      "other": "Outro",
+      "custom": "Qual formato?",
+      "customHint": "O app não confere as regras de formatos escritos aqui.",
+      "leaveCommander": "As cartas continuam no deck, mas nenhuma será mais comandante.",
+      "save": "Salvar"
+    },
+    "formats": {
+      "commander": "Commander",
+      "standard": "Standard",
+      "pioneer": "Pioneer",
+      "modern": "Modern",
+      "legacy": "Legacy",
+      "vintage": "Vintage",
+      "pauper": "Pauper"
+    },
+    "size": "{count, plural, one {# carta} other {# cartas}}",
+    "sizeOf": "{count} de {total} cartas",
+    "sizeShort": "{count}/{total}",
+    "sideSize": "{count, plural, one {# no sideboard} other {# no sideboard}}",
+    "commanders": "{count, plural, one {Comandante} other {Comandantes}}",
+    "types": {
+      "creature": "Criaturas",
+      "planeswalker": "Planeswalkers",
+      "battle": "Batalhas",
+      "instant": "Mágicas instantâneas",
+      "sorcery": "Feitiços",
+      "artifact": "Artefatos",
+      "enchantment": "Encantamentos",
+      "land": "Terrenos",
+      "other": "Outras"
+    },
+    "boards": {
+      "label": "Parte do deck",
+      "main": "Principais",
+      "side": "Sideboard"
+    },
+    "sideUnused": "Este formato não usa sideboard: as cartas daqui não entram na conta das {total}.",
+    "page": {
+      "edit": "Editar deck",
+      "remove": "Excluir deck",
+      "add": "Adicionar cartas",
+      "noCards": "Este deck ainda não tem cartas.",
+      "back": "Todos os decks",
+      "removeTitle": "Excluir o deck?",
+      "removeText": "{name} vai deixar de existir. As cartas dele continuam na sua coleção.",
+      "removing": "Excluindo…"
+    },
+    "picker": {
+      "title": "Adicionar ao deck",
+      "close": "Voltar ao deck",
+      "search": "Buscar na sua coleção",
+      "results": "Cartas da coleção",
+      "loading": "Abrindo sua coleção…",
+      "none": "Nenhuma carta da sua coleção tem esse nome.",
+      "first": "Estas são as primeiras {shown} de {total}. Digite o nome para achar as outras.",
+      "emptyHint": "Só dá para adicionar cartas que estão na sua coleção.",
+      "register": "Cadastrar uma carta",
+      "free": "{free, plural, =0 {Nenhuma livre} one {# livre} other {# livres}} de {owned}"
+    },
+    "added": "{name}: {quantity, plural, one {agora há # cópia} other {agora há # cópias}} {board, select, side {no sideboard} other {entre as principais}}.",
+    "shortage": {
+      "counts": "Faltam cópias livres: {owned, plural, one {você tem # cópia desta carta} other {você tem # cópias desta carta}}, e {allocated, plural, one {# está} other {# estão}} em decks.",
+      "others": "Ela também está em {decks}.",
+      "deck": "{name} ({quantity, plural, one {# cópia} other {# cópias}})"
+    },
+    "card": {
+      "close": "Voltar ao deck",
+      "owned": "Você tem",
+      "save": "Salvar quantidade",
+      "saved": "{name}: {quantity, plural, one {# cópia} other {# cópias}} {board, select, side {no sideboard} other {entre as principais}}.",
+      "moveOne": "{board, select, side {Mover 1 para as principais} other {Mover 1 para o sideboard}}",
+      "moveAll": "{board, select, side {Mover todas para as principais} other {Mover todas para o sideboard}}",
+      "makeCommander": "Definir como comandante",
+      "dropCommander": "Deixar de ser comandante",
+      "isCommander": "{name} é comandante deste deck.",
+      "notCommander": "{name} não é mais comandante.",
+      "remove": "Retirar do deck",
+      "removed": "{name} saiu do deck e continua na sua coleção."
+    },
+    "addToDeck": {
+      "title": "Adicionar a um deck",
+      "deck": "Deck",
+      "free": "{free, plural, =0 {Nenhuma cópia livre} one {# cópia livre} other {# cópias livres}} de {owned}.",
+      "submit": "Adicionar ao deck",
+      "loading": "Abrindo seus decks…",
+      "done": "Adicionada a {deck}."
+    },
+    "status": {
+      "incomplete": "Incompleto",
+      "illegal": "Ilegal",
+      "reasons": "O que falta ou precisa mudar",
+      "unchecked": "O app não confere as regras de {format}.",
+      "missingCommander": "Cartas permitidas e cores ainda não foram conferidas: a base de cartas está sendo atualizada.",
+      "missing": "Cartas permitidas ainda não foram conferidas: a base de cartas está sendo atualizada.",
+      "date": "Conferido com os dados do Scryfall de {date}.",
+      "count": "{name} ({count})"
+    },
+    "problems": {
+      "tooFew": "{exact, select, true {{missing, plural, one {Falta # carta} other {Faltam # cartas}} para as {limit}.} other {{missing, plural, one {Falta # carta} other {Faltam # cartas}} para o mínimo de {limit}.}}",
+      "tooMany": "{count} cartas; o {format} pede {limit}.",
+      "sideTooMany": "{count} cartas no sideboard; o limite é {limit}.",
+      "noCommander": "Falta o comandante. Abra uma carta do deck para defini-la.",
+      "copies": "{count, plural, one {Repetida} other {Repetidas}}: {cards}.",
+      "copiesOver": "Acima do limite de cópias: {cards}.",
+      "restricted": "{count, plural, one {Restrita a uma cópia} other {Restritas a uma cópia}}: {cards}.",
+      "banned": "{count, plural, one {Banida} other {Banidas}} em {format}: {cards}.",
+      "notLegal": "{count, plural, one {Não é permitida} other {Não são permitidas}} em {format}: {cards}.",
+      "offColor": "Fora das cores do comandante: {cards}."
     }
   },
   "Comparison": {

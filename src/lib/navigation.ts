@@ -5,6 +5,7 @@
  */
 export const AREAS = [
   { href: "/colecao", label: "collection", mobile: "bar" },
+  { href: "/decks", label: "decks", mobile: "bar" },
   { href: "/comparar", label: "compare", mobile: "more" },
   { href: "/locais", label: "locations", mobile: "more" },
 ] as const satisfies { href: string; label: string; mobile: "bar" | "more" }[];

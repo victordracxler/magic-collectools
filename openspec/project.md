@@ -219,7 +219,7 @@ espanhol (pt-BR continua o principal).
 | global-search | Busca global com filtros, busca na coleção, adição pela busca e filtros na busca da comparação | search, collection, decks, card-comparison |
 | selectable-themes (concluída em 25/12/2026) | Escolher entre as duas aparências da `interface-foundation` ou seguir a do sistema, com a escolha guardada na conta e alterável sem internet | themes, interface, platform |
 
-Com a `card-comparison` concluída, a `decks-allocation` já pode começar; o design dela foi aprovado em 25/12/2026.
+A `decks-allocation` foi implementada em 25/12/2026 e espera a conferência do dono do projeto com um deck de verdade.
 
 ### Changes planejadas depois do MVP
 

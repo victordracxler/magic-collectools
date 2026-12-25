@@ -23,23 +23,36 @@ export function ViewModeToggle() {
       >
         {t("modes.group")}
       </button>
-      <div
-        role="group"
-        aria-label={t("modes.label")}
-        className="flex rounded-control border border-muted bg-sheet"
-      >
-        {(["list", "grid"] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={mode === option}
-            onClick={() => setMode(option)}
-            className={optionClass}
-          >
-            {t(`modes.${option}`)}
-          </button>
-        ))}
-      </div>
+      <ListGridToggle mode={mode} onMode={setMode} />
+    </div>
+  );
+}
+
+export function ListGridToggle({
+  mode,
+  onMode,
+}: {
+  mode: "list" | "grid";
+  onMode: (mode: "list" | "grid") => void;
+}) {
+  const t = useTranslations("Collection");
+  return (
+    <div
+      role="group"
+      aria-label={t("modes.label")}
+      className="flex rounded-control border border-muted bg-sheet"
+    >
+      {(["list", "grid"] as const).map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={mode === option}
+          onClick={() => onMode(option)}
+          className={optionClass}
+        >
+          {t(`modes.${option}`)}
+        </button>
+      ))}
     </div>
   );
 }

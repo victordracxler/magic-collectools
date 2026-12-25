@@ -52,6 +52,16 @@ const RULES: Record<Format, Rules> = {
   pauper: CONSTRUCTED,
 };
 
+/** Quantas cartas principais o formato pede; `undefined` se o app não conhece as regras dele. */
+export function deckSize(format: string): { min: number; exact: boolean } | undefined {
+  if (!isListed(format)) return undefined;
+  const { min, max } = RULES[format];
+  return { min, exact: min === max };
+}
+
+/** Falso se o formato não usa sideboard, que então só serve de lista de reserva. */
+export const usesSideboard = (format: string) => !isListed(format) || RULES[format].side !== null;
+
 /** Confere o deck pelas regras do formato. Só informa: nada é gravado nem impedido. */
 export function checkDeck(format: string, cards: RuleCard[]): DeckCheck {
   if (!isListed(format)) return { status: "unchecked", problems: [], missingData: false };

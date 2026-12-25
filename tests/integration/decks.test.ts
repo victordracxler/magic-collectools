@@ -71,7 +71,13 @@ describe("criar, editar e excluir decks", () => {
     );
 
     expect(await listDecks(userId)).toMatchObject([
-      { name: "Goblins", main: 4, side: 2, commanders: [{ name: "Krenko" }] },
+      {
+        name: "Goblins",
+        main: 4,
+        side: 2,
+        commanders: [{ name: "Krenko" }],
+        types: [{ type: "other", copies: 3 }],
+      },
     ]);
   });
 

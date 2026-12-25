@@ -38,11 +38,12 @@
   - Verificar: `npm test` e `npm run test:integration` passam. Medir `getDeck()` com 100 cartas e registrar aqui; a meta é 300 ms.
   - Medido em 25/12/2026, com 642 itens na coleção e 4 decks de 100 cartas, 20 vezes: `getDeck()` com mediana de 9 ms e pior caso de 37 ms; `listDecks()`, 18 ms e 29 ms.
 
-- [ ] 2.5 **Guardar a legalidade e a identidade de cor das cartas (REQ-DEC-15) [P10].**
+- [x] 2.5 **Guardar a legalidade e a identidade de cor das cartas (REQ-DEC-15) [P10].**
   - Arquivos: alterar `prisma/schema.prisma`; gerar a migration `legalidade_das_cartas`; alterar `src/server/cards/scryfall.ts`, `src/server/cards/scryfall.test.ts`, `src/server/cards/sync.ts`, `tests/support/scryfall-cards.json` e `tests/integration/cards.test.ts`.
   - Interface: `CardRow` ganha `legalities: Partial<Record<Format, "legal" | "not_legal" | "banned" | "restricted">>`, só com os sete formatos do app, e `colorIdentity: string[]`; `CARD_FIELDS_VERSION` aumenta em 1.
   - Teste que falha primeiro: unidade, só os sete formatos são guardados, e uma carta sem cor tem identidade vazia, não nula; integração, uma base da versão anterior é recarregada e ganha os dois campos, e a coleção e os decks não mudam.
   - Verificar: `npm test`, `npm run test:integration` e `./scripts/testar-compose.sh` passam. Rodar uma carga real no banco de desenvolvimento e registrar aqui o tempo e o tamanho da tabela antes e depois.
+  - Medido em 25/12/2026, em uma cópia do banco de desenvolvimento, para não alterar o banco que o app no ar estava usando: carga de 543.221 cartas em 151 s. Tabela com índices: 291 MB antes e 393 MB depois; logo após a carga, 580 MB, até o PostgreSQL reaproveitar o espaço das linhas antigas. Nenhuma carta ficou sem os dados novos, e as 14 com limite próprio usam frases que a 2.6 reconhece.
 
 - [x] 2.6 **Conferir as regras do formato (REQ-DEC-14 e 15) [P8, P9, P10].**
   - Arquivos: criar `src/lib/deck-rules.ts` e `src/lib/deck-rules.test.ts`; alterar `src/server/decks/decks.ts` e `tests/integration/decks.test.ts`.
@@ -52,39 +53,39 @@
 
 ## 3. Telas
 
-- [ ] 3.1 **Listar e criar decks, com "Decks" na navegação (REQ-DEC-01, REQ-IFC-01 e REQ-PLA-13) [P2, P7].**
+- [x] 3.1 **Listar e criar decks, com "Decks" na navegação (REQ-DEC-01, REQ-IFC-01 e REQ-PLA-13) [P2, P7].**
   - Arquivos: criar `src/app/(app)/decks/page.tsx`, `src/components/decks/deck-list.tsx`, `src/components/decks/deck-form.tsx`, `src/lib/deck-client.ts` e `tests/e2e/decks.spec.ts`; alterar `src/lib/navigation.ts`, `src/lib/navigation.test.ts`, `src/components/app-navigation.tsx`, `src/messages/pt-BR.json` e `tests/e2e/navigation.spec.ts`, que hoje confere que "Decks" não aparece.
   - Teste que falha primeiro: no PC, "Decks" vem depois de "Coleção"; no celular, fica à esquerda do scan, que continua no centro; sem decks, a página convida a criar o primeiro; criar com um formato da lista e com "Outro" leva ao deck; nome repetido mostra o erro no campo e mantém o que foi digitado; sem conexão, não deixa criar e diz o motivo.
   - Verificar: `npm run build && npm run test:e2e` passa em PC e celular.
 
-- [ ] 3.2 **Ver, editar e excluir o deck (REQ-DEC-08, 11 e 12) [P6].**
+- [x] 3.2 **Ver, editar e excluir o deck (REQ-DEC-08, 11 e 12) [P6].**
   - Arquivos: criar `src/app/(app)/decks/[id]/page.tsx`, `src/components/decks/deck-page.tsx` e `src/components/decks/deck-cards.tsx`; alterar `src/components/collection/use-view-mode.ts`, `src/messages/pt-BR.json` e `tests/e2e/decks.spec.ts`.
   - Teste que falha primeiro: abre em lista, com os grupos e as quantidades; a grade mostra as imagens nos mesmos grupos, e a escolha vale ao reabrir sem mudar a da coleção; principais e sideboard têm contagens separadas; renomear e trocar o formato aparecem na hora; excluir pergunta antes, diz que as cartas ficam na coleção e volta à lista de decks; deck de outra conta ou inexistente mostra a mesma página de não encontrado; em 360 px, nada rola para o lado.
   - Verificar: `npm run build && npm run test:e2e` passa em PC e celular, e capturas nos dois temas vão no PR.
 
-- [ ] 3.3 **Adicionar cartas na página do deck (REQ-DEC-04 e 13) [P5].**
+- [x] 3.3 **Adicionar cartas na página do deck (REQ-DEC-04 e 13) [P5].**
   - Arquivos: criar `src/components/decks/deck-card-picker.tsx` e `src/components/decks/shortage.tsx`; alterar `src/components/decks/deck-page.tsx`, `src/messages/pt-BR.json` e `tests/e2e/decks.spec.ts`.
   - Teste que falha primeiro: buscar em português acha a carta, com edição, acabamento e cópias livres; depois de adicionar, a janela continua aberta, o foco volta à busca e a carta já está no deck; só pelo teclado dá para adicionar duas seguidas; com 1 cópia em outro deck, o aviso diz quanto há, quanto está alocado e o nome dele, e a carta está gravada (**CA-DEC-01**); dois toques seguidos gravam uma vez; coleção vazia convida a cadastrar.
   - Verificar: `npm run build && npm run test:e2e` passa em PC e celular.
 
-- [ ] 3.4 **Ajustar uma carta do deck e designar o comandante (REQ-DEC-02, 10 e 11) [P3, P4].**
+- [x] 3.4 **Ajustar uma carta do deck e designar o comandante (REQ-DEC-02, 10 e 11) [P3, P4].**
   - Arquivos: criar `src/components/decks/deck-card-detail.tsx`; alterar `src/components/decks/deck-page.tsx`, `src/messages/pt-BR.json` e `tests/e2e/decks.spec.ts`.
   - Teste que falha primeiro: em um deck Commander, designar mostra a carta como comandante no alto do deck (**CA-DEC-02**), e uma segunda também; a terceira explica o limite; em um deck Modern, a opção não existe; mover para o sideboard muda as duas contagens; aumentar além do possuído avisa e grava; retirar tira do deck, e a coleção não muda; carta retirada em outra aba gera aviso e atualiza a página.
   - Verificar: `npm run build && npm run test:e2e` passa em PC e celular.
 
-- [ ] 3.5 **Adicionar a um deck pelo detalhe da carta e ver os decks dela (REQ-DEC-06 e 13) [P5].**
+- [x] 3.5 **Adicionar a um deck pelo detalhe da carta e ver os decks dela (REQ-DEC-06 e 13) [P5].**
   - Arquivos: criar `src/components/decks/add-to-deck.tsx`; alterar `src/components/collection/item-detail.tsx`, `src/messages/pt-BR.json`, `tests/e2e/decks.spec.ts` e `tests/e2e/offline.spec.ts`.
   - Teste que falha primeiro: com dois decks criados pela tela e quantidades diferentes, o detalhe mostra os dois com as quantidades (**CA-DEC-03**); adicionar pelo detalhe atualiza "Onde está" e avisa quando faltam cópias; sem decks, oferece criar o primeiro; sem internet, os decks da carta aparecem, e adicionar fica indisponível.
   - Verificar: `npm run build && npm run test:e2e` passa em PC e celular.
 
-- [ ] 3.6 **Mostrar "Incompleto", "Ilegal" e os motivos (REQ-DEC-14 e 15) [P8].**
+- [x] 3.6 **Mostrar "Incompleto", "Ilegal" e os motivos (REQ-DEC-14 e 15) [P8].**
   - Arquivos: criar `src/components/decks/deck-status.tsx`; alterar `src/components/decks/deck-list.tsx`, `src/components/decks/deck-page.tsx`, `src/messages/pt-BR.json`, `tests/support/cards.ts` e `tests/e2e/decks.spec.ts`.
   - Teste que falha primeiro: a etiqueta aparece na lista de decks e no detalhe; os motivos citam as cartas pelo nome da tela; adicionar uma carta repetida grava e muda a etiqueta na hora, e retirá-la a desfaz; o aviso de falta de cópias e o do formato aparecem juntos sem se confundir; "Premodern" não tem etiqueta e diz que não é conferido; com a base sem os dados novos, a tela diz o que não foi conferido; a data dos dados está visível; a etiqueta é lida por leitores de tela e tem contraste suficiente nos dois temas.
   - Verificar: `npm run build && npm run test:e2e` passa em PC e celular, e capturas nos dois temas vão no PR.
 
 ## 4. Verificação final
 
-- [ ] 4.1 **Conferir na tela os avisos que a `collection-core` só comprovou por teste.** Com decks criados pela tela: reduzir a coleção abaixo do alocado (CA-COL-01) e ver o deck como local da carta (CA-COL-02). Verificar: testes em `tests/e2e/decks.spec.ts` passam em PC e celular.
+- [x] 4.1 **Conferir na tela os avisos que a `collection-core` só comprovou por teste.** Com decks criados pela tela: reduzir a coleção abaixo do alocado (CA-COL-01) e ver o deck como local da carta (CA-COL-02). Verificar: testes em `tests/e2e/decks.spec.ts` passam em PC e celular.
 - [ ] 4.2 **Montar um deck de verdade.** O dono do projeto cria um dos seus decks no PC e o confere no celular, pelo `./scripts/celular.sh`, inclusive se a etiqueta do formato está certa. Verificar: resultado e data registrados aqui.
 - [ ] 4.3 Conferir cada cenário do delta e de REQ-DEC-03 a 06 e 08 contra o que foi entregue, e atualizar o README e `openspec/project.md`. Verificar: lista no PR com o teste de cada um, `openspec validate --all` sem erros e revisão de segredos.
 

@@ -10,7 +10,7 @@ export type Result<T> = { ok: true; data: T } | { ok: false; code: string; decks
 
 export type StorageLocation = { id: string; name: string };
 
-async function call<T>(path: string, init?: RequestInit): Promise<Result<T>> {
+export async function call<T>(path: string, init?: RequestInit): Promise<Result<T>> {
   try {
     const response = await fetch(path, init);
     const body = await response.json();
@@ -21,7 +21,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<Result<T>> {
   }
 }
 
-async function change<T>(method: string, path: string, body?: object) {
+/** Uma gravação. Se der certo, a cópia da coleção no aparelho se atualiza. */
+export async function change<T>(method: string, path: string, body?: object) {
   const result = await call<T>(path, {
     method,
     ...(body && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),

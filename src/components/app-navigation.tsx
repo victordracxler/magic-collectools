@@ -10,6 +10,7 @@ import { AREAS, isCurrentArea } from "@/lib/navigation";
 import type { AccountUser } from "./account/account-menu";
 import { SignOutButton } from "./account/sign-out-button";
 import { ThemePicker } from "./account/theme-picker";
+import { DeckBox } from "./decks/deck-box";
 import { CloseButton } from "./ui/dialog";
 import { Message } from "./ui/message";
 
@@ -52,6 +53,14 @@ const BAR: Record<BarHref, { side: "left" | "right"; icon: ReactNode }> = {
       <Icon>
         <rect x="4" y="3" width="11" height="16" rx="2" />
         <path d="M18 6.5l2.5.8L17 20.5l-3-.8" />
+      </Icon>
+    ),
+  },
+  "/decks": {
+    side: "left",
+    icon: (
+      <Icon>
+        <DeckBox />
       </Icon>
     ),
   },

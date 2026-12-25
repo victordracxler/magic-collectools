@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react";
 
+import { AddToDeck } from "@/components/decks/add-to-deck";
 import { RequiresConnection } from "@/components/offline/connection-status";
 import { Button } from "@/components/ui/button";
 import { Message } from "@/components/ui/message";
@@ -23,12 +24,12 @@ import { CardArt, CardFaces, CardFacts, CardHeading, CardText, PlaceTab } from "
 import {
   attributesFor,
   ItemFields,
-  parseQuantity,
   toItemAttributes,
   type ItemErrors,
   type ItemValues,
 } from "./item-fields";
 import { PrintingPicker } from "./printing-picker";
+import { parseQuantity } from "./quantity-field";
 import { StepPanel, useErrorText, useSave } from "./ui";
 
 type Save = ReturnType<typeof useSave>;
@@ -130,7 +131,7 @@ function EditableItem({
   const t = useTranslations("Collection");
   const format = useFormatter();
   const router = useRouter();
-  const [step, setStep] = useState<"view" | "edit" | "remove">("view");
+  const [step, setStep] = useState<"view" | "edit" | "deck" | "remove">("view");
   // Fica aqui para continuar na lista mesmo que a edição seja cancelada.
   const [created, setCreated] = useState<StorageLocation[]>([]);
 
@@ -158,6 +159,9 @@ function EditableItem({
               </Button>
               <Button onClick={() => router.push(comparisonPath([card.scryfallId]))}>
                 {t("detail.compare")}
+              </Button>
+              <Button onClick={() => goTo("deck")} className="col-span-2">
+                {t("detail.addToDeck")}
               </Button>
               <Button onClick={() => goTo("remove")} className="col-span-2">
                 {t("detail.remove")}
@@ -195,6 +199,20 @@ function EditableItem({
               onChanged(card.id, id, lines);
             });
           }}
+        />
+      )}
+      {step === "deck" && (
+        <AddToDeck
+          card={card}
+          save={save}
+          onCancel={() => goTo("view")}
+          onGone={gone}
+          onAdded={(lines) =>
+            save.refresh(() => {
+              setStep("view");
+              onChanged(card.id, card.id, lines);
+            })
+          }
         />
       )}
       {step === "remove" && (

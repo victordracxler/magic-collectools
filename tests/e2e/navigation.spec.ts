@@ -48,7 +48,7 @@ test("a navegação mostra só as áreas que existem e indica a atual (REQ-IFC-0
   const area = (name: string) => page.getByRole("link", { name, exact: true });
   await expect(navigation(page)).toHaveCount(1);
   await expect(area(Header.collection)).toHaveAttribute("aria-current", "page");
-  for (const name of ["Decks", "Buscar", "Importar e exportar"]) {
+  for (const name of ["Buscar", "Importar e exportar"]) {
     await expect(page.getByText(name, { exact: true })).toHaveCount(0);
   }
 
@@ -105,12 +105,13 @@ test("a área atual e a visão escolhida não dependem da cor (REQ-IFC-04)", asy
 test.describe("no PC", () => {
   test.skip(({ isMobile }) => isMobile, "a barra do celular tem testes próprios");
 
-  test("o topo tem Coleção, Comparar, Locais e Conta, e não mostra a barra nem o scan", async ({
+  test("o topo tem Coleção, Decks, Comparar, Locais e Conta, e não mostra a barra nem o scan", async ({
     page,
   }) => {
     const { username } = await enterAsNewPerson(page);
     await expect(navigation(page).getByRole("link")).toHaveText([
       Header.collection,
+      Header.decks,
       Header.compare,
       Header.locations,
     ]);
@@ -446,7 +447,7 @@ test("as telas com login seguem a aparência do dispositivo (REQ-IFC-05)", async
   await enterAsNewPerson(page);
   for (const { scheme, background, texture } of APPEARANCES) {
     await page.emulateMedia({ colorScheme: scheme });
-    for (const path of ["/colecao", "/colecao/adicionar", "/comparar", "/locais"]) {
+    for (const path of ["/colecao", "/colecao/adicionar", "/decks", "/comparar", "/locais"]) {
       await page.goto(path);
       await expect(page.locator("body")).toHaveCSS("background-color", background);
       await expect(page.locator("body")).toHaveCSS("background-image", texture);

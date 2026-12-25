@@ -66,7 +66,11 @@ const variants = {
   full: "m-0 h-dvh max-h-none w-full max-w-none sm:m-auto sm:h-auto sm:max-h-[calc(100dvh-4rem)] sm:w-[36rem] sm:rounded-sheet",
 };
 
-/** Janela sobre a página, aberta enquanto estiver na tela. O navegador devolve o foco ao fechar. */
+/**
+ * Janela sobre a página, aberta enquanto estiver na tela. O navegador devolve o foco ao fechar. Ao
+ * abrir, o foco vai para o elemento com `data-autofocus` ou, sem ele, para o primeiro controle: o
+ * `autoFocus` do React age antes de a janela abrir, e ela o desfaz.
+ */
 export function Dialog({
   label,
   closeLabel,
@@ -92,6 +96,7 @@ export function Dialog({
 
   useEffect(() => {
     dialog.current?.showModal();
+    dialog.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
   }, []);
 
   return (

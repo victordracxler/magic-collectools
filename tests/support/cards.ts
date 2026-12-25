@@ -8,6 +8,14 @@ import { testEnv } from "./env";
 export const IMAGE_HOST = "https://imagens.example.com";
 const image = (name: string) => `${IMAGE_HOST}/normal/${name}.jpg`;
 
+const FORMATS = ["commander", "standard", "pioneer", "modern", "legacy", "vintage", "pauper"];
+const legalIn = (formats: string[], others: Record<string, string> = {}) => ({
+  ...Object.fromEntries(
+    FORMATS.map((format) => [format, formats.includes(format) ? "legal" : "not_legal"]),
+  ),
+  ...others,
+});
+
 const card = (number: number, changes: object) => ({
   id: `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`,
   lang: "en",
@@ -17,6 +25,8 @@ const card = (number: number, changes: object) => ({
   imageStatus: "highres_scan",
   imageUrl: null as string | null,
   imageBackUrl: null as string | null,
+  legalities: legalIn(FORMATS),
+  colorIdentity: [] as string[],
   ...changes,
 });
 const oracle = (number: number) => `00000000-0000-4000-9000-${String(number).padStart(12, "0")}`;
@@ -28,6 +38,9 @@ const bolt = {
   setName: "Double Masters 2022",
   collectorNumber: "117",
   releasedAt: new Date("2022-07-08"),
+  typeLine: "Instant",
+  legalities: legalIn(["commander", "modern", "legacy", "vintage", "pauper"]),
+  colorIdentity: ["R"],
 };
 const solRing = {
   oracleId: oracle(2),
@@ -36,6 +49,8 @@ const solRing = {
   setName: "Commander 2021",
   collectorNumber: "263",
   releasedAt: new Date("2021-04-23"),
+  typeLine: "Artifact",
+  legalities: legalIn(["commander"], { legacy: "banned", vintage: "restricted" }),
 };
 const delver = {
   oracleId: oracle(3),
@@ -44,6 +59,8 @@ const delver = {
   setName: "Innistrad",
   collectorNumber: "51",
   releasedAt: new Date("2011-09-30"),
+  typeLine: "Creature — Human Wizard // Creature — Human Insect",
+  colorIdentity: ["U"],
 };
 
 /** Cartas de exemplo; os itens apontam para a impressão em inglês. */
@@ -129,8 +146,47 @@ export const CARDS = {
     collectorNumber: "312",
     releasedAt: new Date("2001-10-01"),
     imageStatus: "missing",
+    typeLine: "Land",
+    colorIdentity: ["W"],
+  }),
+  forest: card(10, {
+    oracleId: oracle(6),
+    name: "Forest",
+    setCode: "neo",
+    setName: "Kamigawa: Neon Dynasty",
+    collectorNumber: "301",
+    releasedAt: new Date("2022-02-18"),
+    imageUrl: image("floresta"),
+    typeLine: "Basic Land — Forest",
+    colorIdentity: ["G"],
+  }),
+  /** Pode ser comandante. */
+  omnath: card(11, {
+    oracleId: oracle(7),
+    name: "Omnath, Locus of Mana",
+    setCode: "wwk",
+    setName: "Worldwake",
+    collectorNumber: "109",
+    releasedAt: new Date("2010-02-05"),
+    imageUrl: image("omnath"),
+    typeLine: "Legendary Creature — Elemental",
+    colorIdentity: ["G"],
+  }),
+  /** Como em uma base carregada por uma versão anterior do app: sem legalidade nem cor. */
+  enigma: card(12, {
+    oracleId: oracle(8),
+    name: "Enigma",
+    setCode: "exe",
+    setName: "Edição de exemplo",
+    collectorNumber: "e1",
+    releasedAt: new Date("2020-01-01"),
+    typeLine: "Artifact",
+    legalities: undefined,
   }),
 } as const;
+
+/** Data dos dados das cartas, como a tela a mostra. */
+export const CARDS_DATE = { iso: "2026-12-21T10:00:00.000Z", text: "21 de dezembro de 2026" };
 
 let client: PrismaClient | undefined;
 const db = () =>
@@ -156,14 +212,21 @@ export default async function seedCards() {
       return { ...row, search } as never;
     }),
   });
-  const loaded = { loadedAt: new Date(), fieldsVersion: 2 };
+  const loaded = {
+    loadedAt: new Date(),
+    fileUpdatedAt: new Date(CARDS_DATE.iso),
+    fieldsVersion: 2,
+  };
   await db().cardSync.upsert({ where: { id: 1 }, create: loaded, update: loaded });
   await db().$disconnect();
   client = undefined;
 }
 
+/** As que podem ser a impressão de base de um item. */
+type SampleCard = Exclude<keyof typeof CARDS, "boltPt" | "boltEs" | "solRingPt">;
+
 type SampleItem = {
-  card: "bolt" | "boltClue" | "solRing" | "delver" | "outpost";
+  card: SampleCard;
   quantity?: number;
   finish?: string;
   condition?: string;
@@ -268,3 +331,59 @@ export async function allocate(itemId: string, name: string) {
   const deck = await createDeck(userId, name);
   await db().allocation.create({ data: { deckId: deck.id, itemId, quantity: 1 } });
 }
+
+type SampleDeckCard = {
+  card: SampleCard;
+  /** Cópias no deck; por padrão, uma. */
+  quantity?: number;
+  /** Cópias na coleção; por padrão, as que estão no deck. */
+  owned?: number;
+  board?: "main" | "side";
+  commander?: boolean;
+};
+
+/** Um deck pronto, com as cartas também na coleção. Devolve o id dele. */
+export async function giveDeck(
+  email: string,
+  { name, format = "commander", cards }: { name: string; format?: string; cards: SampleDeckCard[] },
+) {
+  const { id: userId } = await db().user.findUniqueOrThrow({ where: { email } });
+  const deck = await db().deck.create({ data: { userId, name, nameKey: toKey(name), format } });
+  for (const { card: key, quantity = 1, owned = quantity, board = "main", commander } of cards) {
+    const where = { userId, cardId: CARDS[key].id };
+    const item =
+      (await db().collectionItem.findFirst({ where })) ??
+      (await db().collectionItem.create({
+        data: { ...where, quantity: owned, finish: "nonfoil", condition: "NM", language: "pt" },
+      }));
+    await db().allocation.create({
+      data: { deckId: deck.id, itemId: item.id, quantity, board, commander },
+    });
+  }
+  return deck.id;
+}
+
+/** O que está gravado em um deck da conta, na ordem dos nomes das cartas. */
+export async function deckOf(email: string, name: string) {
+  const { allocations, ...deck } = await db().deck.findFirstOrThrow({
+    where: { user: { email }, name },
+    include: { allocations: { include: { item: { include: { card: true } } } } },
+  });
+  return {
+    ...deck,
+    cards: allocations
+      .map(({ item, board, quantity, commander }) => ({
+        name: item.card.name,
+        board,
+        quantity,
+        commander,
+      }))
+      .sort((a, b) => `${a.name}${a.board}`.localeCompare(`${b.name}${b.board}`)),
+  };
+}
+
+/** Exclui um deck por fora, como outra aba faria. */
+export const deleteDeck = (id: string) => db().deck.delete({ where: { id } });
+
+/** Tira tudo de um deck por fora, como outra aba faria. */
+export const emptyDeck = (deckId: string) => db().allocation.deleteMany({ where: { deckId } });

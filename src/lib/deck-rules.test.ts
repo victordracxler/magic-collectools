@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { checkDeck, type Problem, type RuleCard } from "./deck-rules";
+import { checkDeck, deckSize, usesSideboard, type Problem, type RuleCard } from "./deck-rules";
 import { FORMATS } from "./decks";
 
 const everywhere = (legality: "legal" | "not_legal" | "banned" | "restricted") =>
@@ -287,4 +287,11 @@ describe("com a base ainda sem os dados novos", () => {
         .missingData,
     ).toBe(false);
   });
+});
+
+test("a tela sabe o tamanho e se há sideboard em cada formato", () => {
+  expect(deckSize("commander")).toEqual({ min: 100, exact: true });
+  expect(deckSize("modern")).toEqual({ min: 60, exact: false });
+  expect(deckSize("Premodern")).toBeUndefined();
+  expect(["commander", "modern", "Premodern"].map(usesSideboard)).toEqual([false, true, true]);
 });

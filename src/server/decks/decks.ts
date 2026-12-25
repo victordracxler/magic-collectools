@@ -6,7 +6,7 @@ import type { Card } from "@/generated/prisma/client";
 import { compareCards, displayName } from "@/lib/collection-view";
 import { checkDeck, type DeckCheck, type RuleCard } from "@/lib/deck-rules";
 import { DECK_NAME_MAX, FORMAT_NAME_MAX, isCommander, toFormat, type Board } from "@/lib/decks";
-import { countCopies, type DeckCard } from "@/lib/deck-view";
+import { countCopies, groupByType, type DeckCard, type TypeGroup } from "@/lib/deck-view";
 
 import { CollectionError } from "../collection/errors";
 import { listItems } from "../collection/items";
@@ -31,6 +31,8 @@ export type DeckSummary = {
   /** Cópias entre as principais, contando os comandantes, e no sideboard. */
   main: number;
   side: number;
+  /** Cópias entre as principais por tipo, sem os comandantes. */
+  types: Pick<TypeGroup, "type" | "copies">[];
   status: DeckCheck["status"];
 };
 
@@ -61,6 +63,7 @@ export async function listDecks(userId: string): Promise<DeckSummary[]> {
         .map(({ card }) => ({ name: displayName(card), imageUrl: card.imageUrl })),
       main: countCopies(cards.filter(({ board }) => board === "main")),
       side: countCopies(cards.filter(({ board }) => board === "side")),
+      types: groupByType(cards).map(({ type, copies }) => ({ type, copies })),
       status: check.status,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { numeric: true }));

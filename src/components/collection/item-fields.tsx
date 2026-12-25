@@ -9,6 +9,7 @@ import { SelectField, TextField } from "@/components/ui/field";
 import { CONDITIONS, FINISHES, LANGUAGES, type Condition, type Finish } from "@/lib/cards";
 import { createLocation, type StorageLocation } from "@/lib/collection-client";
 
+import { QuantityField } from "./quantity-field";
 import { useAction, useCardLabels, useErrorText } from "./ui";
 
 export type ItemValues = {
@@ -21,12 +22,6 @@ export type ItemValues = {
   /** Nome digitado de um local ainda não criado; `null` quando não há um em criação. */
   newLocation: string | null;
 };
-
-/** O número digitado ou `null`, se não for inteiro ou passar do que a API aceita. */
-export function parseQuantity(text: string, min: number) {
-  const quantity = /^\d{1,4}$/.test(text.trim()) ? Number(text) : -1;
-  return quantity >= min ? quantity : null;
-}
 
 type PrintingOptions = { finishes: string[]; languages: string[] };
 
@@ -81,37 +76,15 @@ export function ItemFields({
   const known: readonly string[] = LANGUAGES;
   const languages = [...known, ...printing.languages.filter((code) => !known.includes(code))];
   const set = (changes: Partial<ItemValues>) => onChange((current) => ({ ...current, ...changes }));
-  const step = (change: number) =>
-    onChange((current) => {
-      // Um item que já passa de 9999, pela soma de dois, não pode cair para zero aqui.
-      const quantity = Number.parseInt(current.quantity, 10) || 0;
-      return { ...current, quantity: String(Math.max(0, quantity + change)) };
-    });
-
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-2">
-        <div className="flex-1">
-          <TextField
-            label={t("fields.quantity")}
-            inputMode="numeric"
-            autoComplete="off"
-            value={values.quantity}
-            error={errors.quantity}
-            onChange={(event) => set({ quantity: event.target.value })}
-          />
-        </div>
-        {([-1, 1] as const).map((change) => (
-          <Button
-            key={change}
-            aria-label={t(change < 0 ? "fields.less" : "fields.more")}
-            onClick={() => step(change)}
-            className="mt-[1.625rem] text-lg"
-          >
-            {change < 0 ? "−" : "+"}
-          </Button>
-        ))}
-      </div>
+      <QuantityField
+        value={values.quantity}
+        error={errors.quantity}
+        onChange={(change) =>
+          onChange((current) => ({ ...current, quantity: change(current.quantity) }))
+        }
+      />
       <SelectField
         label={t("fields.finish")}
         value={values.finish}

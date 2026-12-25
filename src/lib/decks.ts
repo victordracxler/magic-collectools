@@ -35,3 +35,12 @@ export const MAX_COMMANDERS = 2;
 
 export const DECK_NAME_MAX = 60;
 export const FORMAT_NAME_MAX = 40;
+
+/** Cópias da coleção que não estão em nenhum deck. Os decks podem ter mais do que a pessoa possui. */
+export const freeCopies = ({
+  quantity,
+  decks,
+}: {
+  quantity: number;
+  decks: { quantity: number }[];
+}) => Math.max(0, quantity - decks.reduce((sum, deck) => sum + deck.quantity, 0));
