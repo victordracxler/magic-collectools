@@ -2,7 +2,9 @@ import "server-only";
 
 import { z } from "zod";
 
-import { displayName } from "@/lib/collection-view";
+import type { Card } from "@/generated/prisma/client";
+import { compareCards, displayName } from "@/lib/collection-view";
+import { checkDeck, type DeckCheck, type RuleCard } from "@/lib/deck-rules";
 import { DECK_NAME_MAX, FORMAT_NAME_MAX, isCommander, toFormat, type Board } from "@/lib/decks";
 import { countCopies, type DeckCard } from "@/lib/deck-view";
 
@@ -29,15 +31,28 @@ export type DeckSummary = {
   /** Cópias entre as principais, contando os comandantes, e no sideboard. */
   main: number;
   side: number;
+  status: DeckCheck["status"];
 };
 
-export type Deck = { id: string; name: string; format: string; cards: DeckCard[] };
+type LoadedDeck = {
+  id: string;
+  name: string;
+  format: string;
+  cards: DeckCard[];
+  /** Calculada a cada leitura: uma carta banida hoje muda o deck sem ninguém tocar nele. */
+  check: DeckCheck;
+};
+
+export type Deck = LoadedDeck & {
+  /** Data dos dados do Scryfall usados na conferência, em ISO 8601. */
+  cardsUpdatedAt: string | null;
+};
 
 /** Decks da conta em ordem alfabética. */
 export async function listDecks(userId: string): Promise<DeckSummary[]> {
   const decks = await loadDecks(userId);
   return decks
-    .map(({ id, name, format, cards }) => ({
+    .map(({ id, name, format, cards, check }) => ({
       id,
       name,
       format,
@@ -46,6 +61,7 @@ export async function listDecks(userId: string): Promise<DeckSummary[]> {
         .map(({ card }) => ({ name: displayName(card), imageUrl: card.imageUrl })),
       main: countCopies(cards.filter(({ board }) => board === "main")),
       side: countCopies(cards.filter(({ board }) => board === "side")),
+      status: check.status,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { numeric: true }));
 }
@@ -53,11 +69,15 @@ export async function listDecks(userId: string): Promise<DeckSummary[]> {
 /** Nulo se não existe ou é de outra conta: quem pede não sabe qual dos dois. */
 export async function getDeck(userId: string, id: string): Promise<Deck | null> {
   if (!z.guid().safeParse(id).success) return null;
-  return (await loadDecks(userId, id))[0] ?? null;
+  const [[deck], sync] = await Promise.all([
+    loadDecks(userId, id),
+    getDb().cardSync.findUnique({ where: { id: 1 }, select: { fileUpdatedAt: true } }),
+  ]);
+  return deck ? { ...deck, cardsUpdatedAt: sync?.fileUpdatedAt?.toISOString() ?? null } : null;
 }
 
 /** Os decks com as cartas; com `id`, só aquele. */
-async function loadDecks(userId: string, id?: string): Promise<Deck[]> {
+async function loadDecks(userId: string, id?: string): Promise<LoadedDeck[]> {
   const [decks, items] = await Promise.all([
     getDb().deck.findMany({
       where: { userId, id },
@@ -69,24 +89,49 @@ async function loadDecks(userId: string, id?: string): Promise<Deck[]> {
             board: true,
             quantity: true,
             commander: true,
-            item: { select: { card: { select: { typeLine: true } } } },
+            item: { select: { card: { select: rulesSelect } } },
           },
         },
       },
     }),
     listItems(userId, { inDeck: id ?? true }),
   ]);
-  const cards = new Map(items.map((item) => [item.id, item]));
+  const owned = new Map(items.map((item) => [item.id, item]));
 
-  return decks.map(({ allocations, ...deck }) => ({
-    ...deck,
-    cards: allocations.flatMap(({ itemId, item, board, quantity, commander }) => {
-      const card = cards.get(itemId);
-      // As duas consultas não são um só instante: o item pode ter saído da coleção entre elas.
-      if (!card) return [];
-      return [{ card, typeLine: item.card.typeLine, board: board as Board, quantity, commander }];
-    }),
-  }));
+  return decks.map(({ allocations, ...deck }) => {
+    const cards = allocations
+      .flatMap(({ itemId, item, board, ...one }) => {
+        const card = owned.get(itemId);
+        // As duas consultas não são um só instante: o item pode ter saído da coleção entre elas.
+        return card ? [{ ...one, card, board: board as Board, data: item.card }] : [];
+      })
+      .sort((a, b) => compareCards(a.card, b.card));
+    return {
+      ...deck,
+      cards: cards.map(({ data, ...card }) => ({ ...card, typeLine: data.typeLine })),
+      check: checkDeck(deck.format, cards.map(toRuleCard)),
+    };
+  });
+}
+
+const rulesSelect = { typeLine: true, legalities: true, colorIdentity: true } as const;
+
+function toRuleCard({
+  card,
+  data,
+  ...one
+}: Omit<DeckCard, "typeLine"> & {
+  data: Pick<Card, keyof typeof rulesSelect>;
+}): RuleCard {
+  return {
+    ...one,
+    oracleId: card.oracleId,
+    name: displayName(card),
+    typeLine: data.typeLine,
+    text: card.englishText.map(({ text }) => text).join("\n"),
+    legalities: data.legalities as RuleCard["legalities"],
+    colorIdentity: data.colorIdentity,
+  };
 }
 
 export function createDeck(userId: string, input: DeckInput) {

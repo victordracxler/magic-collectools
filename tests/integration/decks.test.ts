@@ -382,6 +382,72 @@ describe("página do deck", () => {
     ]);
   });
 
+  it("banir uma carta muda a situação do deck sem gravar nada nele (REQ-DEC-14)", async () => {
+    const legal = { typeLine: "Basic Land — Forest", legalities: { modern: "legal" } };
+    const item = await giveItem(userId, 60, { ...legal, colorIdentity: ["G"] });
+    const { id } = await createDeck(userId, { name: "Verde", format: "modern" });
+    await addCard(userId, id, { itemId: item, quantity: 60, board: "main" });
+    const stored = () => getDb().deck.findUnique({ where: { id }, include: { allocations: true } });
+    const before = await stored();
+    expect((await getDeck(userId, id))!.check).toEqual({
+      status: "ok",
+      problems: [],
+      missingData: false,
+    });
+
+    await getDb().card.updateMany({ data: { legalities: { modern: "banned" } } });
+
+    expect((await getDeck(userId, id))!.check).toMatchObject({
+      status: "illegal",
+      problems: [{ code: "banned", cards: ["Lightning Bolt"] }],
+    });
+    expect(await listDecks(userId)).toMatchObject([{ status: "illegal" }]);
+    expect(await stored()).toEqual(before);
+  });
+
+  it("cita a carta pelo nome da tela e lê o limite próprio do texto em inglês", async () => {
+    const text = "A deck can have up to nine cards named Nazgûl.";
+    const nazgul = { oracleId: randomUUID(), name: "Nazgûl", legalities: { modern: "legal" } };
+    const english = await newCard({ ...nazgul, faces: [{ name: "Nazgûl", text }] });
+    await newCard({
+      ...nazgul,
+      lang: "pt",
+      printedName: "Espectro",
+      faces: [{ name: "Espectro", text: "Até nove." }],
+    });
+    const { id: item } = await addItem(userId, {
+      cardId: english.id,
+      quantity: 10,
+      finish: "nonfoil",
+      language: "pt",
+    });
+    const { id } = await createDeck(userId, { name: "Preto", format: "modern" });
+    await addCard(userId, id, { itemId: item, quantity: 10, board: "main" });
+
+    expect((await getDeck(userId, id))!.check.problems[0]).toEqual({
+      code: "copies",
+      cards: [{ name: "Espectro", count: 10, limit: 9 }],
+    });
+  });
+
+  it("diz a data dos dados e se a base ainda não os tem (REQ-DEC-15)", async () => {
+    const fileUpdatedAt = new Date("2026-12-21T10:00:00.000Z");
+    const item = await giveItem(userId);
+    const { id } = await createDeck(userId, { name: "Deck", format: "modern" });
+    await addCard(userId, id, { itemId: item, quantity: 1, board: "main" });
+    await getDb().cardSync.deleteMany();
+    expect(await getDeck(userId, id)).toMatchObject({
+      check: { status: "incomplete", missingData: true },
+      cardsUpdatedAt: null,
+    });
+
+    await getDb().cardSync.create({ data: { fileUpdatedAt } });
+    expect(await getDeck(userId, id)).toMatchObject({
+      cardsUpdatedAt: fileUpdatedAt.toISOString(),
+    });
+    await getDb().cardSync.deleteMany();
+  });
+
   it("deck de outra conta não é encontrado, como um que não existe (REQ-DEC-12)", async () => {
     const { id } = await createDeck(await newUser(), { name: "Alheio", format: "modern" });
 

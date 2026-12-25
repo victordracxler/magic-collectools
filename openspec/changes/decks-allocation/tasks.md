@@ -44,7 +44,7 @@
   - Teste que falha primeiro: unidade, só os sete formatos são guardados, e uma carta sem cor tem identidade vazia, não nula; integração, uma base da versão anterior é recarregada e ganha os dois campos, e a coleção e os decks não mudam.
   - Verificar: `npm test`, `npm run test:integration` e `./scripts/testar-compose.sh` passam. Rodar uma carga real no banco de desenvolvimento e registrar aqui o tempo e o tamanho da tabela antes e depois.
 
-- [ ] 2.6 **Conferir as regras do formato (REQ-DEC-14 e 15) [P8, P9, P10].**
+- [x] 2.6 **Conferir as regras do formato (REQ-DEC-14 e 15) [P8, P9, P10].**
   - Arquivos: criar `src/lib/deck-rules.ts` e `src/lib/deck-rules.test.ts`; alterar `src/server/decks/decks.ts` e `tests/integration/decks.test.ts`.
   - Interface: `checkDeck(format: string, cards: RuleCard[]): { status: "ok" | "incomplete" | "illegal" | "unchecked"; problems: Problem[]; missingData: boolean }`; cada `Problem` traz um código e as cartas ou os números, e a tela o traduz; `listDecks` e `getDeck` devolvem o resultado.
   - Teste que falha primeiro: unidade, cada cenário de REQ-DEC-14 e 15, e mais: 99 e 101 cartas em Commander; 59, 60 e 80 em Modern; 15 e 16 no sideboard; Commander sem comandante fica incompleto; 2 cópias de uma restrita em Vintage, uma em cada parte; carta não permitida no formato; duas edições somam; limite próprio não libera carta banida; sideboard não conta em Commander; ilegal prevalece sobre incompleto e mantém os dois motivos; sem os dados, `missingData` é verdadeiro e nenhuma carta é apontada como banida; integração, banir uma carta na base muda a situação do deck sem gravar nada nele.
