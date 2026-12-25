@@ -92,8 +92,9 @@
 
 - [x] 4.1 **Conferir na tela os avisos que a `collection-core` só comprovou por teste.** Com decks criados pela tela: reduzir a coleção abaixo do alocado (CA-COL-01) e ver o deck como local da carta (CA-COL-02). Verificar: testes em `tests/e2e/decks.spec.ts` passam em PC e celular.
 - [ ] 4.2 **Montar um deck de verdade.** O dono do projeto cria um dos seus decks no PC e o confere no celular, pelo `./scripts/celular.sh`, inclusive se a etiqueta do formato está certa. Verificar: resultado e data registrados aqui.
-- [ ] 4.3 Conferir cada cenário do delta e de REQ-DEC-03 a 06 e 08 contra o que foi entregue, e atualizar o README e `openspec/project.md`. Verificar: lista no PR com o teste de cada um, `openspec validate --all` sem erros e revisão de segredos.
-  - Conferido em 25/12/2026: lista abaixo, README, `openspec/project.md`, `openspec validate --all` e segredos. Falta só levar a lista ao PR.
+  - PC: conferido pelo dono do projeto em 25/12/2026, com tudo certo. Falta conferir no celular.
+- [x] 4.3 Conferir cada cenário do delta e de REQ-DEC-03 a 06 e 08 contra o que foi entregue, e atualizar o README e `openspec/project.md`. Verificar: lista no PR com o teste de cada um, `openspec validate --all` sem erros e revisão de segredos.
+  - Conferido em 25/12/2026: lista abaixo, README, `openspec/project.md`, `openspec validate --all` e segredos. A lista está em https://github.com/victordracxler/magic-collectools/pull/46.
 
 ### Cenários conferidos
 
