@@ -171,7 +171,7 @@ espanhol (pt-BR continua o principal).
 | decks | Formatos, comandante, alocação com aviso sem bloqueio, cartas faltando (pós-MVP) | Cap. 6, 14.4 |
 | scan | Scan contínuo, feedback, correção, desfazer lote | Cap. 7 |
 | search | Busca global com filtros, busca na coleção, adição a partir da busca | Cap. 8 |
-| card-comparison | Comparação de cartas lado a lado (criada ao arquivar a change) | Decisão 22/12/2026, fora do PDF |
+| card-comparison | Comparação de cartas lado a lado, da coleção ou não | Decisões de 22 e 25/12/2026, fora do PDF |
 | pricing | Adaptador LigaMagic, cache, fallback, totais, histórico (pós-MVP) | Cap. 9, 14.5 |
 | import-export | CSV Manabox, listas de decks, exportação CSV/JSON | Cap. 10 |
 | interface | Navegação no PC, adaptação à largura, estados de tela, acessibilidade e aparência clara e escura | Cap. 11, 15; decisão 22/12/2026 |
@@ -207,7 +207,7 @@ espanhol (pt-BR continua o principal).
 | mvp-foundation (concluída em 22/12/2026) | Repositório, Docker, estrutura OpenSpec, auth e-mail/senha, PWA com leitura offline | auth, infra, platform |
 | collection-core (concluída em 22/12/2026) | Base de cartas do Scryfall, CRUD da coleção com todos os atributos, locais de guarda e modelo mínimo de decks | collection, infra |
 | interface-foundation (concluída em 23/12/2026) | Base visual (direção Fichário, com aparência clara e escura), componentes comuns, larguras, acessibilidade, navegação no PC e no celular e coleção aberta em grade | interface, platform, collection |
-| card-comparison | Comparar cartas lado a lado, da coleção ou não, para decidir qual entra no deck | card-comparison |
+| card-comparison (concluída em 25/12/2026) | Comparar cartas lado a lado, da coleção ou não, para decidir qual entra no deck | card-comparison |
 | collection-binder (concluída em 23/12/2026) | Coleção no estilo Fichário: locais como abas, detalhe da carta ao lado da coleção em telas largas e completo com um toque nas estreitas, e miniaturas na lista | collection |
 | decks-allocation | Decks, comandante e alocação com aviso, sem bloqueio | decks |
 | scan-continuous | Scan contínuo no app instalado, correção e desfazer | scan, collection, decks |
@@ -217,8 +217,8 @@ espanhol (pt-BR continua o principal).
 | global-search | Busca global com filtros, busca na coleção, adição pela busca e filtros na busca da comparação | search, collection, decks, card-comparison |
 | selectable-themes | Escolher entre as duas aparências da `interface-foundation` ou seguir a do sistema, com a escolha guardada na conta e alterável sem internet; design aprovado em 22/12/2026 | themes, interface, platform |
 
-A `card-comparison` é a próxima, por decisão do dono do projeto em 22/12/2026, e vem antes da `decks-allocation`.
-Ela e a `selectable-themes` partem da `interface-foundation`.
+Com a `card-comparison` concluída, a `decks-allocation` já pode começar; falta o design dela. A `selectable-themes`
+parte da `interface-foundation`.
 
 ### Changes planejadas depois do MVP
 

@@ -169,7 +169,7 @@ com a navegação, os componentes e as cores definitivas. A comparação continu
 ### P6. Visual
 
 **Decisão em 22/12/2026:** a direção Fichário, com as telas de referência em
-[`docs/interface/`](../../../docs/interface/README.md). No PC, os títulos das linhas ficam à esquerda. O que a tela mostra
+[`docs/interface/`](../../../../docs/interface/README.md). No PC, os títulos das linhas ficam à esquerda. O que a tela mostra
 não muda.
 
 ### P7. Cartas de fora da coleção
