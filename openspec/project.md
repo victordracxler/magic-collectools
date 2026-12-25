@@ -211,7 +211,7 @@ espanhol (pt-BR continua o principal).
 | interface-foundation (concluída em 23/12/2026) | Base visual (direção Fichário, com aparência clara e escura), componentes comuns, larguras, acessibilidade, navegação no PC e no celular e coleção aberta em grade | interface, platform, collection |
 | card-comparison (concluída em 25/12/2026) | Comparar cartas lado a lado, da coleção ou não, para decidir qual entra no deck | card-comparison |
 | collection-binder (concluída em 23/12/2026) | Coleção no estilo Fichário: locais como abas, detalhe da carta ao lado da coleção em telas largas e completo com um toque nas estreitas, e miniaturas na lista | collection |
-| decks-allocation | Decks, comandante e alocação com aviso, sem bloqueio | decks |
+| decks-allocation | Decks, até dois comandantes, sideboard, alocação com aviso, sem bloqueio, e aviso de deck incompleto ou ilegal no formato | decks |
 | scan-continuous | Scan contínuo no app instalado, correção e desfazer | scan, collection, decks |
 | pricing-ligamagic | Adaptador, cache diário, fallback e totais | pricing |
 | import-manabox-csv | Importação Manabox CSV e exportação CSV/JSON | import-export |
@@ -219,7 +219,7 @@ espanhol (pt-BR continua o principal).
 | global-search | Busca global com filtros, busca na coleção, adição pela busca e filtros na busca da comparação | search, collection, decks, card-comparison |
 | selectable-themes (concluída em 25/12/2026) | Escolher entre as duas aparências da `interface-foundation` ou seguir a do sistema, com a escolha guardada na conta e alterável sem internet | themes, interface, platform |
 
-Com a `card-comparison` concluída, a `decks-allocation` já pode começar; falta o design dela.
+Com a `card-comparison` concluída, a `decks-allocation` já pode começar; o design dela foi aprovado em 25/12/2026.
 
 ### Changes planejadas depois do MVP
 
