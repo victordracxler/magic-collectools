@@ -40,4 +40,4 @@
 
 - [x] 4.1 **Conferir no aparelho.** O dono do projeto troca o tema pelo `./scripts/celular.sh`, com e sem internet. Verificar: resultado e data registrados aqui.
   - Resultado: em 25/12/2026, o dono do projeto testou no celular, pelo link do script, e funcionou.
-- [ ] 4.2 Conferir cada cenário das specs desta change contra o que foi entregue e rodar todas as verificações do `AGENTS.md`. Verificar: lista no PR com o teste de cada um e `openspec validate --all` sem erros.
+- [x] 4.2 Conferir cada cenário das specs desta change contra o que foi entregue e rodar todas as verificações do `AGENTS.md`. Verificar: lista no PR com o teste de cada um e `openspec validate --all` sem erros.
