@@ -11,6 +11,7 @@ import type { OfflineCard } from "@/lib/offline/snapshot";
 
 import { findPrinting, type Printing } from "../cards/search";
 import { getDb } from "../db";
+import { allocationSelect, sumByDeck } from "./allocations";
 import { CollectionError } from "./errors";
 import { mergeItems, writeCollection, type Transaction } from "./write";
 
@@ -27,17 +28,23 @@ export const itemInput = z.object({
 });
 export type ItemInput = z.infer<typeof itemInput>;
 
-/** Todos os itens da conta, na ordem em que entraram, com os dados no idioma de cada cópia. */
-export async function listItems(userId: string): Promise<OfflineCard[]> {
+/**
+ * Os itens da conta, na ordem em que entraram, com os dados no idioma de cada cópia. `inDeck` deixa só
+ * os que estão em um deck: o do id ou, com `true`, qualquer um.
+ */
+export async function listItems(
+  userId: string,
+  { inDeck }: { inDeck?: string | true } = {},
+): Promise<OfflineCard[]> {
   const items = await getDb().collectionItem.findMany({
-    where: { userId },
+    where: {
+      userId,
+      ...(inDeck && { allocations: { some: inDeck === true ? {} : { deckId: inDeck } } }),
+    },
     include: {
       card: true,
       location: { select: { id: true, name: true } },
-      allocations: {
-        select: { quantity: true, deck: { select: { name: true } } },
-        orderBy: { deck: { name: "asc" } },
-      },
+      allocations: { select: allocationSelect },
     },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
@@ -54,7 +61,8 @@ export async function listItems(userId: string): Promise<OfflineCard[]> {
       AND "own"."collectorNumber" = "base"."collectorNumber"
       AND "own"."lang" = "item"."language"
       AND NOT "own"."replaced"
-    WHERE "item"."userId" = ${userId}`;
+    WHERE "item"."userId" = ${userId}
+      ${inDeck ? Prisma.sql`AND "item"."id" = ANY (${items.map(({ id }) => id)}::uuid[])` : Prisma.empty}`;
   const localized = new Map(rows.map((row) => [row.itemId, row]));
   const otherFaces = await findEnglishFaces(
     items.flatMap(({ card }) => (card.lang === "en" ? [] : card.oracleId)),
@@ -76,7 +84,7 @@ export async function listItems(userId: string): Promise<OfflineCard[]> {
       condition: item.condition,
       language: item.language,
       location: item.location,
-      decks: item.allocations.map(({ deck, quantity }) => ({ name: deck.name, quantity })),
+      decks: sumByDeck(item.allocations),
       ...pickImages(own, card),
       englishText: toText(card.lang === "en" ? card.faces : otherFaces.get(card.oracleId)),
       addedAt: item.createdAt.toISOString(),
@@ -184,9 +192,9 @@ export async function removeItem(
 ): Promise<{ removed: true } | { removed: false; decks: string[] }> {
   return writeCollection(userId, async (db) => {
     await findItem(db, userId, id);
-    const allocations = await findAllocations(db, id);
-    if (allocations.length > 0 && !confirmed) {
-      return { removed: false, decks: allocations.map(({ deck }) => deck.name) };
+    const decks = await findDecks(db, id);
+    if (decks.length > 0 && !confirmed) {
+      return { removed: false, decks: decks.map(({ name }) => name) };
     }
     await db.collectionItem.delete({ where: { id } });
     return { removed: true };
@@ -202,22 +210,15 @@ async function findItem(db: Transaction, userId: string, id: string) {
   return item;
 }
 
-const findAllocations = (db: Transaction, itemId: string) =>
-  db.allocation.findMany({
-    where: { itemId },
-    select: { quantity: true, deck: { select: { name: true } } },
-    orderBy: { deck: { name: "asc" } },
-  });
+const findDecks = async (db: Transaction, itemId: string) =>
+  sumByDeck(await db.allocation.findMany({ where: { itemId }, select: allocationSelect }));
 
 async function findOverAllocated(db: Transaction, itemId: string) {
   const { quantity } = await db.collectionItem.findUniqueOrThrow({ where: { id: itemId } });
-  const allocations = await findAllocations(db, itemId);
-  const allocated = allocations.reduce((sum, allocation) => sum + allocation.quantity, 0);
+  const decks = await findDecks(db, itemId);
+  const allocated = decks.reduce((sum, deck) => sum + deck.quantity, 0);
   if (allocated <= quantity) return [];
-  return allocations.map((allocation) => ({
-    deck: allocation.deck.name,
-    quantity: allocation.quantity,
-  }));
+  return decks.map((deck) => ({ deck: deck.name, quantity: deck.quantity }));
 }
 
 async function getPrinting(db: Transaction, cardId: string) {

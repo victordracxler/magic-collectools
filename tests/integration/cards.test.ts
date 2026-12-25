@@ -9,7 +9,7 @@ import { syncCards } from "@/server/cards/sync";
 import { normalizeText } from "@/lib/search";
 import { getDb } from "@/server/db";
 
-import { clearCards } from "../support/collection";
+import { clearCards, newDeck, newUser } from "../support/collection";
 import { serveScryfall } from "../support/scryfall";
 import scryfallCards from "../support/scryfall-cards.json";
 import { newSession } from "../support/session";
@@ -123,6 +123,35 @@ describe("sincronização da base de cartas", () => {
 
     expect(await sync(after(1))).toBe("loaded");
     expect(scryfall.state.downloads).toBe(2);
+  });
+
+  it("preenche a legalidade e a cor em uma base da versão anterior, sem mudar a coleção nem os decks", async () => {
+    await sync();
+    // Como a versão anterior do app deixou: sem os dois campos.
+    await getDb().$executeRaw`UPDATE "card" SET "legalities" = NULL, "colorIdentity" = NULL`;
+    await getDb().cardSync.update({ where: { id: 1 }, data: { fieldsVersion: 1 } });
+    const userId = await newUser();
+    const item = await getDb().collectionItem.create({
+      data: {
+        userId,
+        cardId: comum.id,
+        quantity: 2,
+        finish: "foil",
+        condition: "NM",
+        language: "pt",
+      },
+    });
+    const { id: deckId } = await newDeck(userId, "Deck", { [item.id]: 1 });
+
+    expect(await sync(after(1))).toBe("loaded");
+
+    const found = await getDb().card.findUnique({ where: { id: comum.id } });
+    expect(found).toMatchObject({ colorIdentity: ["U"], legalities: { commander: "legal" } });
+    expect(found!.legalities).not.toHaveProperty("brawl");
+    expect(await getDb().collectionItem.findMany({ where: { userId } })).toEqual([item]);
+    expect(await getDb().allocation.findMany({ where: { deckId } })).toMatchObject([
+      { itemId: item.id, quantity: 1 },
+    ]);
   });
 
   it("com o download cortado, não registra a carga, e a tentativa seguinte completa", async () => {

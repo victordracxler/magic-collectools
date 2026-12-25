@@ -175,7 +175,8 @@ naquela parte do deck, THEN as quantidades se somam.
 
 O sistema SHALL mostrar, na lista de decks e no detalhe de cada um, a etiqueta "Ilegal" quando o deck infringe uma regra
 do formato e "Incompleto" quando só faltam cartas ou comandante. O detalhe SHALL listar cada motivo, com as cartas
-envolvidas. WHEN os dois casos ocorrem juntos, THEN a etiqueta é "Ilegal", e os motivos dos dois aparecem. A situação
+envolvidas, e marcar cada uma dessas cartas na lista e na grade com o motivo dela, em texto. WHEN os dois casos ocorrem
+juntos, THEN a etiqueta é "Ilegal", e os motivos dos dois aparecem. A situação
 SHALL NOT impedir nenhuma alteração no deck. Um deck de formato escrito em "Outro" não é conferido e não tem etiqueta.
 
 - **ID:** REQ-DEC-14
@@ -198,6 +199,12 @@ SHALL NOT impedir nenhuma alteração no deck. Um deck de formato escrito em "Ou
 - **Dado** um deck Commander com 101 cartas e sem outro problema
 - **Quando** o usuário retira uma carta que não é o comandante
 - **Então** a etiqueta e o motivo desaparecem
+
+#### Scenario: Carta com problema marcada
+
+- **Dado** um deck Legacy com uma carta banida e outras permitidas
+- **Quando** o usuário o vê em lista ou em grade
+- **Então** só a banida está marcada, com "Banida", e o motivo continua no alto do deck
 
 #### Scenario: Formato sem regras conhecidas
 

@@ -145,6 +145,34 @@ contas; ponta a ponta, as telas no PC e no celular. As cartas já cadastradas em
 
 **Meta de desempenho:** abrir um deck de 100 cartas em até 300 ms no servidor, a mesma da coleção.
 
+### 8. Ajustes feitos na implementação
+
+Só técnicos ou de disposição; nenhum muda os requisitos. Registrados em 25/12/2026.
+
+- **O corte do deck.** No alto da página e em cada linha da lista, um desenho mostra o deck visto de cima, dentro da
+  caixa: um fio por carta, os comandantes na frente, um vão entre os tipos e o espaço vazio do que falta. As cartas além
+  das 100 saem na cor de alerta. Repete o que os textos já dizem, então o leitor de tela o ignora.
+- **`PATCH` de uma carta muda uma coisa por pedido:** quantidade, comandante ou mover cópias. Mover mais cópias do que
+  há, porque outra aba as tirou, move as que houver.
+- **Limites de texto:** 60 caracteres no nome do deck, como nos locais, e 40 no formato escrito em "Outro".
+- **O formato não vem escolhido** ao criar um deck, porque REQ-DEC-01 diz que ele não é uma suposição do sistema.
+- **A soma por deck ficou em `src/server/collection/allocations.ts`,** usada pela coleção, pela comparação e pelo aviso de
+  falta de cópias.
+- **`legalities` nula é o que diz que a carta está sem dados.** O Prisma lê uma lista nula como vazia, e `colorIdentity`
+  sozinha não distinguiria uma carta sem cor.
+- **Registro que saiu do arquivo do Scryfall usa os dados de outra edição.** A carga não o alcança mais, e o deck ficaria
+  sem conferência ou com a legalidade antiga. Na base carregada em 25/12/2026, todas as edições de uma carta têm a mesma.
+- **Carta banida ou restrita não aparece também como repetida:** o motivo mais forte já diz o que fazer. "Repetida" só
+  é usada quando o limite é uma cópia; nos outros casos, o motivo é "Acima do limite de cópias".
+- **As cartas com problema são marcadas na lista e na grade,** a pedido do dono do projeto em 25/12/2026, além dos motivos no
+  alto; REQ-DEC-14 mudou junto. Na lista, o motivo fica sob o nome; na grade, abaixo da imagem, com o contorno do bolso
+  na cor de alerta, porque nada cobre a imagem oficial. Os comandantes no alto seguem a grade. O sideboard de Commander não
+  é marcado, porque não é conferido.
+- **A página de não encontrado ganhou uma versão dentro do app,** com o mesmo conteúdo: a geral repetiria o cabeçalho.
+- **`Dialog` passou a aceitar `data-autofocus`.** O `autoFocus` do React age antes de a janela abrir, e ela o desfaz.
+- **Os campos de quantidade e de lista ou grade** saíram de `item-fields.tsx` e `view-mode-toggle.tsx` para servir também
+  aos decks.
+
 ## Risks / Trade-offs
 
 - **[A migration muda a chave de `Allocation`]** → Nenhuma tela criou decks até hoje, então não há dados reais a converter.

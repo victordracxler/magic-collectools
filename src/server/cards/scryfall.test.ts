@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { FORMATS } from "@/lib/decks";
+
 import cards from "../../../tests/support/scryfall-cards.json";
 
 import { parseCard } from "./scryfall";
@@ -35,7 +37,31 @@ describe("parseCard", () => {
           toughness: "4",
         },
       ],
+      legalities: {
+        commander: "legal",
+        standard: "not_legal",
+        pioneer: "not_legal",
+        modern: "not_legal",
+        legacy: "legal",
+        vintage: "legal",
+        pauper: "banned",
+      },
+      colorIdentity: ["U"],
     });
+  });
+
+  it("guarda a legalidade só nos formatos do app (REQ-DEC-15)", () => {
+    expect(cards.comum.legalities).toHaveProperty("brawl");
+    expect(Object.keys(parse(cards.comum)!.legalities).sort()).toEqual([...FORMATS].sort());
+  });
+
+  it("carta sem cor tem identidade vazia, e a de duas faces, a da carta inteira", () => {
+    expect(parse({ ...cards.comum, color_identity: [] })?.colorIdentity).toEqual([]);
+    expect(parse(cards.reversivel)?.colorIdentity).toEqual(["G", "U"]);
+  });
+
+  it.each(["legalities", "color_identity"])("recusa uma carta sem %s", (field) => {
+    expect(() => parse({ ...cards.comum, [field]: undefined })).toThrow(/sem/);
   });
 
   it("guarda as duas faces, com nome completo, frente e verso", () => {

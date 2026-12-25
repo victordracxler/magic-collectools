@@ -119,6 +119,11 @@ model Card {
   search          String
   /// Dados de jogo por face, só em inglês e português.
   faces           Json?
+  /// Situação da carta em cada formato de src/lib/decks.ts. Nula até a base ser recarregada.
+  legalities      Json?
+  /// Letras das cores, vazia se a carta não tem cor. Só vale quando há `legalities`: o Prisma lê a
+  /// lista nula como vazia.
+  colorIdentity   String[]
   /// O Scryfall passou a usar outro registro para esta impressão.
   replaced        Boolean          @default(false)
   items           CollectionItem[]
@@ -187,31 +192,39 @@ model CollectionItem {
   @@map("collection_item")
 }
 
-/// Só o que as regras da coleção usam; a change decks-allocation completa.
+// Decks. As regras de gravação ficam em src/server/decks.
+
 model Deck {
   id          String       @id @default(uuid()) @db.Uuid
   userId      String
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   name        String
+  /// Nome sem acento e em minúsculas, como em `Location`: "Dragões" e "dragoes" são o mesmo deck.
+  nameKey     String
+  /// Um dos códigos de src/lib/decks.ts ou o nome escrito pela pessoa em "Outro".
   format      String
   createdAt   DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
   allocations Allocation[]
 
-  @@index([userId])
+  @@unique([userId, nameKey])
   @@map("deck")
 }
 
-/// Cópias de um item usadas em um deck; podem passar da quantidade que a pessoa tem.
+/// Cópias de um item usadas em uma parte do deck; podem passar da quantidade que a pessoa tem.
 model Allocation {
-  deckId   String         @db.Uuid
-  deck     Deck           @relation(fields: [deckId], references: [id], onDelete: Cascade)
-  itemId   String         @db.Uuid
-  item     CollectionItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  deckId    String         @db.Uuid
+  deck      Deck           @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  itemId    String         @db.Uuid
+  item      CollectionItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  /// `main`, as principais, ou `side`, o sideboard; a migration recusa outros valores.
+  board     String         @default("main")
   /// A migration exige que seja maior que zero.
-  quantity Int
+  quantity  Int
+  /// A migration só o aceita entre as principais.
+  commander Boolean        @default(false)
 
-  @@id([deckId, itemId])
+  @@id([deckId, itemId, board])
   @@index([itemId])
   @@map("allocation")
 }

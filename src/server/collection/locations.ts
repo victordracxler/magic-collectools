@@ -3,18 +3,13 @@ import "server-only";
 import { z } from "zod";
 
 import { Prisma } from "@/generated/prisma/client";
-import { normalizeText } from "@/lib/search";
 
 import { getDb } from "../db";
 import { CollectionError } from "./errors";
+import { nameInput, toNameKey } from "./names";
 import { mergeItems, writeCollection, type Transaction } from "./write";
 
-/** Tira também espaços de largura zero, que fariam dois nomes iguais na tela serem diferentes. */
-const cleanName = (name: string) => name.replace(/[\s\p{Cc}\u200b\u2060]+/gu, " ").trim();
-
-export const locationInput = z.object({
-  name: z.string().transform(cleanName).pipe(z.string().min(1).max(60)),
-});
+export const locationInput = z.object({ name: nameInput(60) });
 
 /** Locais da conta em ordem alfabética, com a quantidade de itens de cada um. */
 export async function listLocations(userId: string) {
@@ -64,9 +59,8 @@ async function checkOwner(db: Transaction, userId: string, id: string) {
 }
 
 async function checkName(db: Transaction, userId: string, rawName: string, ownId?: string) {
-  const name = cleanName(rawName);
-  // Um nome só de acentos ou "^" ficaria vazio.
-  const nameKey = normalizeText(name) || name;
+  const { name } = locationInput.parse({ name: rawName });
+  const nameKey = toNameKey(name);
   const existing = await db.location.findUnique({ where: { userId_nameKey: { userId, nameKey } } });
   if (existing && existing.id !== ownId) throw new CollectionError("LOCATION_EXISTS");
   return { name, nameKey };

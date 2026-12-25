@@ -6,6 +6,7 @@ import type { Card } from "@/generated/prisma/client";
 import { pickImages, type CardImages } from "@/lib/card-image";
 import { COMPARISON_MAX, type CardFace } from "@/lib/cards";
 
+import { allocationSelect, sumByDeck, type DeckCopies } from "../collection/allocations";
 import { getDb } from "../db";
 
 /** A carta em um dos idiomas. */
@@ -20,7 +21,7 @@ export type ComparedCard = {
   en: CardSide;
   /** Cópias da pessoa, somando todas as edições. */
   owned: number;
-  decks: { name: string; quantity: number }[];
+  decks: DeckCopies[];
 };
 
 const isId = (id: string) => z.guid().safeParse(id).success;
@@ -56,7 +57,7 @@ export async function getComparison(
         card: { select: { oracleId: true } },
         allocations: {
           where: { deck: { userId } },
-          select: { quantity: true, deck: { select: { id: true, name: true } } },
+          select: allocationSelect,
         },
       },
     }),
@@ -72,7 +73,7 @@ export async function getComparison(
         printings.filter(({ oracleId }) => oracleId === card.oracleId),
       ),
       owned: own.reduce((sum, { quantity }) => sum + quantity, 0),
-      decks: sumDecks(own.flatMap(({ allocations }) => allocations)),
+      decks: sumByDeck(own.flatMap(({ allocations }) => allocations)),
     };
   });
   return { cards, ignored };
@@ -121,13 +122,3 @@ function toFaces({ faces }: Card): CardFace[] {
 /** Toda face que tem texto em inglês tem também em português; cartas sem regras não têm em nenhum. */
 const isTranslated = (portuguese: CardFace[], english: CardFace[]) =>
   portuguese.length > 0 && english.every(({ text }, index) => !text || portuguese[index]?.text);
-
-/** Um mesmo deck pode usar cópias de vários itens. */
-function sumDecks(allocations: { quantity: number; deck: { id: string; name: string } }[]) {
-  return [...Map.groupBy(allocations, ({ deck }) => deck.id).values()]
-    .map((same) => ({
-      name: same[0]!.deck.name,
-      quantity: same.reduce((sum, { quantity }) => sum + quantity, 0),
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-}

@@ -123,10 +123,11 @@ describe("locais de guarda", () => {
       { id: loose.id, quantity: 5, locationId: null },
       { id: alone.id, quantity: 1, locationId: null },
     ]);
+    const main = { deckId: deck.id, board: "main", commander: false };
     expect(items.map(({ allocations }) => allocations)).toEqual([
       [],
-      [{ deckId: deck.id, itemId: loose.id, quantity: 3 }],
-      [{ deckId: deck.id, itemId: alone.id, quantity: 1 }],
+      [{ ...main, itemId: loose.id, quantity: 3 }],
+      [{ ...main, itemId: alone.id, quantity: 1 }],
     ]);
   });
 

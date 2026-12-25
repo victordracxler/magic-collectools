@@ -45,6 +45,29 @@ describe("tabelas da coleção", () => {
     await expect(newDeck(userId, "Deck", { [id]: 0 })).rejects.toThrow(/quantity/);
   });
 
+  it("recusam dois decks de mesmo nome na conta, mas não em contas diferentes", async () => {
+    await newDeck(userId, "Dragões", {});
+
+    await expect(newDeck(userId, "dragoes", {})).rejects.toThrow(/Unique/);
+    await newDeck(await newUser(), "Dragões", {});
+  });
+
+  it("recusam parte desconhecida do deck e comandante no sideboard", async () => {
+    const { id: cardId } = await newCard();
+    const { id: itemId } = await getDb().collectionItem.create({
+      data: { ...attributes, userId, cardId },
+    });
+    const { id: deckId } = await newDeck(userId, "Deck", {});
+    const allocate = (data: { board: string; commander?: boolean }) =>
+      getDb().allocation.create({ data: { deckId, itemId, quantity: 1, ...data } });
+
+    await expect(allocate({ board: "maybe" })).rejects.toThrow(/board/);
+    await expect(allocate({ board: "side", commander: true })).rejects.toThrow(/commander/);
+    await allocate({ board: "main", commander: true });
+    await allocate({ board: "side" });
+    await expect(allocate({ board: "side" })).rejects.toThrow(/Unique/);
+  });
+
   it("apagam a alocação junto com o item ou o deck, e tudo junto com a conta", async () => {
     const { id: cardId } = await newCard();
     const location = await getDb().location.create({
@@ -219,6 +242,16 @@ describe("editar itens", () => {
     ]);
   });
 
+  it("cita uma vez o deck que tem a carta nas principais e no sideboard", async () => {
+    const { id } = await add({ quantity: 3 });
+    await newDeck(userId, "Elfos", { [id]: 2 }, { side: { [id]: 1 } });
+
+    expect((await updateItem(userId, id, { quantity: 3 })).overAllocated).toEqual([]);
+    expect((await updateItem(userId, id, { quantity: 2 })).overAllocated).toEqual([
+      { deck: "Elfos", quantity: 3 },
+    ]);
+  });
+
   it("muda só o que foi enviado, e tira do local com null", async () => {
     const { id: locationId } = await createLocation(userId, "Caixa");
     const { id } = await add({ condition: "HP", quantity: 2, locationId });
@@ -263,6 +296,28 @@ describe("editar itens", () => {
         [single.id, 1],
       ]),
     );
+  });
+
+  it("ao juntar, soma cada parte do deck em separado e mantém o comandante", async () => {
+    const kept = await add();
+    const edited = await add({ condition: "SP" });
+    const { id: deckId } = await newDeck(
+      userId,
+      "Deck",
+      { [kept.id]: 1, [edited.id]: 2 },
+      { side: { [kept.id]: 3, [edited.id]: 4 }, commanders: [edited.id] },
+    );
+
+    await updateItem(userId, edited.id, { condition: "NM" });
+
+    const allocations = await getDb().allocation.findMany({
+      where: { deckId },
+      orderBy: { board: "asc" },
+    });
+    expect(allocations).toEqual([
+      { deckId, itemId: kept.id, board: "main", quantity: 3, commander: true },
+      { deckId, itemId: kept.id, board: "side", quantity: 7, commander: false },
+    ]);
   });
 
   it("ao juntar, não toca em itens iguais de outra conta nem de outro idioma", async () => {
@@ -425,6 +480,12 @@ describe("remover itens", () => {
     expect(await getDb().deck.count({ where: { userId } })).toBe(2);
   });
 
+  it("cita uma vez o deck que tem a carta nas duas partes", async () => {
+    await newDeck(userId, "Elfos", { [id]: 1 }, { side: { [id]: 1 } });
+
+    expect(await removeItem(userId, id, { confirmed: false })).toMatchObject({ decks: ["Elfos"] });
+  });
+
   it("não alcança o item de outra conta", async () => {
     await expect(removeItem(await newUser(), id, { confirmed: true })).rejects.toMatchObject({
       code: "ITEM_NOT_FOUND",
@@ -533,7 +594,7 @@ describe("coleção completa", () => {
     const location = await createLocation(userId, "Pasta azul");
     const { id } = await add(english.id, { quantity: 4, locationId: location.id });
     await newDeck(userId, "Zumbis", { [id]: 1 });
-    await newDeck(userId, "Elfos", { [id]: 2 });
+    await newDeck(userId, "Elfos", { [id]: 2 }, { side: { [id]: 1 } });
 
     expect(await listItems(userId)).toEqual([
       {
@@ -551,7 +612,7 @@ describe("coleção completa", () => {
         language: "pt",
         location: { id: location.id, name: "Pasta azul" },
         decks: [
-          { name: "Elfos", quantity: 2 },
+          { name: "Elfos", quantity: 3 },
           { name: "Zumbis", quantity: 1 },
         ],
         imageUrl: url("en"),

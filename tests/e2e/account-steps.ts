@@ -57,7 +57,10 @@ export async function goToArea(page: Page, name: string) {
   const more = page.getByRole("button", { name: Header.more });
   await expect(link.or(more).first()).toBeVisible();
   if (!(await link.isVisible())) await more.click();
+  const href = await link.getAttribute("href");
   await link.click();
+  // Até a página nova abrir, a anterior continua na tela e pode ter botões com os mesmos nomes.
+  await expect(page).toHaveURL(href!);
 }
 
 /** Quanto a página passa da largura da tela. */

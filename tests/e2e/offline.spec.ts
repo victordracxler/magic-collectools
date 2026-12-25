@@ -682,3 +682,40 @@ test("sem rede, a tela usa a fonte do app e a aparência do dispositivo (REQ-IFC
   });
   expect(loaded).toBeGreaterThan(0);
 });
+
+test("a carta posta em um deck pela tela mostra o deck sem internet, e adicionar fica indisponível (REQ-DEC-06)", async ({
+  page,
+  context,
+  images,
+}) => {
+  const { Decks } = messages;
+  await useRealCards(context, images.url);
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [{ card: "bolt", quantity: 2 }]);
+  await page.reload();
+  await appInstalled(page);
+  await page.getByRole("button", { name: /Raio/ }).click();
+  await seeCard(page);
+  const add = cardDetail(page).getByRole("button", { name: Collection.detail.addToDeck });
+  await add.click();
+  await cardDetail(page).getByLabel(Decks.form.name).fill("World Shaper");
+  await cardDetail(page).getByLabel(Decks.form.format).selectOption({ label: "Commander" });
+  await cardDetail(page).getByRole("button", { name: Decks.createFirst }).click();
+  await cardDetail(page).getByRole("button", { name: Decks.addToDeck.submit }).click();
+  await expect(cardDetail(page).getByText("Adicionada a World Shaper.")).toBeVisible();
+
+  // A gravação no deck já atualiza a cópia do aparelho, sem recarregar a página.
+  await expectCopy(context, async (offline) => {
+    await offline.getByRole("button", { name: /Raio/ }).click();
+    await expect(cardDetail(offline)).toContainText("World Shaper: 1 cópia", { timeout: 500 });
+  });
+  await context.setOffline(true);
+  await expect(add).toBeDisabled();
+
+  await page.goto("/colecao");
+  await expect(page).toHaveURL("/offline");
+  await page.getByRole("button", { name: /Raio/ }).click();
+  await seeCard(page);
+  await expect(cardDetail(page)).toContainText("World Shaper: 1 cópia");
+  await expect(add).toHaveCount(0);
+});

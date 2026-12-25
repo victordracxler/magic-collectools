@@ -23,12 +23,12 @@ import type { CardMatch, Printing } from "@/server/cards/search";
 import {
   attributesFor,
   ItemFields,
-  parseQuantity,
   toItemAttributes,
   type ItemErrors,
   type ItemValues,
 } from "./item-fields";
 import { PrintingPicker } from "./printing-picker";
+import { parseQuantity } from "./quantity-field";
 import { StepPanel, useAction, useErrorText } from "./ui";
 
 /** Nome, depois edição, depois dados da cópia. Ao salvar, volta ao nome para a próxima carta. */

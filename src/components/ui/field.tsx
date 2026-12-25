@@ -28,11 +28,7 @@ export function TextField({
           {hint}
         </p>
       )}
-      {error && (
-        <p id={`${id}-error`} className="text-sm font-medium text-danger">
-          {error}
-        </p>
-      )}
+      <FieldError id={id}>{error}</FieldError>
     </Labelled>
   );
 }
@@ -42,15 +38,18 @@ export type Option = { value: string; label: string };
 type SelectProps = Omit<ComponentProps<"select">, "id" | "className" | "onChange"> & {
   label: string;
   options: Option[];
+  error?: string;
   onValue: (value: string) => void;
 };
 
-export function SelectField({ label, options, onValue, ...select }: SelectProps) {
+export function SelectField({ label, options, error, onValue, ...select }: SelectProps) {
   const id = useId();
   return (
     <Labelled id={id} label={label}>
       <select
         id={id}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error && `${id}-error`}
         onChange={(event) => onValue(event.target.value)}
         className={controlClass}
         {...select}
@@ -61,7 +60,17 @@ export function SelectField({ label, options, onValue, ...select }: SelectProps)
           </option>
         ))}
       </select>
+      <FieldError id={id}>{error}</FieldError>
     </Labelled>
+  );
+}
+
+function FieldError({ id, children }: { id: string; children?: string }) {
+  if (!children) return null;
+  return (
+    <p id={`${id}-error`} className="text-sm font-medium text-danger">
+      {children}
+    </p>
   );
 }
 

@@ -3,12 +3,13 @@ import { expect, test } from "vitest";
 import { AREAS, comparisonPath, isCurrentArea } from "./navigation";
 
 test("só tem as áreas que já têm tela, na ordem da spec (REQ-IFC-01)", () => {
-  expect(AREAS.map(({ href }) => href)).toEqual(["/colecao", "/comparar", "/locais"]);
+  expect(AREAS.map(({ href }) => href)).toEqual(["/colecao", "/decks", "/comparar", "/locais"]);
 });
 
 test.each([
   ["/colecao", "/colecao", true],
   ["/colecao", "/colecao/adicionar", true],
+  ["/decks", "/decks/um-id", true],
   ["/colecao", "/locais", false],
   // Um endereço que só começa igual é outra área.
   ["/colecao", "/colecao-antiga", false],
