@@ -2,7 +2,7 @@
 
 Organizador de coleção e decks de **Magic: The Gathering** — no PC, pelo navegador, e no celular, por app instalado — com scan contínuo pela câmera e valor da coleção em reais.
 
-> **Status atual:** MVP aprovado em 04/12/2026. As changes [`mvp-foundation`](openspec/changes/archive/2026-12-22-mvp-foundation), [`collection-core`](openspec/changes/archive/2026-12-22-collection-core), [`interface-foundation`](openspec/changes/archive/2026-12-23-interface-foundation), [`collection-binder`](openspec/changes/archive/2026-12-23-collection-binder), [`card-comparison`](openspec/changes/archive/2026-12-25-card-comparison) e [`selectable-themes`](openspec/changes/archive/2026-12-25-selectable-themes) foram concluídas e arquivadas. Já existem a base do app, o Docker com banco, as contas com e-mail e senha, o app instalável, com consulta sem internet, a coleção (cadastrar, filtrar, editar e guardar cartas em locais, com uma aba para cada local), a comparação de cartas lado a lado e a base visual e de navegação, com tema claro, escuro ou o do sistema, à escolha de cada conta. A [`decks-allocation`](openspec/changes/decks-allocation) está implementada: decks com formato, comandantes e sideboard, aviso quando faltam cópias, etiqueta para o deck incompleto ou ilegal e marca nas cartas com problema. A [`deck-cards-outside-collection`](openspec/changes/deck-cards-outside-collection) também: um deck aceita cartas que não estão na coleção, marcadas como tal. O dono do projeto já as conferiu no PC com um deck de verdade; falta conferir a `decks-allocation` no celular.
+> **Status atual:** MVP aprovado em 04/12/2026. As changes [`mvp-foundation`](openspec/changes/archive/2026-12-22-mvp-foundation), [`collection-core`](openspec/changes/archive/2026-12-22-collection-core), [`interface-foundation`](openspec/changes/archive/2026-12-23-interface-foundation), [`collection-binder`](openspec/changes/archive/2026-12-23-collection-binder), [`card-comparison`](openspec/changes/archive/2026-12-25-card-comparison), [`selectable-themes`](openspec/changes/archive/2026-12-25-selectable-themes) e [`decks-allocation`](openspec/changes/archive/2026-12-25-decks-allocation) foram concluídas e arquivadas. Já existem a base do app, o Docker com banco, as contas com e-mail e senha, o app instalável, com consulta sem internet, a coleção (cadastrar, filtrar, editar e guardar cartas em locais, com uma aba para cada local), a comparação de cartas lado a lado, os decks (com formato, comandantes e sideboard, aviso quando faltam cópias, etiqueta para o deck incompleto ou ilegal e marca nas cartas com problema) e a base visual e de navegação, com tema claro, escuro ou o do sistema, à escolha de cada conta. A [`deck-cards-outside-collection`](openspec/changes/deck-cards-outside-collection) está implementada e conferida pelo dono do projeto, e falta só arquivá-la: um deck aceita cartas que não estão na coleção, marcadas como tal.
 
 ## O problema
 
@@ -116,10 +116,10 @@ magic-collectools/
     │   ├── trade-stats/spec.md
     │   └── infra/spec.md
     └── changes/              # changes do MVP (proposal + tasks + deltas de spec)
-        ├── archive/          # changes concluídas: mvp-foundation, collection-core, interface-foundation, collection-binder, card-comparison e selectable-themes
+        ├── archive/          # changes concluídas: mvp-foundation, collection-core, interface-foundation, collection-binder, card-comparison, selectable-themes e decks-allocation
         ├── collection-management-ui/  # adiada para depois do MVP
         ├── card-rulings/     # depois do MVP, com design aprovado
-        ├── decks-allocation/
+        ├── deck-cards-outside-collection/
         ├── scan-continuous/
         ├── pricing-ligamagic/
         ├── import-manabox-csv/

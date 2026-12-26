@@ -170,7 +170,7 @@ espanhol (pt-BR continua o principal).
 |---|---|---|
 | auth | Contas, e-mail/senha, OAuth, sessões, nome de usuário | Cap. 4 |
 | collection | Itens, atributos, locais de guarda, privacidade padrão | Cap. 5 |
-| decks | Formatos, comandante, alocação com aviso sem bloqueio, cartas faltando (pós-MVP) | Cap. 6, 14.4 |
+| decks | Formatos e suas regras, comandantes, sideboard, alocação com aviso sem bloqueio, cartas faltando (pós-MVP) | Cap. 6, 14.4 |
 | scan | Scan contínuo, feedback, correção, desfazer lote | Cap. 7 |
 | search | Busca global com filtros, busca na coleção, adição a partir da busca | Cap. 8 |
 | card-comparison | Comparação de cartas lado a lado, da coleção ou não | Decisões de 22 e 25/12/2026, fora do PDF |
@@ -211,7 +211,7 @@ espanhol (pt-BR continua o principal).
 | interface-foundation (concluída em 23/12/2026) | Base visual (direção Fichário, com aparência clara e escura), componentes comuns, larguras, acessibilidade, navegação no PC e no celular e coleção aberta em grade | interface, platform, collection |
 | card-comparison (concluída em 25/12/2026) | Comparar cartas lado a lado, da coleção ou não, para decidir qual entra no deck | card-comparison |
 | collection-binder (concluída em 23/12/2026) | Coleção no estilo Fichário: locais como abas, detalhe da carta ao lado da coleção em telas largas e completo com um toque nas estreitas, e miniaturas na lista | collection |
-| decks-allocation | Decks, até dois comandantes, sideboard, alocação com aviso, sem bloqueio, e aviso de deck incompleto ou ilegal no formato | decks |
+| decks-allocation (concluída em 25/12/2026) | Decks, até dois comandantes, sideboard, alocação com aviso, sem bloqueio, e aviso de deck incompleto ou ilegal no formato, com as cartas com problema marcadas | decks |
 | deck-cards-outside-collection | Cartas que a pessoa não tem no deck, marcadas, com a opção de cadastrá-las também na coleção | decks, collection |
 | scan-continuous | Scan contínuo no app instalado, correção e desfazer | scan, collection, decks |
 | pricing-ligamagic | Adaptador, cache diário, fallback e totais | pricing |
@@ -220,8 +220,8 @@ espanhol (pt-BR continua o principal).
 | global-search | Busca global com filtros, busca na coleção, adição pela busca e filtros na busca da comparação | search, collection, decks, card-comparison |
 | selectable-themes (concluída em 25/12/2026) | Escolher entre as duas aparências da `interface-foundation` ou seguir a do sistema, com a escolha guardada na conta e alterável sem internet | themes, interface, platform |
 
-A `decks-allocation` foi implementada em 25/12/2026 e conferida no PC pelo dono do projeto em 25/12/2026, com um deck
-de verdade. Falta conferi-la no celular.
+A `deck-cards-outside-collection` foi implementada e conferida pelo dono do projeto em 25/12/2026, no PC e no celular.
+Falta arquivá-la.
 
 ### Changes planejadas depois do MVP
 
