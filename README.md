@@ -2,7 +2,7 @@
 
 Organizador de coleção e decks de **Magic: The Gathering** — no PC, pelo navegador, e no celular, por app instalado — com scan contínuo pela câmera e valor da coleção em reais.
 
-> **Status atual:** MVP aprovado em 04/12/2026. As changes [`mvp-foundation`](openspec/changes/archive/2026-12-22-mvp-foundation), [`collection-core`](openspec/changes/archive/2026-12-22-collection-core), [`interface-foundation`](openspec/changes/archive/2026-12-23-interface-foundation), [`collection-binder`](openspec/changes/archive/2026-12-23-collection-binder), [`card-comparison`](openspec/changes/archive/2026-12-25-card-comparison), [`selectable-themes`](openspec/changes/archive/2026-12-25-selectable-themes), [`decks-allocation`](openspec/changes/archive/2026-12-25-decks-allocation) e [`deck-cards-outside-collection`](openspec/changes/archive/2026-12-25-deck-cards-outside-collection) foram concluídas e arquivadas. Já existem a base do app, o Docker com banco, as contas com e-mail e senha, o app instalável, com consulta sem internet, a coleção (cadastrar, filtrar, editar e guardar cartas em locais, com uma aba para cada local), a comparação de cartas lado a lado, os decks (com formato, comandantes e sideboard, aviso quando faltam cópias, etiqueta para o deck incompleto ou ilegal, marca nas cartas com problema e cartas fora da coleção, marcadas como tal) e a base visual e de navegação, com tema claro, escuro ou o do sistema, à escolha de cada conta.
+> **Status atual:** MVP aprovado em 04/12/2026. As changes [`mvp-foundation`](openspec/changes/archive/2026-12-22-mvp-foundation), [`collection-core`](openspec/changes/archive/2026-12-22-collection-core), [`interface-foundation`](openspec/changes/archive/2026-12-23-interface-foundation), [`collection-binder`](openspec/changes/archive/2026-12-23-collection-binder), [`card-comparison`](openspec/changes/archive/2026-12-25-card-comparison), [`selectable-themes`](openspec/changes/archive/2026-12-25-selectable-themes), [`decks-allocation`](openspec/changes/archive/2026-12-25-decks-allocation), [`deck-cards-outside-collection`](openspec/changes/archive/2026-12-25-deck-cards-outside-collection) e [`global-search`](openspec/changes/archive/2026-12-26-global-search) foram concluídas e arquivadas. Já existem a base do app, o Docker com banco, as contas com e-mail e senha, o app instalável, com consulta sem internet, a coleção (cadastrar, filtrar, editar e guardar cartas em locais, com uma aba para cada local), a busca por nome e filtros, em todas as cartas ou só na coleção, a comparação de cartas lado a lado, os decks (com formato, comandantes e sideboard, aviso quando faltam cópias, etiqueta para o deck incompleto ou ilegal, marca nas cartas com problema e cartas fora da coleção, marcadas como tal) e a base visual e de navegação, com tema claro, escuro ou o do sistema, à escolha de cada conta.
 
 ## O problema
 
@@ -116,19 +116,18 @@ magic-collectools/
     │   ├── trade-stats/spec.md
     │   └── infra/spec.md
     └── changes/              # changes do MVP (proposal + tasks + deltas de spec)
-        ├── archive/          # changes concluídas: mvp-foundation, collection-core, interface-foundation, collection-binder, card-comparison, selectable-themes, decks-allocation e deck-cards-outside-collection
+        ├── archive/          # changes concluídas: mvp-foundation, collection-core, interface-foundation, collection-binder, card-comparison, selectable-themes, decks-allocation, deck-cards-outside-collection e global-search
         ├── collection-management-ui/  # adiada para depois do MVP
         ├── card-rulings/     # depois do MVP, com design aprovado
         ├── scan-continuous/
         ├── pricing-ligamagic/
         ├── import-manabox-csv/
-        ├── import-decklists/
-        └── global-search/
+        └── import-decklists/
 ```
 
 ## Como rodar
 
-> O app já tem as contas (cadastro, login e recuperação de senha), a coleção, que pode ser consultada sem internet, a comparação de cartas e os decks. Preços, importação e scan chegam nas próximas changes.
+> O app já tem as contas (cadastro, login e recuperação de senha), a coleção, que pode ser consultada sem internet, a busca em todas as cartas, a comparação de cartas e os decks. Preços, importação e scan chegam nas próximas changes.
 >
 > Ao criar uma conta, abra o e-mail de confirmação em http://localhost:8025: no ambiente local, nenhuma mensagem sai da máquina.
 
