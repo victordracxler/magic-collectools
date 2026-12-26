@@ -64,6 +64,15 @@ const BAR: Record<BarHref, { side: "left" | "right"; icon: ReactNode }> = {
       </Icon>
     ),
   },
+  "/buscar": {
+    side: "right",
+    icon: (
+      <Icon>
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="M15.5 15.5L20.5 20.5" />
+      </Icon>
+    ),
+  },
 };
 const MORE = AREAS.filter(({ mobile }) => mobile === "more");
 

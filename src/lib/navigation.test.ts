@@ -3,7 +3,13 @@ import { expect, test } from "vitest";
 import { AREAS, comparisonPath, isCurrentArea } from "./navigation";
 
 test("só tem as áreas que já têm tela, na ordem da spec (REQ-IFC-01)", () => {
-  expect(AREAS.map(({ href }) => href)).toEqual(["/colecao", "/decks", "/comparar", "/locais"]);
+  expect(AREAS.map(({ href }) => href)).toEqual([
+    "/colecao",
+    "/decks",
+    "/buscar",
+    "/comparar",
+    "/locais",
+  ]);
 });
 
 test.each([

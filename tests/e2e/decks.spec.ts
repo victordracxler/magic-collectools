@@ -24,7 +24,7 @@ import {
 } from "./account-steps";
 import { APPEARANCES, expect, test } from "./fixtures";
 
-const { Collection, Decks, Header, NotFound, Offline } = messages;
+const { CardFilters, Collection, Decks, Header, NotFound, Offline, Search } = messages;
 const { form, page: deckPage, picker, problems, status } = Decks;
 
 test.use({ serviceWorkers: "block" });
@@ -403,7 +403,7 @@ test.describe("adicionar pela página do deck (REQ-DEC-04 e 13)", () => {
     await button(page, deckPage.add).click();
     await expect(page.getByText(picker.emptyHint)).toBeVisible();
     await page.getByRole("link", { name: picker.register }).click();
-    await expect(page).toHaveURL("/colecao/adicionar");
+    await expect(page).toHaveURL("/buscar");
   });
 
   test("se o deck foi excluído em outra aba, avisa em vez de falhar calado", async ({ page }) => {
@@ -823,6 +823,35 @@ test.describe("cartas fora da coleção (REQ-DEC-16)", () => {
     await expect(mark(page)).toHaveCount(0);
   });
 
+  test("filtra sem nome, e os filtros continuam a cada carta e ao trocar de origem (REQ-DEC-13)", async ({
+    page,
+  }) => {
+    const { email } = await enterDeck(page, { name: "Verde", cards: [] });
+    await giveItems(email, [{ card: "mossBear" }, { card: "dragon" }, { card: "forest" }]);
+    await searchAll(page);
+    await button(page, "Filtros").click();
+    const type = dialog(page).getByRole("combobox", { name: CardFilters.type, exact: true });
+    await type.selectOption("creature");
+    await dialog(page).getByLabel(CardFilters.maxCost).fill("2");
+    const found = dialog(page).getByRole("list", { name: picker.resultsAll });
+    await found.getByRole("button", { name: /Moss Bear.*Você tem 1/ }).click();
+    await expect(page.getByText(/Moss Bear: agora há 1 cópia/)).toBeVisible();
+    await expect(page.getByLabel(picker.searchAll)).toBeFocused();
+    await found.getByRole("button", { name: /Delver/ }).click();
+    await expect(page.getByText(/Delver.*: agora há 1 cópia/)).toBeVisible();
+
+    await button(page, picker.collection).click();
+    await expect(type).toHaveValue("creature");
+    await expect(
+      dialog(page).getByRole("list", { name: picker.results }).getByRole("listitem"),
+    ).toHaveCount(1);
+    const deck = await deckOf(email, "Verde");
+    expect(deck.cards).toMatchObject([{ name: "Moss Bear", quantity: 1 }]);
+    expect(deck.outside).toMatchObject([
+      { name: "Delver of Secrets // Insectile Aberration", quantity: 1 },
+    ]);
+  });
+
   test("banida e fora da coleção mostra as duas marcas", async ({ page }) => {
     await enterDeck(page, {
       name: "Antigo",
@@ -874,9 +903,10 @@ test.describe("cartas fora da coleção (REQ-DEC-16)", () => {
       cards: [{ card: "solRing", owned: 0 }],
     });
     await expect(mark(page)).toHaveCount(1);
-    await page.goto("/colecao/adicionar");
-    await page.getByLabel(Collection.addCard.search).fill("anel");
+    await page.goto("/buscar");
+    await page.getByLabel(Search.name).fill("anel");
     await page.getByRole("button", { name: /Anel Solar/ }).click();
+    await button(page, Search.card.add).click();
     await button(page, Collection.addCard.submit).click();
     await expect(page.getByText(/Anel Solar/).first()).toBeVisible();
     await expect

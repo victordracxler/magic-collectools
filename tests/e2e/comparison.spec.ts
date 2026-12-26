@@ -15,7 +15,7 @@ import {
 } from "./account-steps";
 import { expect, test } from "./fixtures";
 
-const { Collection, Comparison, Header, Mana, Offline } = messages;
+const { CardFilters, Collection, Comparison, Header, Mana, Offline, Search } = messages;
 const { picker, rows } = Comparison;
 
 // Sem service worker, `page.route` alcança as imagens.
@@ -32,7 +32,7 @@ test.beforeEach(async ({ context }) => {
   );
 });
 
-type Key = "bolt" | "solRing" | "delver" | "outpost";
+type Key = "bolt" | "solRing" | "delver" | "outpost" | "omnath";
 
 const compare = (page: Page, ...keys: Key[]) =>
   page.goto(`/comparar?cartas=${keys.map((key) => CARDS[key].id).join(",")}`);
@@ -331,7 +331,7 @@ test.describe("montar a comparação (REQ-CMP-02)", () => {
     await search(page).fill("raio");
     await expect(results(page).filter({ hasText: "Raio" }).getByRole("button")).toBeDisabled();
     await search(page).fill("an");
-    await expect(dialog(page).getByText(Collection.addCard.hint)).toBeVisible();
+    await expect(dialog(page).getByText(Search.hint)).toBeVisible();
     await expect(results(page)).toHaveCount(0);
     await search(page).fill("sol ring");
     await results(page).filter({ hasText: "Anel Solar" }).getByRole("button").click();
@@ -387,7 +387,33 @@ test.describe("montar a comparação (REQ-CMP-02)", () => {
     await add(page).click();
     await expect(dialog(page).getByText(Collection.empty)).toBeVisible();
     await dialog(page).getByRole("link", { name: picker.register }).click();
-    await expect(page).toHaveURL("/colecao/adicionar");
+    await expect(page).toHaveURL("/buscar");
+  });
+
+  test("filtra nas duas origens e compara com uma criatura que não possui (REQ-CMP-06)", async ({
+    page,
+  }) => {
+    const { email } = await enterAsNewPerson(page);
+    await giveItems(email, [{ card: "omnath" }, { card: "forest" }]);
+    await compare(page, "omnath");
+    await add(page).click();
+    await expect(results(page)).toHaveCount(2);
+    await dialog(page).getByRole("button", { name: "Filtros", exact: true }).click();
+    const field = (name: string) => dialog(page).getByRole("combobox", { name, exact: true });
+    await field(CardFilters.type).selectOption("creature");
+    // Também em "Minha coleção"; a que já está na comparação não pode se repetir.
+    await expect(results(page)).toHaveCount(1);
+    await expect(results(page).getByRole("button")).toBeDisabled();
+
+    await dialog(page).getByRole("button", { name: picker.all }).click();
+    await expect(field(CardFilters.type)).toHaveValue("creature");
+    await dialog(page).getByLabel(CardFilters.minCost).fill("3");
+    await dialog(page).getByLabel(CardFilters.maxCost).fill("4");
+    await expect(results(page).filter({ hasText: "Omnath" }).getByRole("button")).toBeDisabled();
+    await results(page).filter({ hasText: "Twin-Hued Drake" }).getByRole("button").click();
+    await expect(names(page)).toHaveCount(2);
+    await expect(names(page).nth(1)).toContainText("Twin-Hued Drake");
+    await expect(cells(page, rows.owned)).toHaveText(["1 cópia", "Nenhuma cópia"]);
   });
 
   test("se a coleção não vier, a busca avisa e deixa tentar de novo", async ({ page }) => {

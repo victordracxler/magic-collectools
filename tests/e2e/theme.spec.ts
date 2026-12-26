@@ -88,7 +88,7 @@ test("o tema da conta já chega do servidor e vence o dispositivo (REQ-THE-01, R
   expect(html).toContain('data-theme="obsidianChampagne"');
   expect(html).toMatch(/<meta name="theme-color" content="#1d1b22"\/?>/);
 
-  for (const path of ["/colecao", "/colecao/adicionar", "/comparar", "/locais"]) {
+  for (const path of ["/colecao", "/buscar", "/comparar", "/locais"]) {
     await page.goto(path);
     await expectAppearance(page, dark);
   }

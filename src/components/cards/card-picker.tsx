@@ -2,20 +2,30 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useErrorText } from "@/components/collection/ui";
-import { Button, buttonClass, optionClass } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { CardImage } from "@/components/ui/card-image";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
 import { Message } from "@/components/ui/message";
+import { ToggleGroup } from "@/components/ui/toggle-group";
+import {
+  collectionOptions,
+  invertedCost,
+  NO_FILTERS,
+  NO_OPTIONS,
+  type CardFilters,
+} from "@/lib/card-filters";
 import { smallImage } from "@/lib/card-image";
 import { listCollection, type Result } from "@/lib/collection-client";
-import { applyView, DEFAULT_VIEW, displayName, groupCards } from "@/lib/collection-view";
+import { DEFAULT_VIEW, displayName, groupCards, searchCollection } from "@/lib/collection-view";
 import type { Snapshot } from "@/lib/offline/snapshot";
 import type { CardMatch } from "@/server/cards/search";
 
+import { CardFilterPanel } from "./card-filters";
+import { AllCardsStatus, matchesOf, MoreCards, SearchStatus } from "./search-results";
 import { useCardSearch } from "./use-card-search";
 
 /** Linhas na tela de uma vez; para achar as outras, digita-se o nome. */
@@ -27,6 +37,7 @@ export type CardSource = "collection" | "all";
 type ResultsProps = {
   /** O nome digitado. */
   name: string;
+  filters: CardFilters;
   /** `oracleId` das cartas já escolhidas. */
   exclude: string[];
   onPick: (cardId: string) => void;
@@ -38,16 +49,26 @@ export function CardPicker({
   source,
   onSource,
   onClose,
-  ...results
+  ...picking
 }: {
   sources: CardSource[];
   source: CardSource;
   onSource: (source: CardSource) => void;
   onClose: () => void;
-} & Omit<ResultsProps, "name">) {
+} & Pick<ResultsProps, "exclude" | "onPick">) {
   const t = useTranslations("Comparison.picker");
-  // Fica aqui para continuar o mesmo ao trocar de origem.
+  // Ficam aqui para continuar os mesmos ao trocar de origem.
   const [name, setName] = useState("");
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [collection, retry] = useCollection(source === "collection");
+  const own = useMemo(
+    () =>
+      collection?.ok
+        ? collectionOptions(collection.data.cards, collection.data.subtypeNames)
+        : NO_OPTIONS,
+    [collection],
+  );
+  const results = { name, filters, ...picking };
 
   return (
     <Dialog variant="full" label={t("title")} closeLabel={t("close")} onClose={onClose}>
@@ -56,23 +77,12 @@ export function CardPicker({
         <h2 className="flex min-h-11 items-center pl-12 text-xl leading-tight font-bold">
           {t("title")}
         </h2>
-        <div
-          role="group"
-          aria-label={t("source")}
-          className="flex rounded-control border border-muted"
-        >
-          {sources.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={option === source}
-              onClick={() => onSource(option)}
-              className={`${optionClass} flex-1`}
-            >
-              {t(option)}
-            </button>
-          ))}
-        </div>
+        <ToggleGroup
+          label={t("source")}
+          options={sources.map((value) => ({ value, label: t(value) }))}
+          value={source}
+          onValue={onSource}
+        />
         <TextField
           type="search"
           label={t("search")}
@@ -81,60 +91,79 @@ export function CardPicker({
           autoComplete="off"
           onChange={(event) => setName(event.target.value)}
         />
+        <CardFilterPanel
+          filters={filters}
+          onChange={setFilters}
+          own={source === "collection" ? own : undefined}
+        />
         {source === "collection" ? (
-          <FromCollection name={name} {...results} />
+          <FromCollection collection={collection} onRetry={retry} {...results} />
         ) : (
-          <FromAll name={name} {...results} />
+          <FromAll {...results} />
         )}
       </div>
     </Dialog>
   );
 }
 
-function FromCollection({ name, exclude, onPick }: ResultsProps) {
-  const t = useTranslations("Comparison.picker");
-  const tCollection = useTranslations("Collection");
-  const tOffline = useTranslations("Offline");
-  const errorText = useErrorText();
+/** A coleção, lida na primeira vez que se busca nela, e como tentar de novo. */
+function useCollection(needed: boolean) {
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<Result<Snapshot>>();
+  const [collection, setCollection] = useState<Result<Snapshot>>();
+  const missing = needed && !collection;
 
   useEffect(() => {
+    if (!missing) return;
     let current = true;
     void listCollection().then((answer) => {
-      if (current) setResult(answer);
+      if (current) setCollection(answer);
     });
     return () => {
       current = false;
     };
-  }, [attempt]);
+  }, [missing, attempt]);
 
+  const retry = () => {
+    setCollection(undefined);
+    setAttempt((current) => current + 1);
+  };
+  return [collection, retry] as const;
+}
+
+function FromCollection({
+  collection,
+  onRetry,
+  name,
+  filters,
+  exclude,
+  onPick,
+}: ResultsProps & { collection?: Result<Snapshot>; onRetry: () => void }) {
+  const t = useTranslations("Comparison.picker");
+  const tSearch = useTranslations("Search");
+  const tCollection = useTranslations("Collection");
+  const tOffline = useTranslations("Offline");
+  const errorText = useErrorText();
+  /** Nulo se a base ainda não tem os dados de um filtro. */
   const groups = useMemo(() => {
-    const view = { ...DEFAULT_VIEW, name };
-    return result?.ok ? groupCards(applyView(result.data.cards, view), view) : [];
-  }, [result, name]);
+    if (!collection?.ok) return [];
+    const found = searchCollection(collection.data.cards, { name }, filters);
+    return found && groupCards(found, DEFAULT_VIEW);
+  }, [collection, name, filters]);
 
-  if (result && !result.ok) {
+  if (collection && !collection.ok) {
     return (
       <>
-        <Message role="alert">{errorText(result.code, "SEARCH_FAILED")}</Message>
-        <Button
-          onClick={() => {
-            setResult(undefined);
-            setAttempt(attempt + 1);
-          }}
-        >
-          {tOffline("retry")}
-        </Button>
+        <Message role="alert">{errorText(collection.code, "SEARCH_FAILED")}</Message>
+        <Button onClick={onRetry}>{tOffline("retry")}</Button>
       </>
     );
   }
-  if (result?.data.cards.length === 0) {
+  if (collection?.data.cards.length === 0) {
     return (
       <>
         <p className="font-semibold">{tCollection("empty")}</p>
         <p className="text-muted">{t("emptyHint")}</p>
-        <Link href="/colecao/adicionar" className={buttonClass("outline")}>
+        <Link href="/buscar" className={buttonClass("outline")}>
           {t("register")}
         </Link>
       </>
@@ -142,13 +171,19 @@ function FromCollection({ name, exclude, onPick }: ResultsProps) {
   }
   return (
     <>
-      <Status>
-        {!result && t("loading")}
-        {result && groups.length === 0 && t("none")}
-        {groups.length > SHOWN && t("first", { shown: SHOWN, total: groups.length })}
-      </Status>
+      <SearchStatus>
+        {!collection
+          ? t("loading")
+          : invertedCost(filters)
+            ? tSearch("fixCost")
+            : !groups
+              ? tCollection("errors.FILTERS_NOT_READY")
+              : groups.length === 0
+                ? t("none")
+                : groups.length > SHOWN && t("first", { shown: SHOWN, total: groups.length })}
+      </SearchStatus>
       <Choices
-        cards={groups.slice(0, SHOWN).map(({ items: [card], copies }) => ({
+        cards={(groups ?? []).slice(0, SHOWN).map(({ items: [card], copies }) => ({
           ...card,
           cardId: card.scryfallId,
           note: tCollection("copies", { quantity: copies }),
@@ -160,31 +195,14 @@ function FromCollection({ name, exclude, onPick }: ResultsProps) {
   );
 }
 
-function FromAll({ name, exclude, onPick }: ResultsProps) {
-  const t = useTranslations("Collection.addCard");
-  const errorText = useErrorText();
-  const { short, state } = useCardSearch(name);
-  const matches = !short && state.kind === "found" ? state.matches : [];
-
+function FromAll({ name, filters, exclude, onPick }: ResultsProps) {
+  const search = useCardSearch(name, filters);
   return (
     <>
-      <Status>
-        {short && t("hint")}
-        {!short && state.kind === "searching" && t("searching")}
-        {!short && state.kind === "failed" && errorText(state.code, "SEARCH_FAILED")}
-        {!short && state.kind === "found" && matches.length === 0 && t("none")}
-      </Status>
-      <Choices cards={matches} exclude={exclude} onPick={onPick} />
+      <AllCardsStatus search={search} filters={filters} />
+      <Choices cards={matchesOf(search, filters)} exclude={exclude} onPick={onPick} />
+      {matchesOf(search, filters).length > 0 && <MoreCards search={search} />}
     </>
-  );
-}
-
-/** Fica sempre na tela, para o leitor de tela anunciar a mudança. */
-function Status({ children }: { children: ReactNode }) {
-  return (
-    <p role="status" className="text-sm text-muted">
-      {children}
-    </p>
   );
 }
 
@@ -201,7 +219,7 @@ function Choices({
   const t = useTranslations("Comparison.picker");
   if (cards.length === 0) return null;
   return (
-    <ul aria-label={t("results")} className="divide-y divide-line">
+    <ul data-results aria-label={t("results")} className="divide-y divide-line">
       {cards.map((card) => {
         // A mesma carta não entra duas vezes, nem em outra edição.
         const present = exclude.includes(card.oracleId);

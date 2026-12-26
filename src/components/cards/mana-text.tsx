@@ -20,7 +20,7 @@ const COLORS: Record<string, string> = {
   G: "var(--mana-green)",
 };
 
-function ManaSymbol({ symbol }: { symbol: string }) {
+export function ManaSymbol({ symbol }: { symbol: string }) {
   const t = useTranslations("Mana");
   const format = useFormatter();
   const parts = symbolParts(symbol);

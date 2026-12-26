@@ -16,6 +16,7 @@ import {
 } from "@/lib/collection-client";
 import { artImage } from "@/lib/card-image";
 import { displayName } from "@/lib/collection-view";
+import { freeCopies } from "@/lib/decks";
 import { comparisonPath } from "@/lib/navigation";
 import type { OfflineCard } from "@/lib/offline/snapshot";
 import type { Printing } from "@/server/cards/search";
@@ -203,7 +204,7 @@ function EditableItem({
       )}
       {step === "deck" && (
         <AddToDeck
-          card={card}
+          source={{ item: { id: card.id, free: freeCopies(card), owned: card.quantity } }}
           save={save}
           onCancel={() => goTo("view")}
           onGone={gone}

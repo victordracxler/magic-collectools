@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 
 import messages from "../../src/messages/pt-BR.json" with { type: "json" };
-import { CARDS, giveItems, IMAGE_HOST } from "../support/cards";
+import { CARDS, giveDeck, giveItems, IMAGE_HOST } from "../support/cards";
 
 import {
   cardDetail,
@@ -15,7 +15,7 @@ import {
 } from "./account-steps";
 import { APPEARANCES, expect, test } from "./fixtures";
 
-const { Collection, Comparison, Header, Locations, Offline } = messages;
+const { Collection, Comparison, Header, Locations, Offline, Search } = messages;
 
 test.use({ serviceWorkers: "block" });
 
@@ -44,21 +44,19 @@ const signOut = (page: Page) => page.getByRole("button", { name: Header.signOut 
 test("a navegação mostra só as áreas que existem e indica a atual (REQ-IFC-01)", async ({
   page,
 }) => {
-  await enterAsNewPerson(page);
+  const { email } = await enterAsNewPerson(page);
   const area = (name: string) => page.getByRole("link", { name, exact: true });
   await expect(navigation(page)).toHaveCount(1);
   await expect(area(Header.collection)).toHaveAttribute("aria-current", "page");
-  for (const name of ["Buscar", "Importar e exportar"]) {
-    await expect(page.getByText(name, { exact: true })).toHaveCount(0);
-  }
+  await expect(page.getByText("Importar e exportar", { exact: true })).toHaveCount(0);
 
   await goToArea(page, Header.locations);
   await expect(heading(page)).toHaveText(Locations.title);
   await expect(area(Header.collection)).not.toHaveAttribute("aria-current");
 
   // Uma página de dentro da área também conta.
-  await page.goto("/colecao/adicionar");
-  await expect(area(Header.collection)).toHaveAttribute("aria-current", "page");
+  await page.goto(`/decks/${await giveDeck(email, { name: "Krenko", cards: [] })}`);
+  await expect(area(Header.decks)).toHaveAttribute("aria-current", "page");
 });
 
 test("abrir uma tela renova a sessão, com o menu da conta fechado", async ({ page }) => {
@@ -105,13 +103,14 @@ test("a área atual e a visão escolhida não dependem da cor (REQ-IFC-04)", asy
 test.describe("no PC", () => {
   test.skip(({ isMobile }) => isMobile, "a barra do celular tem testes próprios");
 
-  test("o topo tem Coleção, Decks, Comparar, Locais e Conta, e não mostra a barra nem o scan", async ({
+  test("o topo tem Coleção, Decks, Buscar, Comparar, Locais e Conta, e não mostra a barra nem o scan", async ({
     page,
   }) => {
     const { username } = await enterAsNewPerson(page);
     await expect(navigation(page).getByRole("link")).toHaveText([
       Header.collection,
       Header.decks,
+      Header.search,
       Header.compare,
       Header.locations,
     ]);
@@ -177,6 +176,14 @@ test.describe("no celular (REQ-PLA-13)", () => {
     };
     expect((await bar()).y + (await bar()).height).toBeCloseTo(height, 0);
     expect(await center()).toBeCloseTo(width / 2, 0);
+    // "Buscar" fica à direita do scan; Coleção e Decks, à esquerda.
+    await expect(navigation(page).getByRole("link")).toHaveText([
+      Header.collection,
+      Header.decks,
+      Header.search,
+    ]);
+    const search = navigation(page).getByRole("link", { name: Header.search });
+    expect((await search.boundingBox())!.x).toBeGreaterThan(width / 2);
 
     // As linhas fora da tela têm altura estimada: rola até o fim parar de se mover.
     await expect(async () => {
@@ -394,9 +401,16 @@ test("as telas com login têm controles com nome e fáceis de tocar (REQ-IFC-04)
   await expectTouchable("locais");
   await press(Locations.remove);
   await expectTouchable("excluir local");
-  await page.goto("/colecao/adicionar");
-  await page.getByLabel(addCard.search).fill("raio");
-  await page.getByRole("button", { name: "Raio" }).click();
+  await page.goto("/buscar");
+  await expectTouchable("buscar");
+  const filtersToggle = page.getByRole("button", { name: "Filtros", exact: true });
+  if (await filtersToggle.isVisible()) await filtersToggle.click();
+  await expectTouchable("filtros da busca");
+  await page.getByLabel(Search.name).fill("raio");
+  await page.getByRole("button", { name: /Raio/ }).click();
+  await expect(page.getByRole("dialog").getByText(Search.card.type, { exact: true })).toBeVisible();
+  await expectTouchable("carta da busca");
+  await press(Search.card.add);
   await expect(page.getByRole("heading", { name: addCard.choosePrinting })).toBeVisible();
   await expectTouchable("escolher a edição");
   await page.getByRole("button", { name: "Double Masters 2022" }).click();
@@ -447,7 +461,7 @@ test("as telas com login seguem a aparência do dispositivo (REQ-IFC-05)", async
   await enterAsNewPerson(page);
   for (const { scheme, background, texture } of APPEARANCES) {
     await page.emulateMedia({ colorScheme: scheme });
-    for (const path of ["/colecao", "/colecao/adicionar", "/decks", "/comparar", "/locais"]) {
+    for (const path of ["/colecao", "/buscar", "/decks", "/comparar", "/locais"]) {
       await page.goto(path);
       await expect(page.locator("body")).toHaveCSS("background-color", background);
       await expect(page.locator("body")).toHaveCSS("background-image", texture);

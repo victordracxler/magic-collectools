@@ -32,7 +32,7 @@ export function Locations({ locations }: { locations: ListedLocation[] }) {
           {locations.length === 0 && (
             <div className="space-y-4 py-2">
               <p>{t("empty")}</p>
-              <Link href="/colecao/adicionar" className={buttonClass("primary")}>
+              <Link href="/buscar" className={buttonClass("primary")}>
                 {tCollection("add")}
               </Link>
             </div>

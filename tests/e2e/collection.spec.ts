@@ -26,7 +26,7 @@ import {
 } from "./account-steps";
 import { expect, test } from "./fixtures";
 
-const { Collection } = messages;
+const { Collection, Search } = messages;
 const { filters, columns } = Collection;
 
 // Sem service worker, `page.route` alcança as imagens; o offline tem testes próprios.
@@ -117,9 +117,9 @@ test.describe("ver a coleção", () => {
     await seeCard(page);
     await expectWhole(cardDetail(page));
 
-    await page.goto("/colecao/adicionar");
-    await page.getByLabel(Collection.addCard.search).fill("raio");
-    await page.getByRole("button", { name: "Raio" }).click();
+    await page.goto("/buscar?nome=raio");
+    await page.getByRole("button", { name: /Raio/ }).click();
+    await page.getByRole("button", { name: Search.card.add }).click();
     await page.getByRole("button", { name: "Double Masters 2022" }).click();
     await expectWhole(page.locator("form"));
   });
@@ -177,7 +177,8 @@ test.describe("ver a coleção", () => {
       link.click();
     });
     await page.waitForTimeout(500);
-    await expect(heading(page)).toHaveText(Collection.addCard.title);
+    await expect(page).toHaveURL("/buscar");
+    await expect(page.getByLabel(Search.name)).toBeFocused();
 
     await page.goBack();
     await expect(page.getByLabel(filters.name)).toHaveValue("lightning");
@@ -300,7 +301,7 @@ test.describe("ver a coleção", () => {
 
   test("cabe em 360 px e usa a largura de uma tela de 1.440 px (REQ-IFC-02)", async ({ page }) => {
     await enterWithItems(page, [...sample], { list: false });
-    const { addCard, fields, modes } = Collection;
+    const { modes } = Collection;
     await page.setViewportSize({ width: 360, height: 740 });
     expect(await sideScroll(page), "grade").toBe(0);
     await gridItems(page).getByRole("button").first().click();
@@ -323,12 +324,6 @@ test.describe("ver a coleção", () => {
       await expect(heading(page)).toHaveText(messages.Locations.title);
       expect(await sideScroll(page), "locais").toBe(0);
       expect(await width(page.getByRole("main").getByRole("list"))).toBeLessThanOrEqual(672);
-      await page.goto("/colecao/adicionar");
-      await page.getByLabel(addCard.search).fill("anel");
-      await page.getByRole("button", { name: "Anel Solar" }).click();
-      await expect(page.getByLabel(fields.quantity)).toBeVisible();
-      expect(await sideScroll(page), "adicionar").toBe(0);
-      expect(await width(page.locator("form"))).toBeLessThanOrEqual(672);
     }
   });
 
@@ -339,7 +334,7 @@ test.describe("ver a coleção", () => {
     await expect(page.getByText(Collection.empty)).toBeVisible();
     await expect(page.getByRole("link", { name: Collection.add })).toHaveAttribute(
       "href",
-      "/colecao/adicionar",
+      "/buscar",
     );
   });
 });
@@ -583,300 +578,6 @@ test.describe("locais como abas (REQ-COL-16)", () => {
     await enterWithItems(page, [...sample]);
     await expect(tabs(page)).toHaveCount(3);
     await expect(page.locator("[data-scroll-tabs]").locator("visible=true")).toHaveCount(0);
-  });
-});
-
-test.describe("adicionar cartas", () => {
-  const { addCard, fields } = Collection;
-
-  async function choose(page: Page, search: string, name: string, edition?: string) {
-    await page.getByLabel(addCard.search).fill(search);
-    await page.getByRole("button", { name }).click();
-    if (edition) await page.getByRole("button", { name: edition }).click();
-  }
-  const submit = (page: Page) => page.getByRole("button", { name: addCard.submit, exact: true });
-
-  test("busca em português, escolhe a edição, cria um local e mantém os dados para a próxima", async ({
-    page,
-  }) => {
-    const person = await enterAsNewPerson(page);
-    await page.getByRole("link", { name: Collection.add }).click();
-    await expect(heading(page)).toHaveText(addCard.title);
-
-    await choose(page, "rai", "Raio", "Double Masters 2022");
-    await expect(page.getByLabel(fields.finish).getByRole("option")).toHaveText([
-      Collection.finishes.nonfoil,
-      Collection.finishes.foil,
-    ]);
-    await expect(page.getByLabel(fields.condition)).toHaveValue("NM");
-    await expect(page.getByLabel(fields.language)).toHaveValue("pt");
-
-    await page.getByLabel(fields.quantity).fill("3");
-    await page.getByLabel(fields.finish).selectOption("foil");
-    await page.getByLabel(fields.condition).selectOption("SP");
-    await page.getByLabel(fields.location).selectOption({ label: fields.newLocation });
-    await page.getByLabel(fields.newLocationName).fill("Pasta azul");
-    await page.getByRole("button", { name: fields.createLocation }).click();
-    await expect(page.getByLabel(fields.location).locator("option:checked")).toHaveText(
-      "Pasta azul",
-    );
-    await submit(page).click();
-    await expect(page.getByRole("status").filter({ hasText: "Raio" })).toBeVisible();
-
-    // Uma só edição: vai direto aos dados da cópia.
-    await choose(page, "SOL r", "Anel Solar");
-    await expect(page.getByLabel(fields.quantity)).toHaveValue("1");
-    await expect(page.getByLabel(fields.finish)).toHaveValue("nonfoil");
-    await expect(page.getByLabel(fields.condition)).toHaveValue("SP");
-    await expect(page.getByLabel(fields.language)).toHaveValue("pt");
-    await expect(page.getByLabel(fields.location).locator("option:checked")).toHaveText(
-      "Pasta azul",
-    );
-    await submit(page).click();
-    await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
-
-    await page.getByRole("link", { name: addCard.back }).click();
-    await page.getByRole("button", { name: Collection.modes.list }).click();
-    await expect(rows(page)).toHaveCount(2);
-    // A ordem é a do nome em inglês: Lightning Bolt antes de Sol Ring.
-    await expect(rows(page).first()).toContainText("Raio");
-    await expect(rows(page).first()).toContainText("Pasta azul");
-    expect(await itemsOf(person.email)).toMatchObject([
-      { quantity: 3, finish: "foil", condition: "SP", language: "pt" },
-      { quantity: 1, finish: "nonfoil", condition: "SP", language: "pt" },
-    ]);
-  });
-
-  test("a busca continua na tela para trocar de carta a qualquer momento", async ({ page }) => {
-    await enterAsNewPerson(page);
-    await page.goto("/colecao/adicionar");
-    const results = page.getByRole("list", { name: addCard.results });
-    const search = page.getByLabel(addCard.search);
-    await choose(page, "raio", "Raio", "Double Masters 2022");
-    await page.getByLabel(fields.quantity).fill("3");
-    await page.getByLabel(fields.condition).selectOption("SP");
-    await expect(results).toBeHidden();
-
-    // Tocar na busca reabre os resultados; tocar fora ou usar Esc volta ao formulário sem perder nada.
-    await search.click();
-    await expect(results).toBeVisible();
-    await heading(page).click();
-    await expect(results).toBeHidden();
-    await search.click();
-    await expect(results).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(results).toBeHidden();
-    await expect(page.getByLabel(fields.quantity)).toHaveValue("3");
-
-    // O texto anterior fica selecionado: digitar já o substitui.
-    await search.click();
-    await page.keyboard.type("anel");
-    await expect(search).toHaveValue("anel");
-    await results.getByRole("button", { name: "Anel Solar" }).click();
-    await expect(page.getByRole("heading", { name: "Anel Solar" })).toBeVisible();
-    await expect(results).toBeHidden();
-    await expect(page.getByLabel(fields.quantity)).toHaveValue("1");
-    await expect(page.getByLabel(fields.condition)).toHaveValue("SP");
-
-    await submit(page).click();
-    await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
-    await expect(search).toBeFocused();
-    await expect(search).toHaveValue("");
-  });
-
-  test("o erro ao trocar de carta some depois de salvar a atual", async ({ page }) => {
-    await enterAsNewPerson(page);
-    await page.goto("/colecao/adicionar");
-    await choose(page, "anel", "Anel Solar");
-    await expect(submit(page)).toBeEnabled();
-    await page.route("**/impressoes", (route) => route.fulfill({ status: 500, body: "{}" }));
-    await page.getByLabel(addCard.search).fill("raio");
-    await page.getByRole("button", { name: "Raio" }).click();
-    const alert = page.getByRole("main").getByRole("alert").filter({ hasText: /./ });
-    await expect(alert).toHaveCount(1);
-
-    await submit(page).click();
-    await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
-    await expect(alert).toHaveCount(0);
-  });
-
-  test("os resultados da busca mostram a foto de cada carta", async ({ page }) => {
-    await enterAsNewPerson(page);
-    await page.goto("/colecao/adicionar");
-    const results = page.getByRole("list", { name: addCard.results }).getByRole("listitem");
-
-    await page.getByLabel(addCard.search).fill("anel");
-    const photo = results.filter({ hasText: "Anel Solar" }).locator("img");
-    await expect(photo).toHaveAttribute("src", `${IMAGE_HOST}/small/anel-pt.jpg`);
-    await expect
-      .poll(() => photo.evaluate((element: HTMLImageElement) => element.naturalWidth))
-      .toBeGreaterThan(0);
-
-    // Sem imagem, a carta continua no resultado, com o nome.
-    await page.getByLabel(addCard.search).fill("outpost");
-    await expect(results).toHaveText(["Abandoned Outpost"]);
-    await expect(results.locator("img")).toHaveCount(0);
-  });
-
-  test("passar o mouse na foto do resultado mostra a carta ampliada", async ({ page }) => {
-    await enterAsNewPerson(page);
-    await page.goto("/colecao/adicionar");
-    // Janela baixa: a ampliação do último resultado não caberia abaixo dele.
-    await page.setViewportSize({ width: 1000, height: 480 });
-    await page.getByLabel(addCard.search).fill("ing");
-    const list = page.getByRole("list", { name: addCard.results });
-    const enlarged = list.locator('img[src*="/normal/"]');
-
-    for (const name of ["Raio", "Anel Solar"]) {
-      const result = list.getByRole("listitem").filter({ hasText: name });
-      const photo = result.locator('img[src*="/small/"]');
-      await photo.hover();
-      await expect(enlarged).toHaveCount(1);
-      await expect(enlarged).toBeInViewport({ ratio: 1 });
-      const [small, large, text] = await Promise.all(
-        [photo, enlarged, result.getByText(name, { exact: true })].map((it) => it.boundingBox()),
-      );
-      expect(large!.width).toBeGreaterThan(small!.width * 3);
-      expect(large!.x).toBeGreaterThan(text!.x + text!.width);
-    }
-    await page.mouse.move(0, 0);
-    await expect(enlarged).toHaveCount(0);
-
-    // No toque, a foto faz parte do botão que escolhe a carta.
-    const photo = list.locator('img[src*="/small/"]').first();
-    await photo.dispatchEvent("pointerover", { pointerType: "touch" });
-    await expect(enlarged).toHaveCount(0);
-  });
-
-  test("nome em outro idioma acha a carta, mostrada só em inglês (P12)", async ({ page }) => {
-    await enterAsNewPerson(page);
-    await page.goto("/colecao/adicionar");
-    const results = page.getByRole("list", { name: addCard.results }).getByRole("listitem");
-
-    await page.getByLabel(addCard.search).fill("rayo");
-    await expect(results).toHaveText(["Lightning Bolt"]);
-    await page.getByLabel(addCard.search).fill("raio");
-    await expect(results).toHaveText(["RaioLightning Bolt"]);
-  });
-
-  test("dois toques seguidos em Adicionar gravam uma vez", async ({ page }) => {
-    const person = await enterAsNewPerson(page);
-    await page.goto("/colecao/adicionar");
-    await slow(page, "**/api/colecao/itens");
-    let sent = 0;
-    page.on("request", (request) => {
-      if (request.url().endsWith("/api/colecao/itens")) sent++;
-    });
-    await choose(page, "anel", "Anel Solar");
-
-    await submit(page).dblclick();
-
-    await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
-    expect(sent).toBe(1);
-    expect(await itemsOf(person.email)).toMatchObject([{ quantity: 1 }]);
-  });
-
-  test("enquanto abre uma carta, não deixa escolher outra", async ({ page }) => {
-    await enterAsNewPerson(page);
-    await page.goto("/colecao/adicionar");
-    await slow(page, "**/impressoes");
-    await page.getByLabel(addCard.search).fill("anel");
-    const match = page.getByRole("button", { name: "Anel Solar" });
-    await match.click();
-
-    await expect(match).toBeDisabled();
-    await expect(page.getByLabel(fields.quantity)).toBeVisible();
-  });
-
-  test("edição que só existe em idioma raro já vem com ele escolhido", async ({ page }) => {
-    const person = await enterAsNewPerson(page);
-    await page.goto("/colecao/adicionar");
-    await choose(page, "elesh", "Elesh Norn");
-    await expect(page.getByLabel(fields.language).locator("option:checked")).toHaveText(
-      Collection.languages.ph,
-    );
-    await submit(page).click();
-    await expect(page.getByRole("status").filter({ hasText: "Elesh Norn" })).toBeVisible();
-    expect(await itemsOf(person.email)).toMatchObject([{ language: "ph" }]);
-
-    await choose(page, "anel", "Anel Solar");
-    await expect(page.getByLabel(fields.language)).toHaveValue("pt");
-  });
-
-  test("criar o local não desfaz o que mudou durante a espera", async ({ page }) => {
-    await enterAsNewPerson(page);
-    await page.goto("/colecao/adicionar");
-    await slow(page, "**/api/locais");
-    await choose(page, "anel", "Anel Solar");
-    await page.getByLabel(fields.location).selectOption({ label: fields.newLocation });
-    await page.getByLabel(fields.newLocationName).fill("Caixa");
-    await page.getByRole("button", { name: fields.createLocation }).click();
-    await page.getByLabel(fields.condition).selectOption("SP");
-
-    await expect(page.getByLabel(fields.location).locator("option:checked")).toHaveText("Caixa");
-    await expect(page.getByLabel(fields.condition)).toHaveValue("SP");
-  });
-
-  test("local digitado e não criado impede salvar e diz o que fazer", async ({ page }) => {
-    const person = await enterAsNewPerson(page);
-    await page.goto("/colecao/adicionar");
-    await choose(page, "anel", "Anel Solar");
-    await page.getByLabel(fields.location).selectOption({ label: fields.newLocation });
-    const name = page.getByLabel(fields.newLocationName);
-    await name.fill("Caixa");
-    await submit(page).click();
-
-    await expect(name).toHaveAccessibleDescription(fields.pendingLocation);
-    expect(await itemsOf(person.email)).toEqual([]);
-    await page.getByRole("button", { name: fields.cancelLocation }).click();
-    await submit(page).click();
-    await expect(page.getByRole("status").filter({ hasText: "Anel Solar" })).toBeVisible();
-  });
-
-  test("recusa quantidade inválida e não busca com menos de 3 letras", async ({ page }) => {
-    await enterAsNewPerson(page);
-    await page.goto("/colecao/adicionar");
-    let searches = 0;
-    page.on("request", (request) => {
-      if (request.url().includes("/api/cartas?")) searches++;
-    });
-
-    await page.getByLabel(addCard.search).fill("ra");
-    await expect(page.getByText(addCard.hint)).toBeVisible();
-    await page.waitForTimeout(600);
-    expect(searches).toBe(0);
-
-    await choose(page, "anel", "Anel Solar");
-    for (const quantity of ["0", "", "10000"]) {
-      await page.getByLabel(fields.quantity).fill(quantity);
-      await submit(page).click();
-      await expect(page.getByText(fields.quantityError)).toBeVisible();
-    }
-  });
-
-  test("avisa que a base de cartas está sendo preparada", async ({ page }) => {
-    await enterAsNewPerson(page);
-    await page.route("**/api/cartas?*", (route) =>
-      route.fulfill({ status: 503, json: { code: "CARDS_NOT_READY" } }),
-    );
-    await page.goto("/colecao/adicionar");
-    await page.getByLabel(addCard.search).fill("raio");
-
-    await expect(page.getByText(Collection.errors.CARDS_NOT_READY)).toBeVisible();
-  });
-
-  test("sem conexão, não deixa adicionar e diz o motivo", async ({ page, context }) => {
-    await enterAsNewPerson(page);
-    await page.goto("/colecao/adicionar");
-    await choose(page, "anel", "Anel Solar");
-    await expect(submit(page)).toBeEnabled();
-
-    await context.setOffline(true);
-
-    await expect(submit(page)).toBeDisabled();
-    await expect(
-      page.getByRole("main").getByText(messages.Offline.requiresConnection),
-    ).toBeVisible();
   });
 });
 
@@ -1721,7 +1422,8 @@ test.describe("locais de guarda", () => {
     await page.goto("/locais");
     await expect(page.getByText(Locations.empty)).toBeVisible();
     await page.getByRole("link", { name: Collection.add }).click();
-    await expect(heading(page)).toHaveText(Collection.addCard.title);
+    await expect(page).toHaveURL("/buscar");
+    await expect(page.getByLabel(Search.name)).toBeFocused();
   });
 
   test("renomear um local aparece na coleção", async ({ page }) => {
