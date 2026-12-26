@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
  * funções fixas, de fora do componente.
  *
  * `refreshing`: a página está buscando dados novos com `router.refresh()`. Mudar o endereço nesse meio
- * faria o Next descartar esses dados, então ele espera.
+ * faria o Next descartar esses dados ou recarregar a página inteira, então ele espera.
  */
 export function useAddressState<State>(
   read: (params: URLSearchParams) => State,
