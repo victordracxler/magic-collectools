@@ -49,7 +49,12 @@ type Notices = { itemId?: string; lines: string[] };
  * Qual carta está aberta e o que acontece ao trocar de carta, fechar ou gravar. Vale ao lado da
  * coleção e nas janelas, com e sem internet; sem `locations`, só para leitura.
  */
-export function useOpenCard(cards: OfflineCard[], locations?: StorageLocation[]) {
+export function useOpenCard(
+  cards: OfflineCard[],
+  locations?: StorageLocation[],
+  /** Nunca ao lado, para onde os filtros já ocupam a lateral. */
+  { windows = false }: { windows?: boolean } = {},
+) {
   const save = useSave();
   const [opened, setOpened] = useState<Opened>();
   const [notices, setNotices] = useState<Notices>();
@@ -59,11 +64,12 @@ export function useOpenCard(cards: OfflineCard[], locations?: StorageLocation[])
   const sheetId = useId();
   const lastIds = useRef<string[]>([]);
 
-  const wide = useSyncExternalStore(
-    subscribeToWidth,
-    () => window.matchMedia(SIDE).matches,
-    () => false,
-  );
+  const wide =
+    useSyncExternalStore(
+      subscribeToWidth,
+      () => window.matchMedia(SIDE).matches,
+      () => false,
+    ) && !windows;
   // Trocar de lugar recomeça o detalhe: com uma edição não salva, ele espera onde está.
   const [side, setSide] = useState(wide);
   if (side !== wide && !dirty) setSide(wide);
@@ -202,6 +208,7 @@ export function CollectionBinder({
   /** Título, avisos e filtros, acima da folha. */
   children: ReactNode;
 }) {
+  const t = useTranslations("Collection");
   const [mode] = useViewMode();
   const { sheetId } = card;
   const collection = {
@@ -255,8 +262,7 @@ export function CollectionBinder({
         </div>
       </div>
       <SidePanel card={card} onLocation={seeLocation} />
-      {!card.side && <Windows card={card} onLocation={seeLocation} />}
-      {card.leaving && <DiscardQuestion card={card} />}
+      <CardWindows card={card} backLabel={t("detail.backToCollection")} onLocation={seeLocation} />
     </div>
   );
 }
@@ -379,8 +385,18 @@ function FocusedPanel({ children }: { children: ReactNode }) {
   );
 }
 
-/** Em telas estreitas: o detalhe completo e, por baixo, as edições de uma carta agrupada. */
-function Windows({ card, onLocation }: PartProps) {
+/** O detalhe por cima da página, quando ele não está ao lado, e a pergunta sobre o que não foi salvo. */
+export function CardWindows(props: PartProps & { backLabel: string }) {
+  return (
+    <>
+      {!props.card.side && <Windows {...props} />}
+      {props.card.leaving && <DiscardQuestion card={props.card} />}
+    </>
+  );
+}
+
+/** O detalhe completo e, por baixo, as edições de uma carta agrupada. */
+function Windows({ card, onLocation, backLabel }: PartProps & { backLabel: string }) {
   const t = useTranslations("Collection");
   const { item, group, opened } = card;
 
@@ -402,7 +418,7 @@ function Windows({ card, onLocation }: PartProps) {
           key={opened.key}
           variant="full"
           label={displayName(item)}
-          closeLabel={t(opened.group ? "detail.backToGroup" : "detail.backToCollection")}
+          closeLabel={opened.group ? t("detail.backToGroup") : backLabel}
           busy={card.save.busy}
           onLeave={card.leave}
           onClose={opened.group ? card.backToGroup : card.close}

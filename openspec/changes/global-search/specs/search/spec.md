@@ -7,7 +7,8 @@
 O sistema SHALL consultar, na busca global, a base completa de cartas (fonte:
 Scryfall), sem se limitar às cartas do usuário. Cada carta SHALL aparecer uma só vez, com a imagem de
 uma edição que atende aos filtros. WHEN não há nome nem filtro, THEN o sistema pede um dos dois, em vez
-de listar a base inteira.
+de listar a base inteira. WHEN o nome tem uma ou duas letras, com ou sem filtros, THEN o sistema não
+busca e pede ao menos 3. A busca em "Minha coleção" não tem esse mínimo.
 
 - **ID:** REQ-BUS-01
 - **Rastreabilidade:** HU-BUS-01 · RN-BUS-01 · decisão do dono do projeto em 26/12/2026
@@ -23,6 +24,12 @@ de listar a base inteira.
 - **Dada** uma carta que existe em dezenas de edições
 - **Quando** o usuário a busca pelo nome
 - **Então** ela aparece uma só vez nos resultados
+
+#### Scenario: Nome curto com um filtro
+
+- **Dado** um usuário que filtra por criatura em todas as cartas
+- **Quando** ele digita só duas letras do nome
+- **Então** o sistema não busca e pede ao menos 3 letras, ou que ele apague o nome para usar só o filtro
 
 ### Requirement: Filtros da busca global no MVP [MVP]
 

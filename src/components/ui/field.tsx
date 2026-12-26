@@ -1,6 +1,6 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
 
-const controlClass =
+export const controlClass =
   "block min-h-11 w-full rounded-control border border-muted bg-sheet px-3 text-base aria-invalid:border-2 aria-invalid:border-danger disabled:opacity-60";
 
 type FieldProps = { label: string; hint?: string; error?: string };
@@ -65,7 +65,7 @@ export function SelectField({ label, options, error, onValue, ...select }: Selec
   );
 }
 
-function FieldError({ id, children }: { id: string; children?: string }) {
+export function FieldError({ id, children }: { id: string; children?: string }) {
   if (!children) return null;
   return (
     <p id={`${id}-error`} className="text-sm font-medium text-danger">
@@ -74,7 +74,15 @@ function FieldError({ id, children }: { id: string; children?: string }) {
   );
 }
 
-function Labelled({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+export function Labelled({
+  id,
+  label,
+  children,
+}: {
+  id: string;
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <div className="space-y-1.5">
       <label htmlFor={id} className="block text-sm font-medium text-muted">

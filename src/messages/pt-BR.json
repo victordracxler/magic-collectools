@@ -19,6 +19,7 @@
     "nav": "Páginas",
     "collection": "Coleção",
     "decks": "Decks",
+    "search": "Buscar",
     "compare": "Comparar",
     "locations": "Locais",
     "account": "Conta",
@@ -144,14 +145,8 @@
       "pendingLocation": "Toque em “Criar local” ou desista dele antes de continuar."
     },
     "addCard": {
-      "title": "Adicionar carta",
-      "back": "Voltar à coleção",
-      "search": "Nome da carta",
-      "hint": "Digite ao menos 3 letras do nome, em português ou em inglês.",
-      "searching": "Buscando…",
-      "none": "Nenhuma carta com esse nome.",
-      "results": "Cartas encontradas",
       "choosePrinting": "Escolha a edição",
+      "loading": "Abrindo as edições…",
       "filterPrintings": "Filtrar edições",
       "noPrintings": "Nenhuma edição com esse nome.",
       "otherPrinting": "Trocar de edição",
@@ -161,6 +156,7 @@
     },
     "errors": {
       "CARDS_NOT_READY": "Preparando a base de cartas. Isso pode levar alguns minutos na primeira vez; tente de novo em seguida.",
+      "FILTERS_NOT_READY": "Os filtros de custo e de cor da carta ainda estão em preparação. Nome, edição, tipo, raridade e identidade já funcionam.",
       "INVALID_INPUT": "Confira os dados da carta e tente de novo.",
       "FINISH_UNAVAILABLE": "Esta edição não existe nesse acabamento.",
       "LANGUAGE_UNAVAILABLE": "Esta edição não existe nesse idioma.",
@@ -219,6 +215,94 @@
       "removing": "Removendo…",
       "addToDeck": "Adicionar a um deck"
     }
+  },
+  "Search": {
+    "title": "Buscar cartas",
+    "source": "Onde buscar",
+    "all": "Todas as cartas",
+    "collection": "Minha coleção",
+    "name": "Nome da carta",
+    "filters": "Filtros",
+    "hint": "Digite ao menos 3 letras do nome, em português ou em inglês, ou escolha um filtro.",
+    "shortName": "Digite ao menos 3 letras do nome ou apague-o para usar só os filtros.",
+    "searching": "Buscando…",
+    "total": "{count, plural, =0 {Nenhuma carta atende a essa busca.} one {# carta} other {# cartas}}",
+    "totalOwned": "{cards, plural, =0 {Nenhuma carta da sua coleção atende a essa busca.} one {# carta, } other {# cartas, }}{cards, plural, =0 {} other {{copies, plural, one {# cópia} other {# cópias}}}}",
+    "fixCost": "O custo mínimo está maior que o máximo. Ajuste um deles para ver as cartas.",
+    "results": "Cartas encontradas",
+    "shown": "{shown} de {total}",
+    "more": "Mostrar mais",
+    "loadingMore": "Buscando mais…",
+    "owned": "{owned} na coleção",
+    "inDeck": "{quantity} em {deck}",
+    "separator": " · ",
+    "offline": "Para buscar em todas as cartas é preciso internet. As suas estão guardadas neste aparelho.",
+    "openOffline": "Abrir a coleção deste aparelho",
+    "emptyHint": "Busque em “Todas as cartas” para achar a primeira e adicioná-la.",
+    "searchAll": "Buscar em todas as cartas",
+    "back": "Voltar à busca",
+    "card": {
+      "backToCard": "Voltar à carta",
+      "add": "Adicionar à coleção",
+      "addToDeck": "Adicionar a um deck",
+      "compare": "Comparar",
+      "loading": "Abrindo os dados da carta…",
+      "owned": "{owned, plural, =0 {Você não tem} other {Você tem #}}",
+      "type": "Tipo",
+      "cost": "Custo",
+      "text": "Texto",
+      "decks": "Nos seus decks"
+    },
+    "copies": "{copies, plural, one {# cópia} other {# cópias}}, {finishes}"
+  },
+  "CardFilters": {
+    "toggle": "{count, plural, =0 {Filtros} one {Filtros: # ativo} other {Filtros: # ativos}}",
+    "set": "Edição",
+    "type": "Tipo",
+    "anyType": "Todos",
+    "types": {
+      "creature": "Criatura",
+      "planeswalker": "Planeswalker",
+      "battle": "Batalha",
+      "instant": "Mágica instantânea",
+      "sorcery": "Feitiço",
+      "artifact": "Artefato",
+      "enchantment": "Encantamento",
+      "land": "Terreno"
+    },
+    "subtype": "Subtipo",
+    "color": "Cor",
+    "colorMode": "O que comparar",
+    "modes": {
+      "color": "Cor da carta",
+      "identity": "Identidade"
+    },
+    "modeHints": {
+      "color": "As cores da própria carta.",
+      "identity": "As cores de todos os símbolos de mana da carta, como no Commander."
+    },
+    "meanings": {
+      "color": "Cartas com {colors}, mesmo que tenham outras cores.",
+      "identity": "Cartas que cabem em um deck com {colors}, inclusive as incolores."
+    },
+    "onlyColorless": "Só as cartas incolores.",
+    "minCost": "Custo mínimo",
+    "maxCost": "Custo máximo",
+    "costError": "Use um valor a partir do mínimo.",
+    "rarity": "Raridade",
+    "rarities": {
+      "common": "Comum",
+      "uncommon": "Incomum",
+      "rare": "Rara",
+      "mythic": "Mítica",
+      "special": "Especial"
+    },
+    "clear": "Limpar filtros"
+  },
+  "Suggestions": {
+    "loading": "Abrindo a lista…",
+    "none": "Nada com esse nome na lista.",
+    "count": "{count, plural, =0 {Nenhuma sugestão} one {# sugestão} other {# sugestões}}"
   },
   "Decks": {
     "title": "Seus decks",
@@ -293,14 +377,13 @@
       "owned": "Você tem {owned}",
       "alsoCollect": "Adicionar também à minha coleção",
       "loading": "Abrindo sua coleção…",
-      "none": "Nenhuma carta da sua coleção tem esse nome.",
-      "first": "Estas são as primeiras {shown} de {total}. Digite o nome para achar as outras.",
+      "none": "Nenhuma carta da sua coleção atende a essa busca.",
+      "first": "Estas são as primeiras {shown} de {total}. Digite o nome ou use os filtros para achar as outras.",
       "emptyHint": "Cadastre a primeira ou busque em “Todas as cartas” para montar o deck mesmo assim.",
       "register": "Cadastrar uma carta",
       "free": "{free, plural, =0 {Nenhuma livre} one {# livre} other {# livres}} de {owned}"
     },
     "both": {
-      "loading": "Abrindo as edições…",
       "submit": "Adicionar aos dois",
       "back": "Voltar à busca",
       "done": "{name} entrou na sua coleção e no deck."
@@ -335,9 +418,13 @@
       "title": "Adicionar a um deck",
       "deck": "Deck",
       "free": "{free, plural, =0 {Nenhuma cópia livre} one {# cópia livre} other {# cópias livres}} de {owned}.",
+      "outsideHint": "O deck usa as suas cópias livres. O que faltar entra como “Fora da coleção”.",
       "submit": "Adicionar ao deck",
+      "continue": "Escolher a cópia",
       "loading": "Abrindo seus decks…",
-      "done": "Adicionada a {deck}."
+      "done": "Adicionada a {deck}.",
+      "doneFor": "{name} adicionada a {deck}.",
+      "doneBoth": "{name} entrou na sua coleção e em {deck}."
     },
     "status": {
       "incomplete": "Incompleto",
@@ -390,8 +477,8 @@
       "all": "Todas as cartas",
       "loading": "Abrindo sua coleção…",
       "results": "Cartas encontradas",
-      "none": "Nenhuma carta da sua coleção tem esse nome.",
-      "first": "Estas são as primeiras {shown} de {total} cartas. Digite o nome para achar as outras.",
+      "none": "Nenhuma carta da sua coleção atende a essa busca.",
+      "first": "Estas são as primeiras {shown} de {total} cartas. Digite o nome ou use os filtros para achar as outras.",
       "present": "Já está na comparação",
       "emptyHint": "Cadastre a primeira ou busque em “Todas as cartas” para comparar mesmo assim.",
       "register": "Cadastrar uma carta"

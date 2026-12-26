@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 
 import { Button, buttonClass } from "@/components/ui/button";
 import { Message } from "@/components/ui/message";
@@ -19,6 +18,7 @@ import {
   viewToParams,
 } from "@/lib/collection-view";
 import type { OfflineCard } from "@/lib/offline/snapshot";
+import { useAddressState } from "@/lib/use-address-state";
 
 import { CollectionBinder, PageNotices, useOpenCard } from "./collection-binder";
 import { CollectionFilters } from "./collection-filters";
@@ -34,8 +34,7 @@ export function CollectionBrowser({
   locations: StorageLocation[];
 }) {
   const t = useTranslations("Collection");
-  const params = useSearchParams();
-  const [view, setView] = useState(() => viewFromParams(new URLSearchParams(params)));
+  const [view, setView] = useAddressState(viewFromParams, viewToParams);
   const grouped = useGrouping()[0] === "card";
   const groups = useMemo(() => {
     const shown = applyView(cards, view);
@@ -43,34 +42,8 @@ export function CollectionBrowser({
   }, [cards, view, grouped]);
   const card = useOpenCard(cards, locations);
 
-  // O endereço também muda por fora, como no menu. As mudanças feitas aqui voltam em `params` com
-  // atraso e não podem desfazer o que a pessoa digitou nesse meio-tempo.
-  const written = useRef([params.toString()]);
-  useEffect(() => {
-    const own = written.current.lastIndexOf(params.toString());
-    if (own === -1) setView(viewFromParams(new URLSearchParams(params)));
-    else written.current.splice(0, own + 1);
-  }, [params]);
-
-  useEffect(() => {
-    const update = () => {
-      const query = viewToParams(view).toString();
-      if (query === new URLSearchParams(window.location.search).toString()) return;
-      written.current.push(query);
-      window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
-    };
-    // Espera a digitação parar: o Safari limita quantas vezes o endereço pode mudar.
-    const timer = setTimeout(update, 200);
-    // Um clique pode levar a outra página, e mudar o endereço depois dele cancelaria a navegação.
-    document.addEventListener("click", update, { capture: true });
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("click", update, { capture: true });
-    };
-  }, [view]);
-
   const add = (
-    <Link href="/colecao/adicionar" className={buttonClass("primary")}>
+    <Link href="/buscar" className={buttonClass("primary")}>
       {t("add")}
     </Link>
   );

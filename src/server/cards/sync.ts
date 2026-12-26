@@ -11,7 +11,7 @@ import { getDb } from "../db";
 import { parseCard, type CardRow } from "./scryfall";
 
 /** Aumente ao guardar campos novos: a base é carregada de novo na próxima conferência. */
-export const CARD_FIELDS_VERSION = 2;
+export const CARD_FIELDS_VERSION = 3;
 
 const SCRYFALL_API = "https://api.scryfall.com";
 // O Scryfall recusa pedidos sem estes cabeçalhos.
@@ -90,7 +90,7 @@ export async function syncCards({
 }
 
 /** Uma versão maior é de um app mais novo, que pode dividir o banco com este durante uma troca. */
-const hasFields = (status: { fieldsVersion: number | null } | null) =>
+export const hasFields = (status: { fieldsVersion: number | null } | null) =>
   (status?.fieldsVersion ?? 0) >= CARD_FIELDS_VERSION;
 
 class LostLockError extends Error {
@@ -189,7 +189,8 @@ async function saveCards(cards: CardRow[]) {
     "id" uuid, "oracleId" uuid, "lang" text, "name" text, "printedName" text, "setCode" text,
     "setName" text, "collectorNumber" text, "releasedAt" date, "rarity" text, "typeLine" text,
     "finishes" text[], "imageStatus" text, "imageUrl" text, "imageBackUrl" text, "search" text,
-    "faces" jsonb, "legalities" jsonb, "colorIdentity" text[]
+    "faces" jsonb, "legalities" jsonb, "colorIdentity" text[],
+    "colors" text[], "manaValue" double precision
   )`;
 
   await getDb().$transaction(
@@ -207,7 +208,7 @@ async function saveCards(cards: CardRow[]) {
       INSERT INTO "card" (
         "id", "oracleId", "lang", "name", "printedName", "setCode", "setName", "collectorNumber",
         "releasedAt", "rarity", "typeLine", "finishes", "imageStatus", "imageUrl", "imageBackUrl",
-        "search", "faces", "legalities", "colorIdentity"
+        "search", "faces", "legalities", "colorIdentity", "colors", "manaValue"
       )
       SELECT * FROM ${rows}
       ON CONFLICT ("id") DO UPDATE SET
@@ -219,7 +220,8 @@ async function saveCards(cards: CardRow[]) {
         "imageStatus" = excluded."imageStatus", "imageUrl" = excluded."imageUrl",
         "imageBackUrl" = excluded."imageBackUrl", "search" = excluded."search",
         "faces" = excluded."faces", "legalities" = excluded."legalities",
-        "colorIdentity" = excluded."colorIdentity", "replaced" = excluded."replaced"
+        "colorIdentity" = excluded."colorIdentity", "colors" = excluded."colors",
+        "manaValue" = excluded."manaValue", "replaced" = excluded."replaced"
       WHERE ("card".*) IS DISTINCT FROM (excluded.*)`;
     },
     // O padrão de 5 s é curto para um lote em disco lento. Menor que o prazo da trava.

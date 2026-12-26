@@ -5,7 +5,8 @@ import { forgetTheme } from "./theme-choice";
 
 /** `owner` diz de quem é o aparelho agora; só ele pode gravar uma cópia. */
 type Meta =
-  { key: "owner"; userId: string } | { key: "snapshot"; version: number; syncedAt: string };
+  | { key: "owner"; userId: string }
+  | ({ key: "snapshot" } & Pick<Snapshot, "version" | "syncedAt" | "subtypeNames">);
 
 const db = new Dexie("magic-collectools") as Dexie & {
   meta: Table<Meta, string>;
@@ -51,7 +52,7 @@ const LATE_MS = 60_000;
  * Troca a cópia inteira em uma transação: ou entra toda, ou a anterior continua. Se outra aba já
  * guardou uma mais nova, ela fica, e o resultado também é `true`.
  */
-export async function saveSnapshot({ version, userId, syncedAt, cards }: Snapshot) {
+export async function saveSnapshot({ version, userId, syncedAt, cards, subtypeNames }: Snapshot) {
   if (version !== SNAPSHOT_VERSION) return false;
 
   return db.transaction("rw", db.meta, db.cards, async () => {
@@ -63,7 +64,7 @@ export async function saveSnapshot({ version, userId, syncedAt, cards }: Snapsho
     }
     await db.cards.clear();
     await db.cards.bulkPut(cards);
-    await db.meta.put({ key: "snapshot", version, syncedAt });
+    await db.meta.put({ key: "snapshot", version, syncedAt, subtypeNames });
     return true;
   });
 }
@@ -72,6 +73,7 @@ export async function readSnapshot() {
   return db.transaction("r", db.meta, db.cards, async () => {
     const meta = await db.meta.get("snapshot");
     if (meta?.key !== "snapshot" || meta.version !== SNAPSHOT_VERSION) return null;
-    return { syncedAt: meta.syncedAt, cards: await db.cards.toArray() };
+    const { syncedAt, subtypeNames } = meta;
+    return { syncedAt, subtypeNames, cards: await db.cards.toArray() };
   });
 }

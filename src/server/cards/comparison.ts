@@ -6,22 +6,21 @@ import type { Card } from "@/generated/prisma/client";
 import { pickImages, type CardImages } from "@/lib/card-image";
 import { COMPARISON_MAX, type CardFace } from "@/lib/cards";
 
-import { allocationSelect, sumByDeck, type DeckCopies } from "../collection/allocations";
+import { findOwned, type OwnedCopies } from "../collection/allocations";
 import { getDb } from "../db";
 
 /** A carta em um dos idiomas. */
 export type CardSide = CardImages & { name: string; faces: CardFace[] };
 
-export type ComparedCard = {
+export type ComparedCard = OwnedCopies & {
   /** O `scryfall_id` recebido, para o endereço da comparação não mudar. */
   id: string;
   oracleId: string;
+  /** Edição e número da impressão recebida. */
+  printing: { setCode: string; collectorNumber: string };
   /** Nulo se nenhuma impressão tiver o texto em português. */
   pt: CardSide | null;
   en: CardSide;
-  /** Cópias da pessoa, somando todas as edições. */
-  owned: number;
-  decks: DeckCopies[];
 };
 
 const isId = (id: string) => z.guid().safeParse(id).success;
@@ -45,45 +44,44 @@ export async function getComparison(
   if (chosen.length === 0) return { cards: [], ignored };
 
   const oracleIds = chosen.map(({ oracleId }) => oracleId);
-  const [printings, items, outside] = await Promise.all([
+  const [printings, owned] = await Promise.all([
     getDb().card.findMany({
       where: { oracleId: { in: oracleIds }, lang: { in: ["pt", "en"] }, replaced: false },
       orderBy: [{ releasedAt: "desc" }, { setCode: "asc" }, { collectorNumber: "asc" }],
     }),
-    getDb().collectionItem.findMany({
-      where: { userId, card: { oracleId: { in: oracleIds } } },
-      select: {
-        quantity: true,
-        card: { select: { oracleId: true } },
-        allocations: {
-          where: { deck: { userId } },
-          select: allocationSelect,
-        },
-      },
-    }),
-    getDb().outsideCard.findMany({
-      where: { deck: { userId }, card: { oracleId: { in: oracleIds } } },
-      select: { ...allocationSelect, card: { select: { oracleId: true } } },
-    }),
+    findOwned(userId, oracleIds),
   ]);
 
-  const cards = chosen.map((card) => {
-    const own = items.filter((item) => item.card.oracleId === card.oracleId);
-    return {
-      id: card.id,
-      oracleId: card.oracleId,
-      ...toSides(
-        card,
-        printings.filter(({ oracleId }) => oracleId === card.oracleId),
-      ),
-      owned: own.reduce((sum, { quantity }) => sum + quantity, 0),
-      decks: sumByDeck([
-        ...own.flatMap(({ allocations }) => allocations),
-        ...outside.filter((one) => one.card.oracleId === card.oracleId),
-      ]),
-    };
-  });
+  const cards = chosen.map((card) => ({
+    id: card.id,
+    oracleId: card.oracleId,
+    printing: { setCode: card.setCode, collectorNumber: card.collectorNumber },
+    ...toSides(
+      card,
+      printings.filter(({ oracleId }) => oracleId === card.oracleId),
+    ),
+    ...owned(card.oracleId),
+  }));
   return { cards, ignored };
+}
+
+/**
+ * Uma carta, com os mesmos dados da comparação e a imagem da impressão pedida; sem ela, a da edição
+ * mais nova. Nulo se a carta não existe.
+ */
+export async function getCard(userId: string, oracleId: string, printingId?: string | null) {
+  if (!isId(oracleId)) return null;
+  const asked =
+    printingId && isId(printingId)
+      ? await getDb().card.findFirst({ where: { id: printingId, oracleId } })
+      : null;
+  const card =
+    asked ??
+    (await getDb().card.findFirst({
+      where: { oracleId, replaced: false },
+      orderBy: { releasedAt: "desc" },
+    }));
+  return card && (await getComparison(userId, [card.id])).cards[0]!;
 }
 
 /** `printings` são as impressões da carta em português e em inglês, da mais nova para a mais antiga. */

@@ -18,7 +18,7 @@ import {
 } from "./account-steps";
 import { APPEARANCES, expect, test as base } from "./fixtures";
 
-const { App, Collection, Header, Offline } = messages;
+const { App, CardFilters, Collection, Header, Mana, Offline, Search } = messages;
 
 /** Servidor de imagens de mentira, em outra origem, como o do Scryfall. */
 type Images = {
@@ -66,6 +66,11 @@ async function useSampleCards(context: BrowserContext, imageUrl: (name: string) 
     imageUrl: imageUrl(id),
     imageBackUrl: null,
     englishText: [],
+    typeLine: null,
+    colors: [],
+    colorIdentity: [],
+    manaValue: 0,
+    rarity: "common",
     addedAt: "2026-12-21T12:00:00.000Z",
   });
   await context.route("**/api/colecao", async (route) => {
@@ -313,10 +318,11 @@ test("carta adicionada aparece sem rede logo depois", async ({ page, context, im
   await useRealCards(context, images.url);
   await enterAsNewPerson(page);
   await appInstalled(page);
-  await page.goto("/colecao/adicionar");
+  await page.goto("/buscar");
   await expect(page.getByText(/^Coleção disponível sem internet/)).toBeVisible();
-  await page.getByLabel(Collection.addCard.search).fill("anel");
-  await page.getByRole("button", { name: "Anel Solar" }).click();
+  await page.getByLabel(Search.name).fill("anel");
+  await page.getByRole("button", { name: /Anel Solar/ }).click();
+  await page.getByRole("button", { name: Search.card.add }).click();
   await page.getByRole("button", { name: Collection.addCard.submit, exact: true }).click();
   await expect(page.getByText(imagesReady(1, 1))).toBeVisible();
 
@@ -326,6 +332,76 @@ test("carta adicionada aparece sem rede logo depois", async ({ page, context, im
   await expect(page).toHaveURL("/offline");
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("listitem").getByRole("img", { name: "Anel Solar" })).toBeVisible();
+});
+
+test("sem rede, os filtros trazem as mesmas cartas que Minha coleção (REQ-BUS-05)", async ({
+  page,
+  context,
+  images,
+}) => {
+  await useRealCards(context, images.url);
+  const { email } = await enterAsNewPerson(page);
+  await giveItems(email, [
+    { card: "dragon" },
+    { card: "dragonDuo" },
+    { card: "mossBear" },
+    { card: "redGolem" },
+    { card: "bolt" },
+    { card: "forest" },
+  ]);
+  const type = (on: Page) => on.getByRole("combobox", { name: CardFilters.type, exact: true });
+  const press = (on: Page, name: string) => on.getByRole("button", { name, exact: true }).click();
+  /** O que cada passo escolhe, e quantas cartas sobram. */
+  const steps: [(on: Page) => Promise<unknown>, number][] = [
+    [(on) => type(on).selectOption("creature"), 4],
+    [(on) => press(on, Mana.R), 2],
+    [(on) => press(on, CardFilters.modes.identity), 2],
+    [(on) => on.getByLabel(CardFilters.maxCost).fill("7"), 1],
+    [(on) => press(on, CardFilters.clear), 6],
+    [(on) => press(on, CardFilters.rarities.mythic), 1],
+    [(on) => press(on, CardFilters.clear), 6],
+    [
+      async (on) => {
+        const subtype = on.getByRole("combobox", { name: CardFilters.subtype, exact: true });
+        await subtype.fill("Dragão");
+        await subtype.press("Enter");
+      },
+      2,
+    ],
+  ];
+  const cards = (on: Page) => on.getByRole("main").getByRole("listitem");
+  async function run(on: Page) {
+    const toggle = on.getByRole("button", { name: "Filtros", exact: true });
+    if (await toggle.isVisible()) await toggle.click();
+    const names: string[][] = [];
+    for (const [step, count] of steps) {
+      await step(on);
+      await expect(cards(on)).toHaveCount(count);
+      const known = ["Ember", "Twin", "Moss", "Golem", "Lightning", "Forest"];
+      const texts = await cards(on).allInnerTexts();
+      names.push(texts.map((text) => known.filter((name) => text.includes(name)).join()));
+    }
+    return names;
+  }
+
+  await page.goto("/buscar?origem=colecao");
+  await expect(page.getByText(imagesReady(3, 3))).toBeVisible();
+  await appInstalled(page);
+  const online = await run(page);
+
+  // Com Buscar aberta, "Todas as cartas" diz que precisa de internet e leva à coleção do aparelho.
+  await page.goto("/buscar?nome=raio");
+  await expect(cards(page)).toHaveCount(1);
+  await context.setOffline(true);
+  await expect(page.getByText(Search.offline)).toBeVisible();
+  await expect(cards(page)).toHaveCount(0);
+  await page.getByRole("link", { name: Search.openOffline }).click();
+  await expect(page).toHaveURL("/offline");
+  await expect(cards(page)).toHaveCount(6);
+  expect(await run(page)).toEqual(online);
+
+  await page.goto("/buscar");
+  await expect(page).toHaveURL("/offline");
 });
 
 test("duas alterações seguidas deixam a cópia com a última", async ({ page, context, images }) => {

@@ -1,5 +1,7 @@
+import { filtersToParams, type CardFilters, type FilterOptions } from "@/lib/card-filters";
 import type { Snapshot } from "@/lib/offline/snapshot";
-import type { CardMatch, Printing } from "@/server/cards/search";
+import type { ComparedCard } from "@/server/cards/comparison";
+import type { OwnedMatch, Printing } from "@/server/cards/search";
 import type { ItemInput } from "@/server/collection/items";
 
 /** Avisa a página que a coleção mudou, para a cópia offline se atualizar. */
@@ -33,8 +35,27 @@ export async function change<T>(method: string, path: string, body?: object) {
 
 export const listCollection = () => call<Snapshot>("/api/colecao");
 
-export const searchCards = (name: string) =>
-  call<CardMatch[]>(`/api/cartas?${new URLSearchParams({ nome: name })}`);
+/** `page` começa em 1; cada uma continua a anterior. */
+export function searchCards({
+  name,
+  filters,
+  page = 1,
+}: {
+  name: string;
+  filters: CardFilters;
+  page?: number;
+}) {
+  const params = filtersToParams(filters);
+  if (name.trim()) params.set("nome", name);
+  if (page > 1) params.set("pagina", String(page));
+  return call<{ cards: OwnedMatch[]; total: number }>(`/api/cartas?${params}`);
+}
+
+/** Os dados de uma carta e o que a pessoa tem dela; a imagem é a da impressão `cardId`. */
+export const getCard = ({ oracleId, cardId }: { oracleId: string; cardId: string }) =>
+  call<ComparedCard>(`/api/cartas/${oracleId}?${new URLSearchParams({ impressao: cardId })}`);
+
+export const listFilterOptions = () => call<FilterOptions>("/api/cartas/filtros");
 
 export const listPrintings = (oracleId: string) =>
   call<Printing[]>(`/api/cartas/${oracleId}/impressoes`);

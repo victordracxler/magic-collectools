@@ -13,6 +13,9 @@ const COLUMNS =
 const RINGS =
   "@4xl:[&>li:nth-child(6n+4)]:col-start-5 @4xl:before:pointer-events-none @4xl:before:absolute @4xl:before:inset-y-0 @4xl:before:left-1/2 @4xl:before:w-3.5 @4xl:before:-translate-x-1/2 @4xl:before:bg-(image:--ring-upright) @4xl:before:[background-repeat:no-repeat_space]";
 
+/** Os bolsos de uma folha, em colunas; a folha precisa estar em um `@container`. */
+export const pocketGridClass = `relative grid gap-3 ${COLUMNS} ${RINGS}`;
+
 export function CollectionGrid({
   label,
   groups,
@@ -28,7 +31,7 @@ export function CollectionGrid({
   const t = useTranslations("Collection");
 
   return (
-    <ul aria-label={label} className={`relative grid gap-3 ${COLUMNS} ${RINGS}`}>
+    <ul aria-label={label} className={pocketGridClass}>
       {groups.map((group) => {
         const {
           items: [card],

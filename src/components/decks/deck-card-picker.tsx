@@ -4,19 +4,34 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { CardFilterPanel } from "@/components/cards/card-filters";
+import {
+  AllCardsStatus,
+  matchesOf,
+  MoreCards,
+  SearchStatus,
+} from "@/components/cards/search-results";
 import { useCardSearch } from "@/components/cards/use-card-search";
 import type { ItemValues } from "@/components/collection/item-fields";
 import { parseQuantity, QuantityField } from "@/components/collection/quantity-field";
 import { StepPanel, useCardLabels, useErrorText, type useSave } from "@/components/collection/ui";
 import { RequiresConnection } from "@/components/offline/connection-status";
-import { Button, buttonClass, optionClass } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { CardImage } from "@/components/ui/card-image";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
 import { Message } from "@/components/ui/message";
+import { ToggleGroup } from "@/components/ui/toggle-group";
+import {
+  collectionOptions,
+  invertedCost,
+  NO_FILTERS,
+  NO_OPTIONS,
+  type CardFilters,
+} from "@/lib/card-filters";
 import { smallImage } from "@/lib/card-image";
 import { listCollection, type Result, type StorageLocation } from "@/lib/collection-client";
-import { applyView, DEFAULT_VIEW, displayName } from "@/lib/collection-view";
+import { displayName, searchCollection } from "@/lib/collection-view";
 import { addCard } from "@/lib/deck-client";
 import { freeCopies, type Board } from "@/lib/decks";
 import type { OfflineCard, Snapshot } from "@/lib/offline/snapshot";
@@ -25,7 +40,7 @@ import type { DeckCardInput } from "@/server/decks/cards";
 
 import { AddWithCopy } from "./add-with-copy";
 import { useShortageText } from "./shortage";
-import { BoardToggle } from "./ui";
+import { AlsoCollect, BoardToggle } from "./ui";
 
 /** Linhas na tela de uma vez; para achar as outras, digita-se o nome. */
 const SHOWN = 50;
@@ -62,6 +77,7 @@ export function DeckCardPicker({
 }) {
   const t = useTranslations("Decks");
   const tCollection = useTranslations("Collection");
+  const tSearch = useTranslations("Search");
   const tOffline = useTranslations("Offline");
   const errorText = useErrorText();
   const shortageText = useShortageText();
@@ -70,6 +86,8 @@ export function DeckCardPicker({
   // Recarrega depois de cada carta, para as cópias livres continuarem certas.
   const [version, setVersion] = useState(0);
   const [name, setName] = useState("");
+  // Continuam depois de cada carta e ao trocar de origem.
+  const [filters, setFilters] = useState(NO_FILTERS);
   const [quantity, setQuantity] = useState("1");
   const [quantityError, setQuantityError] = useState<string>();
   const [board, setBoard] = useState<Board>("main");
@@ -93,9 +111,19 @@ export function DeckCardPicker({
     };
   }, [version]);
 
-  const cards = useMemo(
-    () => (collection?.ok ? applyView(collection.data.cards, { ...DEFAULT_VIEW, name }) : []),
-    [collection, name],
+  /** Nulo se a base ainda não tem os dados de um filtro. */
+  const found = useMemo(
+    () => (collection?.ok ? searchCollection(collection.data.cards, { name }, filters) : []),
+    [collection, name, filters],
+  );
+  const cards = found ?? [];
+
+  const own = useMemo(
+    () =>
+      collection?.ok
+        ? collectionOptions(collection.data.cards, collection.data.subtypeNames)
+        : NO_OPTIONS,
+    [collection],
   );
 
   const owned = useMemo(
@@ -155,27 +183,16 @@ export function DeckCardPicker({
   function searchStep() {
     return (
       <>
-        <div
-          role="group"
-          aria-label={t("picker.source")}
-          className="flex rounded-control border border-muted"
-        >
-          {SOURCES.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={option === source}
-              onClick={() => {
-                setSource(option);
-                setNotices([]);
-                setError(undefined);
-              }}
-              className={`${optionClass} flex-1`}
-            >
-              {t(`picker.${option}`)}
-            </button>
-          ))}
-        </div>
+        <ToggleGroup
+          label={t("picker.source")}
+          options={SOURCES.map((value) => ({ value, label: t(`picker.${value}`) }))}
+          value={source}
+          onValue={(value) => {
+            setSource(value);
+            setNotices([]);
+            setError(undefined);
+          }}
+        />
         {source === "collection" && collection && !collection.ok && (
           <>
             <Message role="alert">{errorText(collection.code, "SEARCH_FAILED")}</Message>
@@ -193,7 +210,7 @@ export function DeckCardPicker({
           <>
             <p className="font-semibold">{tCollection("empty")}</p>
             <p className="text-muted">{t("picker.emptyHint")}</p>
-            <Link href="/colecao/adicionar" className={buttonClass("outline")}>
+            <Link href="/buscar" className={buttonClass("outline")}>
               {t("picker.register")}
             </Link>
           </>
@@ -212,17 +229,12 @@ export function DeckCardPicker({
                 <BoardToggle value={board} onValue={setBoard} />
               </div>
             </div>
-            {source === "all" && (
-              <label className="flex min-h-11 w-fit items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={alsoCollect}
-                  onChange={(event) => setAlsoCollect(event.target.checked)}
-                  className="size-5 accent-accent"
-                />
-                {t("picker.alsoCollect")}
-              </label>
-            )}
+            {source === "all" && <AlsoCollect checked={alsoCollect} onChecked={setAlsoCollect} />}
+            <CardFilterPanel
+              filters={filters}
+              onChange={setFilters}
+              own={source === "collection" ? own : undefined}
+            />
             <TextField
               ref={search}
               type="search"
@@ -237,14 +249,27 @@ export function DeckCardPicker({
             </Message>
             <Message role="alert">{error}</Message>
             {source === "all" ? (
-              <FromAll name={name} owned={owned} disabled={save.busy} onPick={pickFromAll} />
+              <FromAll
+                name={name}
+                filters={filters}
+                owned={owned}
+                disabled={save.busy}
+                onPick={pickFromAll}
+              />
             ) : (
               <>
-                <p role="status" className="text-sm text-muted">
-                  {!collection && t("picker.loading")}
-                  {collection && cards.length === 0 && t("picker.none")}
-                  {cards.length > SHOWN && t("picker.first", { shown: SHOWN, total: cards.length })}
-                </p>
+                <SearchStatus>
+                  {!collection
+                    ? t("picker.loading")
+                    : invertedCost(filters)
+                      ? tSearch("fixCost")
+                      : !found
+                        ? tCollection("errors.FILTERS_NOT_READY")
+                        : found.length === 0
+                          ? t("picker.none")
+                          : found.length > SHOWN &&
+                            t("picker.first", { shown: SHOWN, total: found.length })}
+                </SearchStatus>
                 <RequiresConnection>
                   <Results
                     cards={cards.slice(0, SHOWN)}
@@ -278,6 +303,7 @@ export function DeckCardPicker({
             <AddWithCopy
               deckId={deckId}
               match={copying}
+              set={filters.set}
               start={copyValues}
               startBoard={board}
               locations={locations}
@@ -311,32 +337,27 @@ export function DeckCardPicker({
 
 function FromAll({
   name,
+  filters,
   owned,
   disabled,
   onPick,
 }: {
   name: string;
+  filters: CardFilters;
   /** Os itens da coleção, por carta. */
   owned: Map<string, OfflineCard[]>;
   disabled: boolean;
   onPick: (match: CardMatch) => void;
 }) {
   const t = useTranslations("Decks.picker");
-  const tSearch = useTranslations("Collection.addCard");
-  const errorText = useErrorText();
-  const { short, state } = useCardSearch(name);
-  const matches = !short && state.kind === "found" ? state.matches : [];
+  const search = useCardSearch(name, filters);
+  const matches = matchesOf(search, filters);
   return (
     <>
-      <p role="status" className="text-sm text-muted">
-        {short && tSearch("hint")}
-        {!short && state.kind === "searching" && tSearch("searching")}
-        {!short && state.kind === "failed" && errorText(state.code, "SEARCH_FAILED")}
-        {!short && state.kind === "found" && matches.length === 0 && tSearch("none")}
-      </p>
+      <AllCardsStatus search={search} filters={filters} />
       <RequiresConnection>
         {matches.length > 0 && (
-          <ul aria-label={t("resultsAll")} className="divide-y divide-line">
+          <ul data-results aria-label={t("resultsAll")} className="divide-y divide-line">
             {matches.map((match) => {
               const copies = (owned.get(match.oracleId) ?? []).reduce(
                 (sum, { quantity }) => sum + quantity,
@@ -357,6 +378,7 @@ function FromAll({
           </ul>
         )}
       </RequiresConnection>
+      {matches.length > 0 && <MoreCards search={search} />}
     </>
   );
 }

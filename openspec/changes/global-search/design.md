@@ -69,8 +69,8 @@ incompleto sem aviso.
 
 ### 2. Uma consulta para nome e filtros
 
-`GET /api/cartas` passa a aceitar os filtros, todos opcionais, e a devolver `{ cards, total }`, em páginas de 60. Exige ao menos
-um filtro ou 3 letras do nome.
+`GET /api/cartas` passa a aceitar os filtros, todos opcionais, e a devolver `{ cards, total }`, em páginas de 60. Exige 3 letras do
+nome ou, sem nome, ao menos um filtro.
 
 | Filtro | Regra |
 |---|---|
@@ -178,6 +178,22 @@ Buscar já aberta e a conexão perdida, "Todas as cartas" diz que precisa de int
 - **Ponta a ponta:** Buscar no PC e no celular, cadastro em sequência, deck pelas três formas, as duas janelas e a tela sem
   internet.
 - **Base real:** os tempos da tabela acima, com o servidor recém-iniciado e aquecido.
+
+### 11. Detalhes decididos na implementação (26/12/2026)
+
+- **Mínimo de 3 letras também com filtros,** pedido pelo dono do projeto em 26/12/2026. Antes, um filtro dispensava o mínimo, e
+  uma ou duas letras com um filtro amplo levavam cerca de 0,4 s. Sem nome, os filtros continuam bastando. "Minha coleção" não
+  muda, porque filtra no próprio aparelho.
+- **Raridades oferecidas:** comum, incomum, rara, mítica e especial. O Scryfall também tem "bonus", que nenhuma carta em papel da
+  base usa.
+- **Endereço parado durante uma atualização.** Mudar o endereço enquanto `router.refresh()` busca dados faz o Next descartá-los.
+  Buscar espera a atualização terminar; sem isso, a segunda de duas cartas salvas em sequência podia não aparecer em "Minha
+  coleção".
+- **`GET /api/cartas/<oracleId>`** devolve também a edição da imagem, para a janela já escolher a do filtro quando há mais de uma
+  versão da carta nela.
+- **O índice das impressões em inglês foi necessário.** Com o banco frio, a busca só com filtros levava 1,2 s; com ele, 71 ms.
+  Traz junto as colunas que os filtros leem e fica só na migration, porque o Prisma não o descreve.
+- **Um só formulário de cópia,** `copy-form.tsx`, serve ao cadastro pela busca e a "Adicionar também à minha coleção".
 
 ## Risks / Trade-offs
 

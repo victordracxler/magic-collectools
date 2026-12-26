@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import { optionClass } from "@/components/ui/button";
+import { ToggleGroup } from "@/components/ui/toggle-group";
 import { deckSize } from "@/lib/deck-rules";
 import { BOARDS, isListed, type Board } from "@/lib/decks";
 
@@ -36,22 +36,33 @@ export function DeckSize({ format, count }: { format: string; count: number }) {
 export function BoardToggle({ value, onValue }: { value: Board; onValue: (board: Board) => void }) {
   const t = useTranslations("Decks.boards");
   return (
-    <div
-      role="group"
-      aria-label={t("label")}
-      className="flex rounded-control border border-muted bg-sheet"
-    >
-      {BOARDS.map((board) => (
-        <button
-          key={board}
-          type="button"
-          aria-pressed={board === value}
-          onClick={() => onValue(board)}
-          className={`${optionClass} flex-1`}
-        >
-          {t(board)}
-        </button>
-      ))}
-    </div>
+    <ToggleGroup
+      label={t("label")}
+      options={BOARDS.map((board) => ({ value: board, label: t(board) }))}
+      value={value}
+      onValue={onValue}
+    />
+  );
+}
+
+/** Cadastrar a carta também na coleção, em vez de só no deck (REQ-DEC-16). */
+export function AlsoCollect({
+  checked,
+  onChecked,
+}: {
+  checked: boolean;
+  onChecked: (checked: boolean) => void;
+}) {
+  const t = useTranslations("Decks.picker");
+  return (
+    <label className="flex min-h-11 w-fit items-center gap-3">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChecked(event.target.checked)}
+        className="size-5 accent-accent"
+      />
+      {t("alsoCollect")}
+    </label>
   );
 }

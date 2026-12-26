@@ -1,3 +1,4 @@
+import { lacksData, matchesFilters, type CardFilters } from "./card-filters";
 import { CONDITIONS, FINISHES } from "./cards";
 import type { OfflineCard } from "./offline/snapshot";
 import { normalizeText } from "./search";
@@ -106,6 +107,21 @@ export function applyView(cards: OfflineCard[], view: CollectionView): OfflineCa
         [card.name, card.printedName ?? ""].some((text) => normalizeText(text).includes(name)),
     )
     .sort((a, b) => sign * order(a, b) || compareCards(a, b));
+}
+
+/**
+ * Itens da coleção pelo nome e pelos filtros da busca (REQ-BUS-04). Nulo se faltam na base os dados de
+ * um filtro em uso: o resultado sairia incompleto.
+ */
+export function searchCollection(
+  cards: OfflineCard[],
+  view: Partial<CollectionView>,
+  filters: CardFilters,
+): OfflineCard[] | null {
+  if (lacksData(cards, filters)) return null;
+  return applyView(cards, { ...DEFAULT_VIEW, ...view }).filter((card) =>
+    matchesFilters(card, filters),
+  );
 }
 
 /** Os itens de uma mesma carta, na ordem em que apareceriam sozinhos. */
