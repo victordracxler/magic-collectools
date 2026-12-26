@@ -9,7 +9,7 @@
 
 ## 2. Exportação
 
-- [ ] 2.1 Exportação CSV/JSON da coleção (todos os atributos) e dos decks (formato, comandantes e alocações, com o sideboard identificado).
+- [ ] 2.1 Exportação CSV/JSON da coleção (todos os atributos) e dos decks (formato, comandantes e alocações, com o sideboard e as cartas de fora da coleção identificados).
 - [ ] 2.2 Validar que a exportação pode ser reimportada sem perda de atributos (CA-IMP-03).
 - [ ] 2.3 Validar que a exportação não contém senhas, credenciais ou dados de outros usuários.
 - [ ] 2.4 Acrescentar "Importar e exportar" à navegação do PC e a "Mais" no celular, em `src/lib/navigation.ts`, criado na `interface-foundation` (REQ-IFC-01 e REQ-PLA-13). Verificar: no PC e no celular, a entrada abre a tela de importação e exportação.
