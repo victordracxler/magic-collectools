@@ -151,7 +151,7 @@ cp .env.example .env
 
 Abra o arquivo e preencha os dois campos marcados com `PREENCHA`, `POSTGRES_PASSWORD` e `BETTER_AUTH_SECRET`; ele sugere como gerar cada valor. Nunca commite o `.env`.
 
-**Base de cartas:** na primeira vez que sobe, o app baixa do Scryfall os dados de todas as cartas (cerca de 220 MB) e leva alguns minutos para gravá-los. Até lá, a tela de adicionar mostra "Preparando a base de cartas". Depois, ela é atualizada a cada semana. Para não baixar nada, use `CARDS_SYNC=off` no `.env`; sem a base, não dá para adicionar cartas.
+**Base de cartas:** na primeira vez que sobe, o app baixa do Scryfall os dados de todas as cartas (cerca de 220 MB) e leva alguns minutos para gravá-los. Até lá, a tela Buscar mostra "Preparando a base de cartas". Depois, ela é atualizada a cada semana. Para não baixar nada, use `CARDS_SYNC=off` no `.env`; sem a base, não dá para adicionar cartas.
 
 ### Durante o desenvolvimento
 
