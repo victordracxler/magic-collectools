@@ -259,13 +259,14 @@ sideboard, por último. Cada carta SHALL aparecer em um só grupo. O sistema SHA
 
 ### Requirement: Adicionar cartas a partir do deck ou da carta [MVP]
 
-O sistema SHALL permitir adicionar cartas a um deck por dois caminhos: na página do deck, buscando na coleção ou em todas
-as cartas e adicionando várias em sequência; e no detalhe de uma carta da coleção, escolhendo o deck. Nos dois, o usuário
+O sistema SHALL permitir adicionar cartas a um deck por três caminhos: na página do deck, buscando na coleção ou em todas
+as cartas, com os filtros da busca global (REQ-BUS-02), e adicionando várias em sequência; no detalhe de uma carta da
+coleção, escolhendo o deck; e a partir de um resultado da busca global (REQ-BUS-03). Em todos, o usuário
 informa a quantidade e se a carta vai para as principais ou para o sideboard. Para as cartas da coleção, vê quantas cópias
 estão livres. WHEN a carta já está naquela parte do deck, THEN as quantidades se somam.
 
 - **ID:** REQ-DEC-13
-- **Rastreabilidade:** HU-DEC-03 · RN-DEC-03 · decisões do dono do projeto em 25/12/2026
+- **Rastreabilidade:** HU-DEC-03 · RN-DEC-03 · decisões do dono do projeto em 25/12/2026 e 26/12/2026
 
 #### Scenario: Várias em sequência
 
@@ -290,6 +291,12 @@ estão livres. WHEN a carta já está naquela parte do deck, THEN as quantidades
 - **Dado** um usuário sem Forest na coleção
 - **Quando** ele busca "forest" em todas as cartas e adiciona 30
 - **Então** o deck passa a ter 30 Forest, e a coleção não muda
+
+#### Scenario: Filtrar na página do deck
+
+- **Dado** um usuário na busca da página de um deck, em todas as cartas
+- **Quando** ele filtra por criatura e custo até 2, sem digitar um nome
+- **Então** vê as cartas que atendem aos dois filtros e pode adicioná-las ao deck
 
 ### Requirement: Mostrar se o deck segue o formato, sem bloquear [MVP]
 

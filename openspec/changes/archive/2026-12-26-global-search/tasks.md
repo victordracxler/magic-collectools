@@ -160,5 +160,6 @@
     | REQ-CMP-06 | Filtrar as candidatas | `comparison`: filtra nas duas origens |
     | REQ-COL-01 | Adicionar carta completa | `search`: em sequência |
     | REQ-COL-01 | Nome em outro idioma; foto no resultado; ampliar a foto | `search`, um teste para cada |
-- [ ] 6.3 O dono do projeto cadastra três cartas seguidas por Buscar, monta parte de um deck com os filtros e filtra a coleção sem internet, no PC e no celular. Verificar: resultado e data registrados aqui.
-  - PC: testado pelo dono do projeto em 26/12/2026 e aprovado para seguir. Falta o celular.
+- [x] 6.3 O dono do projeto cadastra três cartas seguidas por Buscar, monta parte de um deck com os filtros e filtra a coleção sem internet, no PC e no celular. Verificar: resultado e data registrados aqui.
+  - PC: testado pelo dono do projeto em 26/12/2026 e aprovado para seguir.
+  - Celular: testado pelo dono do projeto em 26/12/2026, com tudo certo.
