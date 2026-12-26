@@ -124,12 +124,17 @@ model Card {
   /// Letras das cores, vazia se a carta não tem cor. Só vale quando há `legalities`: o Prisma lê a
   /// lista nula como vazia.
   colorIdentity   String[]
+  /// Letras das cores da carta, somando as faces. Só vale quando há `manaValue`, pelo mesmo motivo.
+  colors          String[]
+  /// Valor de mana, com casas decimais: há cartas de custo ½. Nulo até a base ser recarregada.
+  manaValue       Float?
   /// O Scryfall passou a usar outro registro para esta impressão.
   replaced        Boolean          @default(false)
   items           CollectionItem[]
   outside         OutsideCard[]
 
-  // A migration traz também um índice único em edição, número e idioma, que ignora as substituídas.
+  // As migrations trazem também um índice único em edição, número e idioma, que ignora as substituídas,
+  // e outro só com as cartas em inglês, para a busca com filtros.
   @@index([oracleId])
   @@index([search(ops: raw("gin_trgm_ops"))], type: Gin)
   @@map("card")

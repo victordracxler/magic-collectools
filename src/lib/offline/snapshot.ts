@@ -1,7 +1,7 @@
 // Contrato entre a API e a cópia da coleção guardada no aparelho.
 
 /** Aumente ao mudar o formato: cópias de outra versão são ignoradas até sincronizar de novo. */
-export const SNAPSHOT_VERSION = 3;
+export const SNAPSHOT_VERSION = 4;
 
 export const IMAGE_CACHE = "imagens-das-cartas";
 
@@ -28,6 +28,14 @@ export type OfflineCard = {
   imageBackUrl: string | null;
   /** Texto de cada face que tem um, sempre em inglês. */
   englishText: { name: string; text: string }[];
+  /** Tipo em inglês; com os quatro seguintes, é o que os filtros da busca leem. */
+  typeLine: string | null;
+  /** Letras das cores. Nulo se a base ainda não tem o dado, como nos dois seguintes. */
+  colors: string[] | null;
+  colorIdentity: string[] | null;
+  manaValue: number | null;
+  /** A da impressão do item. */
+  rarity: string;
   /** Data e hora de inclusão, em ISO 8601. */
   addedAt: string;
 };
@@ -38,4 +46,6 @@ export type Snapshot = {
   /** Data e hora da cópia, em ISO 8601. */
   syncedAt: string;
   cards: OfflineCard[];
+  /** Nome em português dos subtipos destas cartas, pelo nome em inglês; só os que a base traduz. */
+  subtypeNames: Record<string, string>;
 };

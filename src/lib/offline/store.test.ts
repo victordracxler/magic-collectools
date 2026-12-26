@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 
+import Dexie from "dexie";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SNAPSHOT_VERSION, type OfflineCard, type Snapshot } from "./snapshot";
@@ -24,6 +25,11 @@ const card = (id: string, name = `Carta ${id}`): OfflineCard => ({
   imageUrl: null,
   imageBackUrl: null,
   englishText: [],
+  typeLine: "Creature — Dragon",
+  colors: ["R"],
+  colorIdentity: ["R"],
+  manaValue: 6,
+  rarity: "rare",
   addedAt: "2026-12-21T12:00:00.000Z",
 });
 
@@ -32,6 +38,7 @@ const snapshot = (cards: OfflineCard[], userId = "ana"): Snapshot => ({
   userId,
   syncedAt: "2026-12-21T12:00:00.000Z",
   cards,
+  subtypeNames: { Dragon: "Dragão" },
 });
 
 const savedIds = async () => (await readSnapshot())?.cards.map(({ id }) => id);
@@ -73,6 +80,27 @@ describe("cópia da coleção no aparelho", () => {
     // Uma diferença grande é relógio do servidor corrigido, e não atraso.
     await saveSnapshot(at("2026-12-21T10:00:00.000Z", "depois do acerto"));
     expect(await savedIds()).toEqual(["depois do acerto"]);
+  });
+
+  it("guarda os dados dos filtros e o nome dos subtipos em português (REQ-BUS-05)", async () => {
+    await saveSnapshot(snapshot([card("1")]));
+
+    expect(await readSnapshot()).toMatchObject({
+      cards: [{ typeLine: "Creature — Dragon", colors: ["R"], manaValue: 6, rarity: "rare" }],
+      subtypeNames: { Dragon: "Dragão" },
+    });
+  });
+
+  it("ignora a cópia que uma versão anterior do app deixou, até sincronizar", async () => {
+    await saveSnapshot(snapshot([card("1")]));
+    const raw = new Dexie("magic-collectools");
+    await raw.open();
+    await raw.table("meta").update("snapshot", { version: SNAPSHOT_VERSION - 1 });
+    raw.close();
+    expect(await readSnapshot()).toBeNull();
+
+    await saveSnapshot(snapshot([card("2")]));
+    expect(await savedIds()).toEqual(["2"]);
   });
 
   it("recusa uma cópia de outra versão", async () => {

@@ -88,6 +88,12 @@ export async function listItems(
       decks: sumByDeck(item.allocations),
       ...pickImages(own, card),
       englishText: toText(card.lang === "en" ? card.faces : otherFaces.get(card.oracleId)),
+      typeLine: card.typeLine,
+      // O Prisma lê a lista nula como vazia, que é o mesmo que uma carta sem cor.
+      colors: card.manaValue === null ? null : card.colors,
+      colorIdentity: card.legalities === null ? null : card.colorIdentity,
+      manaValue: card.manaValue,
+      rarity: card.rarity,
       addedAt: item.createdAt.toISOString(),
     };
   });

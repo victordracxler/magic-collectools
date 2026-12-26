@@ -26,6 +26,8 @@ export type CardRow = {
   /** Só os formatos do app. */
   legalities: Partial<Record<Format, Legality>>;
   colorIdentity: string[];
+  colors: string[];
+  manaValue: number;
 };
 
 type RawFace = {
@@ -41,6 +43,8 @@ type RawFace = {
   toughness?: string;
   loyalty?: string;
   defense?: string;
+  colors?: string[];
+  cmc?: number;
   image_uris?: { normal: string };
 };
 
@@ -105,11 +109,19 @@ export function parseCard(line: string): CardRow | null {
         : null,
     legalities: card.legalities && pickFormats(card.legalities),
     colorIdentity: card.color_identity,
+    colors: card.colors ?? sumColors(faces),
+    manaValue: card.cmc ?? front?.cmc,
   };
   const missing = Object.entries(row).find(([, value]) => value === undefined);
   if (missing) throw new Error(`Carta do Scryfall sem ${missing[0]}: ${card.id}`);
-  return row;
+  return row as CardRow;
 }
+
+/** Uma carta com uma face azul e outra vermelha é das duas cores. */
+const sumColors = (faces: RawFace[]) =>
+  faces.some(({ colors }) => colors)
+    ? [...new Set(faces.flatMap(({ colors }) => colors ?? []))].sort()
+    : undefined;
 
 const pickFormats = (legalities: Record<string, Legality>) =>
   Object.fromEntries(

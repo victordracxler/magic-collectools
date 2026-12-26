@@ -34,7 +34,9 @@
       "vintage": "legal",
       "commander": "legal",
       "brawl": "not_legal"
-    }
+    },
+    "cmc": 4,
+    "colors": ["U"]
   },
   "duasFaces": {
     "id": "aacc4102-7867-46e6-9d2a-82184b11f765",
@@ -64,7 +66,8 @@
         "toughness": "1",
         "image_uris": {
           "normal": "https://cards.scryfall.io/normal/front/a/a/aacc4102-7867-46e6-9d2a-82184b11f765.jpg?1782988185"
-        }
+        },
+        "colors": ["U"]
       },
       {
         "name": "Insectile Aberration",
@@ -78,7 +81,8 @@
         "toughness": "2",
         "image_uris": {
           "normal": "https://cards.scryfall.io/normal/back/a/a/aacc4102-7867-46e6-9d2a-82184b11f765.jpg?1782988185"
-        }
+        },
+        "colors": ["U"]
       }
     ],
     "color_identity": ["U"],
@@ -91,7 +95,8 @@
       "vintage": "legal",
       "commander": "legal",
       "brawl": "legal"
-    }
+    },
+    "cmc": 1
   },
   "aventura": {
     "id": "b2ac809d-de9e-46b1-9b7b-87c468cd0d11",
@@ -146,7 +151,9 @@
       "vintage": "legal",
       "commander": "legal",
       "brawl": "legal"
-    }
+    },
+    "cmc": 3,
+    "colors": ["R"]
   },
   "semImagem": {
     "id": "2ac9fcba-0e61-4cdc-893c-3a63f324b1f6",
@@ -181,7 +188,9 @@
       "vintage": "legal",
       "commander": "legal",
       "brawl": "not_legal"
-    }
+    },
+    "cmc": 0,
+    "colors": []
   },
   "estrela": {
     "id": "5aa90ab6-2686-4462-8725-5d4370c05437",
@@ -215,7 +224,9 @@
       "vintage": "not_legal",
       "commander": "not_legal",
       "brawl": "not_legal"
-    }
+    },
+    "cmc": 2,
+    "colors": ["U"]
   },
   "digital": {
     "id": "8d80663b-ea3f-4f7a-bff1-8fde04c05bce",
@@ -249,7 +260,9 @@
       "vintage": "legal",
       "commander": "legal",
       "brawl": "not_legal"
-    }
+    },
+    "cmc": 5,
+    "colors": ["W"]
   },
   "japones": {
     "id": "e617c65e-aeff-43a3-b689-89ef8308bdf9",
@@ -286,7 +299,9 @@
       "vintage": "legal",
       "commander": "legal",
       "brawl": "not_legal"
-    }
+    },
+    "cmc": 4,
+    "colors": ["U"]
   },
   "asterisco": {
     "id": "1cfdd410-391b-4b71-8139-f5a30653097a",
@@ -320,7 +335,9 @@
       "vintage": "legal",
       "commander": "legal",
       "brawl": "legal"
-    }
+    },
+    "cmc": 2,
+    "colors": ["G"]
   },
   "reversivel": {
     "id": "6adadbc9-4a08-4c1d-adf7-edee73799d9e",
@@ -347,7 +364,9 @@
         "toughness": "2",
         "image_uris": {
           "normal": "https://cards.scryfall.io/normal/front/6/a/6adadbc9-4a08-4c1d-adf7-edee73799d9e.jpg?1783913089"
-        }
+        },
+        "cmc": 4,
+        "colors": ["G", "U"]
       },
       {
         "oracle_id": "12a6cad9-eb42-43bd-9e68-aaf862cd83db",
@@ -360,7 +379,9 @@
         "toughness": "2",
         "image_uris": {
           "normal": "https://cards.scryfall.io/normal/back/6/a/6adadbc9-4a08-4c1d-adf7-edee73799d9e.jpg?1783913089"
-        }
+        },
+        "cmc": 4,
+        "colors": ["G", "U"]
       }
     ],
     "color_identity": ["G", "U"],
@@ -409,7 +430,9 @@
       "vintage": "legal",
       "commander": "legal",
       "brawl": "legal"
-    }
+    },
+    "cmc": 4,
+    "colors": ["G", "W"]
   },
   "etched": {
     "id": "de313e48-4e68-48ea-973e-37aef5b9c1d0",
@@ -443,6 +466,8 @@
       "vintage": "legal",
       "commander": "legal",
       "brawl": "not_legal"
-    }
+    },
+    "cmc": 5,
+    "colors": ["B", "R", "U"]
   }
 }

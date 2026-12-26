@@ -47,6 +47,8 @@ describe("parseCard", () => {
         pauper: "banned",
       },
       colorIdentity: ["U"],
+      colors: ["U"],
+      manaValue: 4,
     });
   });
 
@@ -60,7 +62,30 @@ describe("parseCard", () => {
     expect(parse(cards.reversivel)?.colorIdentity).toEqual(["G", "U"]);
   });
 
-  it.each(["legalities", "color_identity"])("recusa uma carta sem %s", (field) => {
+  it("a cor vem da carta ou, se só as faces a têm, da soma delas (REQ-BUS-02)", () => {
+    expect(parse({ ...cards.comum, color_identity: ["U", "R"] })?.colors).toEqual(["U"]);
+    // Sem custo e colorida, como Ancestral Vision: a cor não sai dos símbolos.
+    expect(parse({ ...cards.comum, mana_cost: "", cmc: 0 })?.colors).toEqual(["U"]);
+    const [front, back] = cards.duasFaces.card_faces;
+    const faces = (...colors: string[][]) => ({
+      ...cards.duasFaces,
+      card_faces: [
+        { ...front, colors: colors[0] },
+        { ...back, colors: colors[1] },
+      ],
+    });
+    expect(parse(faces(["U"], ["R"]))?.colors).toEqual(["R", "U"]);
+    expect(parse(faces(["U"], ["U"]))?.colors).toEqual(["U"]);
+    expect(parse(faces([], []))?.colors).toEqual([]);
+  });
+
+  it("o valor de mana é o da carta e, nas reversíveis, o da primeira face (REQ-BUS-02)", () => {
+    expect(parse(cards.reversivel)?.manaValue).toBe(4);
+    expect(parse(cards.semImagem)?.manaValue).toBe(0);
+    expect(parse({ ...cards.comum, cmc: 0.5 })?.manaValue).toBe(0.5);
+  });
+
+  it.each(["legalities", "color_identity", "colors", "cmc"])("recusa uma carta sem %s", (field) => {
     expect(() => parse({ ...cards.comum, [field]: undefined })).toThrow(/sem/);
   });
 

@@ -593,7 +593,14 @@ describe("coleção completa", () => {
     addItem(userId, { cardId, quantity: 1, finish: "nonfoil", language: "pt", ...changes });
 
   it("traz os dados do idioma da cópia e, sem imagem nele, a imagem em inglês", async () => {
-    const english = await newCard({ imageUrl: url("en") });
+    const english = await newCard({
+      imageUrl: url("en"),
+      typeLine: "Instant",
+      colors: ["R"],
+      manaValue: 1,
+      legalities: {},
+      colorIdentity: ["R"],
+    });
     const portuguese = await newCard({ lang: "pt", printedName: "Raio" });
     const location = await createLocation(userId, "Pasta azul");
     const { id } = await add(english.id, { quantity: 4, locationId: location.id });
@@ -622,8 +629,21 @@ describe("coleção completa", () => {
         imageUrl: url("en"),
         imageBackUrl: null,
         englishText: [],
+        typeLine: "Instant",
+        colors: ["R"],
+        colorIdentity: ["R"],
+        manaValue: 1,
+        rarity: "uncommon",
         addedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
       },
+    ]);
+  });
+
+  it("diz que faltam os dados dos filtros enquanto a base não os tem (REQ-BUS-02)", async () => {
+    await add((await newCard()).id);
+
+    expect(await listItems(userId)).toMatchObject([
+      { colors: null, colorIdentity: null, manaValue: null },
     ]);
   });
 
@@ -678,7 +698,24 @@ describe("coleção completa", () => {
 
   it("é entregue pela API só ao dono, sem cache e sem falar em preço (CA-COL-03)", async () => {
     const { cookie, userId: owner } = await newSession();
-    const { id: cardId } = await newCard();
+    const dragon = { typeLine: "Creature — Dragon" };
+    const { id: cardId } = await newCard(dragon);
+    await newCard({
+      ...dragon,
+      lang: "pt",
+      printedName: "Raio",
+      faces: [{ name: "Raio", typeLine: "Criatura — Dragão" }],
+    });
+    // Um subtipo que não está na coleção não vai junto.
+    await newCard({
+      lang: "pt",
+      printedName: "Elfo",
+      collectorNumber: "118",
+      typeLine: "Creature — Elf",
+      faces: [{ name: "Elfo", typeLine: "Criatura — Elfo" }],
+    });
+    await getDb().cardSync.deleteMany();
+    await getDb().cardSync.create({ data: { loadedAt: new Date() } });
     await add(cardId);
     const mine = await addItem(owner, { cardId, quantity: 1, finish: "foil", language: "en" });
 
@@ -688,9 +725,12 @@ describe("coleção completa", () => {
 
     expect(response.headers.get("cache-control")).toBe("no-store");
     const snapshot = await response.json();
-    expect(snapshot).toMatchObject({ version: 3, userId: owner, cards: [{ id: mine.id }] });
+    expect(snapshot).toMatchObject({ version: 4, userId: owner, cards: [{ id: mine.id }] });
+    expect(snapshot.subtypeNames).toEqual({ Dragon: "Dragão" });
     expect(snapshot.cards).toHaveLength(1);
-    for (const key of [...Object.keys(snapshot), ...Object.keys(snapshot.cards[0])]) {
+    // O valor de mana é o custo na carta, e não um preço.
+    const keys = Object.keys(snapshot.cards[0]).filter((key) => key !== "manaValue");
+    for (const key of [...Object.keys(snapshot), ...keys]) {
       expect(key).not.toMatch(/price|cost|paid|value|preco|valor/i);
     }
   });

@@ -1,12 +1,16 @@
 import "server-only";
 
 import { Prisma, type Card } from "@/generated/prisma/client";
+import { countActive, NO_FILTERS, typeWord, type CardFilters } from "@/lib/card-filters";
 import { FINISHES, LANGUAGES } from "@/lib/cards";
 import { normalizeText } from "@/lib/search";
 
+import { findOwned, type OwnedCopies } from "../collection/allocations";
 import { getDb } from "../db";
+import { hasFields } from "./sync";
 
-const MAX_RESULTS = 20;
+/** Cartas em cada página de resultados. */
+export const PAGE_SIZE = 60;
 /** Idiomas em que a busca mostra o nome da carta (P12). */
 const SHOWN_LANGUAGES = ["pt", "en"];
 
@@ -18,6 +22,8 @@ export type CardMatch = {
   printedName: string | null;
   imageUrl: string | null;
 };
+/** Um resultado da busca com o que a pessoa tem da carta, em qualquer edição. */
+export type OwnedMatch = CardMatch & OwnedCopies;
 type FoundCard = Omit<CardMatch, "cardId" | "imageUrl">;
 
 export type Printing = {
@@ -35,37 +41,107 @@ export type Printing = {
 /** Texto como a busca o compara; quebras de linha e caracteres de controle viram espaço. */
 export const toSearchText = (name: string) => normalizeText(name.replace(/[\s\p{Cc}]+/gu, " "));
 
-/** Falso até a primeira carga terminar. */
-export async function cardsReady() {
+/** `cards`: a primeira carga terminou. `filters`: a base já tem os dados de todos os filtros. */
+export async function readReadiness() {
   const status = await getDb().cardSync.findUnique({ where: { id: 1 } });
-  return status?.loadedAt != null;
+  const cards = status?.loadedAt != null;
+  return { cards, filters: cards && hasFields(status) };
 }
 
+export type CardQuery = {
+  /** Já no formato de `toSearchText`; vazio busca só pelos filtros. */
+  name: string;
+  filters?: CardFilters;
+  /** A partir de 1. */
+  page?: number;
+};
+
 /**
- * Cartas com o texto no nome, em qualquer idioma: primeiro as achadas em português ou inglês e, entre
- * elas, o nome exato e os que começam por ele. `printedName` só vem em português; quem digita em
- * outro idioma recebe a carta em inglês.
+ * Cartas que atendem ao nome e aos filtros, uma vez cada. Com nome, em qualquer idioma: primeiro as
+ * achadas em português ou inglês e, entre elas, o nome exato e os que começam por ele. Sem nome, em
+ * ordem alfabética. `printedName` só vem em português; quem digita em outro idioma recebe a carta em
+ * inglês.
  */
-export async function searchCards(name: string): Promise<CardMatch[]> {
-  const text = toSearchText(name).replace(/[\\%_]/g, "\\$&");
-  // Procurar no meio do nome é mais lento em textos curtos. Só vale a pena se faltarem resultados.
-  const matches = await findCards(text, [`${text}%`, `%\n${text}%`], SHOWN_LANGUAGES);
-  return addPrintings(
-    matches.length === MAX_RESULTS ? matches : await findCards(text, [`%${text}%`]),
+export async function searchCards({
+  name,
+  filters = NO_FILTERS,
+  page = 1,
+}: CardQuery): Promise<{ cards: CardMatch[]; total: number }> {
+  const range = Prisma.sql`LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`;
+  const rows = await (name ? findByName(name, filters, range) : findByFilters(filters, range));
+  const found = rows.map(({ oracleId, name: english, printedName }) => ({
+    oracleId,
+    name: english,
+    printedName,
+  }));
+  return { cards: await addPrintings(found, filters), total: rows[0]?.total ?? 0 };
+}
+
+/** Acrescenta o que a pessoa tem de cada carta, somando todas as edições (REQ-BUS-06). */
+export async function addOwned(userId: string, cards: CardMatch[]): Promise<OwnedMatch[]> {
+  const owned = await findOwned(
+    userId,
+    cards.map(({ oracleId }) => oracleId),
   );
+  return cards.map((card) => ({ ...card, ...owned(card.oracleId) }));
 }
 
 /**
- * A edição mais nova com imagem, no idioma do nome mostrado; se não houver, a do outro. Uma carta que
- * só existe em outros idiomas vem sem imagem.
+ * As impressões que atendem aos filtros, com as mesmas regras de `matchesFilters`. Leem só as em
+ * inglês, que toda carta tem, a não ser com uma edição escolhida: algumas não existem em inglês.
  */
-async function addPrintings(found: FoundCard[]): Promise<CardMatch[]> {
+function filterPrintings(filters: CardFilters) {
+  const { type, subtype, colorMode, colors, minCost, maxCost } = filters;
+  const hasWord = (word: string) =>
+    Prisma.sql`' ' || "typeLine" || ' ' LIKE ${`% ${escapeLike(word)} %`}`;
+  const own = colorMode === "color" ? Prisma.sql`"colors"` : Prisma.sql`"colorIdentity"`;
+  const contains = colorMode === "color" ? Prisma.sql`@>` : Prisma.sql`<@`;
+  const wanted = colors[0] === "C" ? [] : colors;
+  const conditions = [
+    Prisma.sql`NOT "replaced"`,
+    ...(filters.set ? [] : [Prisma.sql`"lang" = 'en'`]),
+    ...ofPrinting(filters),
+    ...(type ? [hasWord(typeWord(type))] : []),
+    ...(subtype ? [hasWord(subtype)] : []),
+    ...(colors.length > 0
+      ? [
+          wanted.length > 0
+            ? Prisma.sql`${own} ${contains} ${wanted}::text[]`
+            : Prisma.sql`${own} = '{}'`,
+        ]
+      : []),
+    ...(minCost !== null ? [Prisma.sql`"manaValue" >= ${minCost}`] : []),
+    ...(maxCost !== null ? [Prisma.sql`"manaValue" <= ${maxCost}`] : []),
+  ];
+  return Prisma.join(conditions, " AND ");
+}
+
+/** Os filtros que mudam de uma edição para outra da mesma carta. */
+const ofPrinting = ({ set, rarities }: CardFilters) => [
+  ...(set ? [Prisma.sql`"setCode" = ${set}`] : []),
+  ...(rarities.length > 0 ? [Prisma.sql`"rarity" = ANY (${rarities})`] : []),
+];
+
+/**
+ * A edição mais nova com imagem, entre as que atendem aos filtros, no idioma do nome mostrado; se não
+ * houver, a do outro. Uma carta que só existe em outros idiomas vem sem imagem, a não ser que a pessoa
+ * tenha escolhido uma edição que é assim.
+ */
+async function addPrintings(found: FoundCard[], filters: CardFilters): Promise<CardMatch[]> {
   if (found.length === 0) return [];
   type Row = { id: string; oracleId: string; lang: string; imageUrl: string | null };
+  const conditions = Prisma.join(
+    [
+      Prisma.sql`"oracleId" = ANY (${found.map(({ oracleId }) => oracleId)}::uuid[])`,
+      Prisma.sql`NOT "replaced"`,
+      ...ofPrinting(filters),
+    ],
+    " AND ",
+  );
   const rows = await getDb().$queryRaw<Row[]>`
     SELECT DISTINCT ON ("oracleId", "lang") "id", "oracleId", "lang", "imageUrl"
     FROM "card"
-    WHERE "oracleId" = ANY (${found.map(({ oracleId }) => oracleId)}::uuid[]) AND NOT "replaced"
+    WHERE ${conditions}
     ORDER BY "oracleId", "lang", "imageUrl" IS NULL, "releasedAt" DESC`;
   const byCard = Map.groupBy(rows, ({ oracleId }) => oracleId);
 
@@ -74,7 +150,9 @@ async function addPrintings(found: FoundCard[]): Promise<CardMatch[]> {
     const shown = (card.printedName ? ["pt", "en"] : ["en", "pt"]).flatMap(
       (lang) => printings.find((one) => one.lang === lang) ?? [],
     );
-    const pictured = shown.find(({ imageUrl }) => imageUrl);
+    const pictured = (filters.set ? [...shown, ...printings] : shown).find(
+      ({ imageUrl }) => imageUrl,
+    );
     return {
       ...card,
       // Toda carta achada tem ao menos uma impressão que não foi substituída.
@@ -84,8 +162,31 @@ async function addPrintings(found: FoundCard[]): Promise<CardMatch[]> {
   });
 }
 
-/** `text` já vem com os curingas do LIKE escapados. */
-function findCards(text: string, patterns: string[], languages?: string[]) {
+type FoundRow = FoundCard & { total: number };
+
+/** Sem nome digitado, o impresso é o da edição em português mais nova que o traga. */
+const findByFilters = (filters: CardFilters, range: Prisma.Sql) =>
+  getDb().$queryRaw<FoundRow[]>`
+    WITH "found" AS (
+      SELECT "oracleId", min("name") AS "name", (count(*) OVER ())::int AS "total"
+      FROM "card"
+      WHERE ${filterPrintings(filters)}
+      GROUP BY "oracleId"
+      ORDER BY min("name"), "oracleId"
+      ${range}
+    )
+    SELECT "found".*, (
+      SELECT "printedName" FROM "card"
+      WHERE "card"."oracleId" = "found"."oracleId" AND "lang" = 'pt' AND NOT "replaced"
+        AND "printedName" IS NOT NULL
+      ORDER BY "releasedAt" DESC
+      LIMIT 1
+    ) AS "printedName"
+    FROM "found"
+    ORDER BY "name", "oracleId"`;
+
+function findByName(name: string, filters: CardFilters, range: Prisma.Sql) {
+  const text = escapeLike(name);
   // `search` tem o nome em inglês na primeira linha e o impresso na segunda.
   const inPrinted = `%\n%${text}%`;
   const starts = [`${text}%`, `%\n${text}%`];
@@ -96,24 +197,31 @@ function findCards(text: string, patterns: string[], languages?: string[]) {
     bool_or("search" LIKE ANY (${names})) FILTER (WHERE ${shown}),
     bool_or("search" LIKE ANY (${names}))
   )`;
+  // O nome vale em qualquer edição e idioma; os filtros, em uma impressão que atenda a todos eles.
+  const filtered = countActive(filters)
+    ? Prisma.sql`AND "oracleId" IN (SELECT "oracleId" FROM "card" WHERE ${filterPrintings(filters)})`
+    : Prisma.empty;
 
-  return getDb().$queryRaw<FoundCard[]>`
+  return getDb().$queryRaw<FoundRow[]>`
     SELECT
       "oracleId",
       min("name") AS "name",
       (array_agg("printedName" ORDER BY "search" LIKE ${inPrinted} DESC, "releasedAt" DESC)
-        FILTER (WHERE "printedName" IS NOT NULL AND "lang" = 'pt'))[1] AS "printedName"
+        FILTER (WHERE "printedName" IS NOT NULL AND "lang" = 'pt'))[1] AS "printedName",
+      (count(*) OVER ())::int AS "total"
     FROM "card"
-    WHERE "search" LIKE ANY (${patterns}) AND NOT "replaced"
-      ${languages ? Prisma.sql`AND "lang" = ANY (${languages})` : Prisma.empty}
+    WHERE "search" LIKE ${`%${text}%`} AND NOT "replaced" ${filtered}
     GROUP BY "oracleId"
     ORDER BY
       bool_or(${shown}) DESC,
       ${matches(exact)} DESC,
       ${matches(starts)} DESC,
-      min("name")
-    LIMIT ${MAX_RESULTS}`;
+      min("name"),
+      "oracleId"
+    ${range}`;
 }
+
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, "\\$&");
 
 /** Edições da carta, da mais nova para a mais antiga, cada uma com os idiomas em que existe. */
 export async function listPrintings(oracleId: string): Promise<Printing[]> {

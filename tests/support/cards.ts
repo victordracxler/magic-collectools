@@ -26,7 +26,9 @@ const card = (number: number, changes: object) => ({
   imageUrl: null as string | null,
   imageBackUrl: null as string | null,
   legalities: legalIn(FORMATS),
+  colors: [] as string[],
   colorIdentity: [] as string[],
+  manaValue: 0,
   ...changes,
 });
 const oracle = (number: number) => `00000000-0000-4000-9000-${String(number).padStart(12, "0")}`;
@@ -40,7 +42,10 @@ const bolt = {
   releasedAt: new Date("2022-07-08"),
   typeLine: "Instant",
   legalities: legalIn(["commander", "modern", "legacy", "vintage", "pauper"]),
+  rarity: "uncommon",
+  colors: ["R"],
   colorIdentity: ["R"],
+  manaValue: 1,
 };
 const solRing = {
   oracleId: oracle(2),
@@ -50,6 +55,8 @@ const solRing = {
   collectorNumber: "263",
   releasedAt: new Date("2021-04-23"),
   typeLine: "Artifact",
+  rarity: "uncommon",
+  manaValue: 1,
   legalities: legalIn(["commander"], { legacy: "banned", vintage: "restricted" }),
 };
 const delver = {
@@ -60,8 +67,28 @@ const delver = {
   collectorNumber: "51",
   releasedAt: new Date("2011-09-30"),
   typeLine: "Creature — Human Wizard // Creature — Human Insect",
+  colors: ["U"],
   colorIdentity: ["U"],
+  manaValue: 1,
 };
+
+const filtered = (
+  name: string,
+  collectorNumber: string,
+  typeLine: string,
+  colors: string[],
+  manaValue: number,
+) => ({
+  name,
+  setCode: "flt",
+  setName: "Edição dos filtros",
+  collectorNumber,
+  releasedAt: new Date("2020-01-01"),
+  typeLine,
+  colors,
+  colorIdentity: colors,
+  manaValue,
+});
 
 /** Cartas de exemplo; os itens apontam para a impressão em inglês. */
 export const CARDS = {
@@ -78,9 +105,10 @@ export const CARDS = {
     faces: [{ name: "Raio", manaCost: "{R}", typeLine: "Mágica Instantânea" }],
   }),
   boltEs: card(9, { ...bolt, lang: "es", printedName: "Rayo" }),
-  /** Outra edição, só em inglês e sem foil. */
+  /** Outra edição, só em inglês, sem foil e com outra raridade. */
   boltClue: card(3, {
     ...bolt,
+    rarity: "rare",
     setCode: "clu",
     setName: "Ravnica: Clue Edition",
     collectorNumber: "141",
@@ -170,7 +198,10 @@ export const CARDS = {
     releasedAt: new Date("2010-02-05"),
     imageUrl: image("omnath"),
     typeLine: "Legendary Creature — Elemental",
+    rarity: "mythic",
+    colors: ["G"],
     colorIdentity: ["G"],
+    manaValue: 3,
   }),
   /** Como em uma base carregada por uma versão anterior do app: sem legalidade nem cor. */
   enigma: card(12, {
@@ -183,7 +214,57 @@ export const CARDS = {
     typeLine: "Artifact",
     legalities: undefined,
   }),
+  /** Daqui em diante, cartas inventadas para os filtros da busca, em uma edição só delas. */
+  dragon: card(13, {
+    ...filtered("Ember Drake", "1", "Creature — Dragon", ["R"], 6),
+    oracleId: oracle(9),
+    rarity: "rare",
+    imageUrl: image("dragao"),
+  }),
+  dragonPt: card(14, {
+    ...filtered("Ember Drake", "1", "Creature — Dragon", ["R"], 6),
+    oracleId: oracle(9),
+    lang: "pt",
+    printedName: "Dragonete da Brasa",
+    rarity: "rare",
+    faces: [{ name: "Dragonete da Brasa", manaCost: "{5}{R}", typeLine: "Criatura — Dragão" }],
+  }),
+  /** Nunca impressa em português. */
+  dragonDuo: card(15, {
+    ...filtered("Twin-Hued Drake", "2", "Creature — Dragon", ["G", "R"], 4),
+    oracleId: oracle(10),
+    rarity: "mythic",
+  }),
+  mossBear: card(16, {
+    ...filtered("Moss Bear", "3", "Creature — Bear", ["G"], 2),
+    oracleId: oracle(11),
+  }),
+  /** Sem cor, com um símbolo vermelho no texto. */
+  redGolem: card(17, {
+    ...filtered("Furnace Golem", "4", "Artifact Creature — Golem", [], 8),
+    oracleId: oracle(12),
+    colorIdentity: ["R"],
+    rarity: "rare",
+  }),
 } as const;
+
+/** Setenta cartas "Vitrine 01", "Vitrine 02"…: mais que uma página de resultados. */
+export const SHOWCASE = 70;
+const showcase = Array.from({ length: SHOWCASE }, (_, index) => {
+  const number = String(index + 1).padStart(2, "0");
+  return card(5000 + index, {
+    oracleId: oracle(5000 + index),
+    name: `Vitrine ${number}`,
+    setCode: "vit",
+    setName: "Vitrine",
+    collectorNumber: number,
+    releasedAt: new Date("2020-01-01"),
+    imageUrl: image(`vitrine-${number}`),
+    typeLine: "Conspiracy",
+    rarity: "special",
+    manaValue: 50,
+  });
+});
 
 /** Data dos dados das cartas, como a tela a mostra. */
 export const CARDS_DATE = { iso: "2026-12-21T10:00:00.000Z", text: "21 de dezembro de 2026" };
@@ -207,7 +288,7 @@ export default async function seedCards() {
   await db().outsideCard.deleteMany();
   await db().card.deleteMany();
   await db().card.createMany({
-    data: Object.values(CARDS).map((one) => {
+    data: [...Object.values(CARDS), ...showcase].map((one) => {
       const row = one as unknown as typeof one & { name: string };
       const search = [row.name, row.printedName ?? ""].map(toKey).filter(Boolean).join("\n");
       return { ...row, search } as never;
@@ -216,7 +297,7 @@ export default async function seedCards() {
   const loaded = {
     loadedAt: new Date(),
     fileUpdatedAt: new Date(CARDS_DATE.iso),
-    fieldsVersion: 2,
+    fieldsVersion: 3,
   };
   await db().cardSync.upsert({ where: { id: 1 }, create: loaded, update: loaded });
   await db().$disconnect();
@@ -224,7 +305,7 @@ export default async function seedCards() {
 }
 
 /** As que podem ser a impressão de base de um item. */
-type SampleCard = Exclude<keyof typeof CARDS, "boltPt" | "boltEs" | "solRingPt">;
+type SampleCard = Exclude<keyof typeof CARDS, "boltPt" | "boltEs" | "solRingPt" | "dragonPt">;
 
 type SampleItem = {
   card: SampleCard;
