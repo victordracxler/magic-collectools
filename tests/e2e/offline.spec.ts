@@ -378,7 +378,8 @@ test("sem rede, os filtros trazem as mesmas cartas que Minha coleção (REQ-BUS-
       await step(on);
       await expect(cards(on)).toHaveCount(count);
       const known = ["Ember", "Twin", "Moss", "Golem", "Lightning", "Forest"];
-      const texts = await cards(on).allInnerTexts();
+      // `innerText` vem vazio nas cartas fora da tela, que o navegador ainda não desenhou.
+      const texts = await cards(on).allTextContents();
       names.push(texts.map((text) => known.filter((name) => text.includes(name)).join()));
     }
     return names;

@@ -34,13 +34,15 @@ export function CollectionBrowser({
   locations: StorageLocation[];
 }) {
   const t = useTranslations("Collection");
-  const [view, setView] = useAddressState(viewFromParams, viewToParams);
+  const card = useOpenCard(cards, locations);
+  const [view, setView] = useAddressState(viewFromParams, viewToParams, {
+    refreshing: card.save.busy,
+  });
   const grouped = useGrouping()[0] === "card";
   const groups = useMemo(() => {
     const shown = applyView(cards, view);
     return grouped ? groupCards(shown, view) : asGroups(shown);
   }, [cards, view, grouped]);
-  const card = useOpenCard(cards, locations);
 
   const add = (
     <Link href="/buscar" className={buttonClass("primary")}>

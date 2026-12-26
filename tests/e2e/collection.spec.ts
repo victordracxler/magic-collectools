@@ -1236,6 +1236,40 @@ test.describe("detalhe ao lado da coleção (REQ-COL-11)", () => {
     await expect(rows(page)).toHaveCount(1);
     await expect(title(page, "Raio")).toBeVisible();
   });
+
+  test("salvar e filtrar em seguida, duas vezes, mostra os dados novos e mantém o detalhe", async ({
+    page,
+  }) => {
+    await enterWithItems(page, [{ card: "bolt", quantity: 3 }]);
+    await rows(page).getByRole("button", { name: "Raio" }).click();
+    // Mudar o endereço com a atualização em voo a perderia: a lista ficaria com os dados antigos ou,
+    // em uma rede lenta como esta, a página recarregaria inteira.
+    await page.route(/colecao\?.*_rsc/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await route.continue().catch(() => undefined);
+    });
+    let reloads = 0;
+    page.on("request", (request) => {
+      if (request.isNavigationRequest()) reloads++;
+    });
+
+    for (const [quantity, name] of [
+      ["4", "ra"],
+      ["5", "raio"],
+    ] as const) {
+      await press(page, detail.edit);
+      await cardDetail(page).getByLabel(fields.quantity).fill(quantity);
+      const saved = page.waitForResponse((response) => response.request().method() === "PATCH");
+      await press(page, detail.save);
+      await saved;
+      await page.getByLabel(filters.name).fill(name);
+      await expect(rows(page).getByRole("cell").last()).toHaveText(quantity);
+      await expect(page).toHaveURL(`/colecao?nome=${name}`);
+    }
+    await page.waitForLoadState("networkidle");
+    expect(reloads).toBe(0);
+    await expect(title(page, "Raio")).toBeVisible();
+  });
 });
 
 for (const size of ["no aparelho", "com 1.199 px"] as const) {
