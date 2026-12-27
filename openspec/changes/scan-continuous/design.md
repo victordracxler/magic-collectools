@@ -3,8 +3,7 @@
 > **Status: aprovado pelo dono do projeto em 26/12/2026,** com a opção A em P1 a P6, inglês como idioma na dúvida (P4) e os pontos
 > conferidos na aprovação (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)).
 >
-> **Acréscimo de 27/12/2026, aguardando aprovação:** a seção 12, com P7 e P8. O dono do projeto já decidiu o caminho e a ordem das etapas;
-> falta aprovar o desenho. Até lá, as tarefas 2.5 a 2.8 e a parte de REQ-SCA-12 na 4.1 e na 4.2 não começam.
+> **Acréscimo aprovado pelo dono do projeto em 27/12/2026:** a seção 12, com a opção A em P7 e P8.
 
 ## Context
 
@@ -317,8 +316,8 @@ REQ-SCA-03 e REQ-SCA-10, porque um resumo da imagem iria ao servidor.
 
 ## Decisões do dono do projeto
 
-P1 a P6 são de 26/12/2026. Em 27/12/2026, o dono do projeto decidiu as etapas da seção 12 e que elas ficam nesta change. **P7 e P8 estão
-pendentes.**
+P1 a P6 são de 26/12/2026. Em 27/12/2026, o dono do projeto decidiu as etapas da seção 12, que elas ficam nesta change e P7 e
+P8.
 
 ### P1. Onde a carta é lida
 
@@ -365,18 +364,18 @@ Por exemplo, a pessoa escaneia, muda o local de uma carta no dia seguinte e ent�
 - **A. A cópia sai mesmo editada (escolhida).** É o que "remove todos os itens daquela sessão" (REQ-SCA-08) diz.
 - B. A editada fica, e o app avisa quantas ficaram.
 
-### P7. Quando os cantos bastam (pendente)
+### P7. Quando os cantos bastam
 
 O piso (8 em 10 cartas e 3 s) e a meta de tempo (1,5 s) não dizem quando parar de melhorar.
 
-- **A. Ao menos 18 de 20 cartas, nenhuma errada e tempo mediano de até 2 s (recomendada).** Cobra mais que o piso sem exigir a perfeição; no
+- **A. Ao menos 18 de 20 cartas, nenhuma errada e tempo mediano de até 2 s (escolhida).** Cobra mais que o piso sem exigir a perfeição; no
   ensaio com o monitor, a mediana foi de 2,1 s.
 - B. O piso. Termina antes, mas duas cartas perdidas em dez incomodam em uma pilha.
 - C. As 20 cartas. Quase certamente leva à prova da arte.
 
-### P8. Como achar os cantos (pendente)
+### P8. Como achar os cantos
 
-- **A. Código próprio, em TypeScript (recomendada).** Sem download novo, e `text.ts` já agrupa pontos e ajusta retas. Exige mais testes.
+- **A. Código próprio, em TypeScript (escolhida).** Sem download novo, e `text.ts` já agrupa pontos e ajusta retas. Exige mais testes.
 - B. OpenCV.js. As funções vêm prontas, mas é outro arquivo WASM para baixar, de tamanho e tempo ainda não medidos.
 
 ### Pontos conferidos na aprovação

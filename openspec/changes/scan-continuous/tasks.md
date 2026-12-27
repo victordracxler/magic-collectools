@@ -1,18 +1,16 @@
 # Tasks: scan-continuous
 
-> Segue o design aprovado em 26/12/2026. As marcas [P1] a [P6] remetem às decisões em `design.md`.
+> Segue o design aprovado em 26/12/2026, com o acréscimo de 27/12/2026. As marcas [P1] a [P8] remetem às decisões em `design.md`.
 >
 > Cada tarefa: escrever o teste citado, vê-lo falhar, implementar o mínimo e vê-lo passar. Textos visíveis ficam em
 > `src/messages/pt-BR.json`. **A ordem importa:** a 2.4 dá a referência com cartas reais, e a 2.7 diz se os cantos
 > bastam.
->
-> **As tarefas 2.5 a 2.8 e a parte de REQ-SCA-12 na 4.1 e na 4.2 aguardam a 1.3.**
 
 ## 1. Design e plano
 
 - [x] 1.1 **Aprovação do design pelo dono do projeto**, com P1 a P6 respondidas. Verificado: aprovação e data no topo de `design.md`.
 - [x] 1.2 Ajustar a proposta, o delta e estas tarefas às escolhas. Verificado: `openspec validate --all` sem erros.
-- [ ] 1.3 **Aprovação do acréscimo de 27/12/2026 pelo dono do projeto** (seção 12 do design), com P7 e P8 respondidas. Verificar: aprovação e data no topo de `design.md`.
+- [x] 1.3 **Aprovação do acréscimo de 27/12/2026 pelo dono do projeto** (seção 12 do design), com P7 e P8 respondidas. Verificado: aprovação e data no topo de `design.md`.
 
 ## 2. Leitura no celular
 
