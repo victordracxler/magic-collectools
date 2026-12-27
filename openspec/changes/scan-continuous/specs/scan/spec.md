@@ -1,12 +1,20 @@
 # Delta: scan (change scan-continuous)
 
-## ADDED Requirements
+## MODIFIED Requirements
 
 ### Requirement: Scan contínuo sem botão de captura [MVP]
 
-O sistema SHALL identificar cartas em modo contínuo, sem botão de captura por carta: mostrar
-a carta → identificação automática → feedback sonoro e visual → carta adicionada → aguardar
-a carta seguinte. (REQ-SCA-01 · HU-SCA-01 · RN-SCA-01 · CA-SCA-01)
+O sistema SHALL identificar cartas em modo contínuo, sem botão de captura por
+carta. WHEN o usuário mostra uma carta à câmera, THEN o ciclo é: identificação automática
+→ feedback sonoro e visual → carta adicionada → aguardar a carta seguinte. Cada identificação
+SHALL adicionar 1 cópia.
+
+WHEN a mesma carta continua diante da câmera, THEN ela conta uma só vez. WHEN ela sai da moldura e
+volta, ou outra carta igual é posta por cima, THEN conta de novo. O sistema SHALL oferecer também
+somar mais uma cópia da última carta com um toque.
+
+- **ID:** REQ-SCA-01
+- **Rastreabilidade:** HU-SCA-01 · RN-SCA-01 · CA-SCA-01 · decisão do dono do projeto em 26/12/2026
 
 #### Scenario: Pilha de cartas em sequência
 
@@ -14,22 +22,27 @@ a carta seguinte. (REQ-SCA-01 · HU-SCA-01 · RN-SCA-01 · CA-SCA-01)
 - **Quando** o usuário mostra 10 cartas em sequência sem tocar na tela
 - **Então** as 10 são identificadas e adicionadas, cada uma com feedback sonoro e visual
 
-### Requirement: Scan sempre de uma carta por vez [MVP]
+#### Scenario: Carta parada diante da câmera
 
-O sistema SHALL escanear sempre uma carta por vez; várias cartas na mesma foto estão fora do
-escopo. (REQ-SCA-02 · RN-SCA-02)
+- **Dada** uma carta já identificada, que continua na moldura
+- **Quando** o usuário a deixa ali por alguns segundos
+- **Então** só 1 cópia é adicionada
 
-#### Scenario: Uma carta por vez
+#### Scenario: Duas cópias iguais em seguida
 
-- **Dada** uma sessão de scan aberta
-- **Quando** o usuário mostra uma carta à câmera
-- **Então** o sistema identifica apenas aquela carta
+- **Dado** um usuário com 2 cópias iguais de uma carta
+- **Quando** ele mostra a primeira, a retira e mostra a segunda
+- **Então** 2 cópias são adicionadas
 
 ### Requirement: Foto da câmera processada só em memória e descartada [MVP]
 
-O sistema SHALL processar a imagem capturada apenas em memória para identificação e
-descartá-la em seguida; nenhuma foto de câmera existe no armazenamento do sistema.
-(REQ-SCA-03 · RN-SCA-03 · CA-SCA-02)
+O sistema SHALL processar a imagem capturada pela câmera apenas em memória, no próprio
+aparelho, e descartá-la em seguida. A imagem SHALL NOT ser enviada ao servidor: só o texto lido
+nela. WHEN qualquer sessão de scan termina, THEN nenhuma foto de câmera existe no armazenamento do
+sistema — no banco, no disco ou em backup.
+
+- **ID:** REQ-SCA-03
+- **Rastreabilidade:** RN-SCA-03 · CA-SCA-02 · decisão do dono do projeto em 26/12/2026
 
 #### Scenario: Auditoria pós-scan
 
@@ -37,22 +50,28 @@ descartá-la em seguida; nenhuma foto de câmera existe no armazenamento do sist
 - **Quando** o armazenamento é inspecionado
 - **Então** só há referências às imagens oficiais das cartas
 
-### Requirement: Imagem exibida é sempre a oficial, nunca a foto capturada [MVP]
+#### Scenario: Só o texto sai do aparelho
 
-O sistema SHALL exibir a carta escaneada sempre com a imagem oficial obtida da fonte de
-dados (Scryfall/Moxfield), nunca com a foto capturada. (REQ-SCA-04 · RN-SCA-04)
-
-#### Scenario: Carta escaneada com imagem oficial
-
-- **Dada** uma carta identificada pelo scan
-- **Quando** ela é exibida ao usuário
-- **Então** a imagem é a oficial da fonte de dados, não a foto capturada
+- **Dada** uma sessão de scan aberta
+- **Quando** o app identifica uma carta
+- **Então** o que ele envia ao servidor é o texto lido, sem nenhuma imagem
 
 ### Requirement: Destino e atributos padrão do lote antes ou durante a sessão [MVP]
 
-O sistema SHALL permitir definir, antes ou durante a sessão, o destino (só coleção, ou
-coleção + deck específico) e os atributos padrão do lote (foil, condição, idioma, local de
-guarda). (REQ-SCA-05 · HU-SCA-03 · RN-SCA-05)
+O sistema SHALL permitir definir, antes ou durante a sessão de scan, o destino
+(só coleção, ou coleção + deck específico) e os atributos padrão do lote (foil, condição,
+idioma, local de guarda), aplicados a cada carta identificada. WHEN o usuário os muda durante a
+sessão, THEN a mudança vale para as cartas seguintes.
+
+O idioma do lote SHALL começar em "Automático", que registra o idioma lido na carta. WHEN não for
+possível saber o idioma, THEN o sistema registra inglês, a não ser que o nome lido não exista em inglês.
+
+WHEN o destino é um deck que já tem a carta como de fora da coleção (REQ-DEC-16), THEN a cópia escaneada
+ocupa o lugar dela, na mesma parte e, se for o caso, como comandante. Sem isso, ela entra entre as
+principais.
+
+- **ID:** REQ-SCA-05
+- **Rastreabilidade:** HU-SCA-03 · RN-SCA-05 · REQ-DEC-16 · decisões do dono do projeto em 26/12/2026
 
 #### Scenario: Scan direto para um deck
 
@@ -60,23 +79,36 @@ guarda). (REQ-SCA-05 · HU-SCA-03 · RN-SCA-05)
 - **Quando** o usuário mostra cartas à câmera
 - **Então** cada carta identificada entra na coleção e no deck indicado
 
-### Requirement: Alocação pelo scan avisa sem bloquear [MVP]
+#### Scenario: Idioma automático
 
-O sistema SHALL aplicar, ao alocar pelo scan a um deck, as regras REQ-DEC-03 e REQ-DEC-04:
-sem cópias livres, avisa mostrando em qual outro deck a carta já está, mas aloca mesmo
-assim. (REQ-SCA-06 · RN-SCA-06)
+- **Dado** um lote com o idioma em "Automático"
+- **Quando** o usuário mostra uma carta em português e depois uma em inglês
+- **Então** cada cópia é registrada no seu idioma
 
-#### Scenario: Scan para deck sem cópias livres
+#### Scenario: Idioma em dúvida
 
-- **Dada** uma carta sem cópias livres, já presente em outro deck
-- **Quando** o usuário a escaneia com destino a um segundo deck
-- **Então** o aviso mostra o outro deck e a carta é alocada mesmo assim
+- **Dado** um lote em "Automático" e uma carta cujo nome é igual em português e em inglês
+- **Quando** o app não consegue ler o idioma no rodapé
+- **Então** a cópia é registrada em inglês
+
+#### Scenario: Deck que já esperava a carta
+
+- **Dado** um deck com 1 Sol Ring de fora da coleção
+- **Quando** o usuário escaneia um Sol Ring com destino a esse deck
+- **Então** o deck continua com 1 Sol Ring, agora da coleção e sem a marca
 
 ### Requirement: Correção da identificação na hora [MVP]
 
-O sistema SHALL permitir corrigir uma identificação incorreta na hora, trocando a impressão
-(edição/foil) antes de confirmar; o item errado não permanece na coleção. (REQ-SCA-07 ·
-HU-SCA-04 · RN-SCA-07 · CA-SCA-03)
+O sistema SHALL permitir corrigir uma identificação incorreta na hora, trocando
+a impressão (edição/foil) antes de confirmar. WHEN a correção é confirmada, THEN o item
+errado não permanece na coleção.
+
+WHEN a carta é reconhecida, mas a edição não fica clara, THEN o sistema adiciona a mais provável, sem
+interromper o scan, e a marca com "Conferir edição". O usuário SHALL poder ver só as marcadas. WHEN ele
+confirma ou corrige a edição, THEN a marca some.
+
+- **ID:** REQ-SCA-07
+- **Rastreabilidade:** HU-SCA-04 · RN-SCA-07 · CA-SCA-03 · decisão do dono do projeto em 26/12/2026
 
 #### Scenario: Correção de edição
 
@@ -84,10 +116,22 @@ HU-SCA-04 · RN-SCA-07 · CA-SCA-03)
 - **Quando** o usuário corrige a edição e confirma
 - **Então** a coleção contém somente a impressão correta
 
+#### Scenario: Edição em dúvida
+
+- **Dada** uma carta com várias edições e o rodapé ilegível
+- **Quando** o usuário a mostra à câmera
+- **Então** a carta entra na edição mais provável, com "Conferir edição", e o scan continua
+
 ### Requirement: Desfazer o último lote de scan [MVP]
 
-O sistema SHALL permitir desfazer o último lote de scan por completo, removendo todos os
-itens adicionados naquela sessão. (REQ-SCA-08 · HU-SCA-04 · RN-SCA-08)
+O sistema SHALL permitir desfazer o último lote de scan por completo, removendo
+todos os itens adicionados naquela sessão, mesmo os que o usuário tenha editado depois. Cópias que já
+existiam antes SHALL permanecer. A opção SHALL continuar disponível depois de fechar o app, até outro lote
+começar. WHEN o lote foi para um deck, THEN o deck volta ao que era, inclusive as cartas de fora da coleção
+que tinham dado lugar às escaneadas.
+
+- **ID:** REQ-SCA-08
+- **Rastreabilidade:** HU-SCA-04 · RN-SCA-08 · decisões do dono do projeto em 26/12/2026
 
 #### Scenario: Desfazer lote
 
@@ -95,25 +139,37 @@ itens adicionados naquela sessão. (REQ-SCA-08 · HU-SCA-04 · RN-SCA-08)
 - **Quando** o usuário desfaz o último lote
 - **Então** todos os itens adicionados naquela sessão são removidos
 
-### Requirement: Correção manual explícita para foil e dupla face [MVP]
+#### Scenario: Desfazer com cópias anteriores
 
-O sistema SHALL oferecer caminho explícito de correção manual da impressão para cartas foil e
-de dupla face. (REQ-SCA-09 · RN-SCA-09)
+- **Dado** um item que tinha 2 cópias e ganhou 1 no scan
+- **Quando** o usuário desfaz o lote
+- **Então** o item volta a ter 2 cópias
 
-#### Scenario: Carta foil identificada errado
+#### Scenario: Desfazer uma carta editada
 
-- **Dada** uma carta foil identificada como não-foil
-- **Quando** o usuário abre a correção manual
-- **Então** ele pode trocar a impressão para a versão foil correta
+- **Dada** uma carta do último lote que o usuário mudou de local
+- **Quando** ele desfaz o lote
+- **Então** a cópia escaneada também sai
 
 ### Requirement: Tecnologia de identificação a validar na change [MVP]
 
-O sistema SHALL usar, como tecnologia proposta, OCR do nome com correspondência na base do
-Scryfall, a validar nesta change; a decisão final fica no design, mantidas as regras
-REQ-SCA-01..09. (REQ-SCA-10 · RN-SCA-10)
+O sistema SHALL identificar a carta pelo texto impresso, lido no próprio aparelho: o nome diz
+qual é a carta, e o rodapé, quando legível, a edição e o idioma. O texto SHALL ser comparado com a base
+do Scryfall, tolerando pequenos erros de leitura. WHEN o texto não corresponde com segurança a nenhuma
+carta, THEN nada é adicionado. Cartas em japonês, coreano, russo e chinês ficam fora do scan e entram pela
+busca. As regras REQ-SCA-01..09 valem com qualquer tecnologia, e a troca dela é registrada em design.
+
+- **ID:** REQ-SCA-10
+- **Rastreabilidade:** RN-SCA-10 · decisão do dono do projeto em 26/12/2026
 
 #### Scenario: Decisão técnica registrada
 
 - **Dada** a change do scan
 - **Quando** a tecnologia de identificação é escolhida
 - **Então** a decisão está registrada no design da change, sem alterar as regras de comportamento
+
+#### Scenario: Texto que não é de uma carta
+
+- **Dada** uma sessão de scan aberta
+- **Quando** a câmera mostra um texto que não é o nome de nenhuma carta
+- **Então** nada é adicionado
