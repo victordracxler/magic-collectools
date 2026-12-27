@@ -10,11 +10,12 @@ carta. WHEN o usuário mostra uma carta à câmera, THEN o ciclo é: identifica�
 SHALL adicionar 1 cópia.
 
 WHEN a mesma carta continua diante da câmera, THEN ela conta uma só vez. WHEN ela sai da moldura e
-volta, ou outra carta igual é posta por cima, THEN conta de novo. O sistema SHALL oferecer também
-somar mais uma cópia da última carta com um toque.
+volta, THEN conta de novo. WHEN uma carta diferente é posta por cima, THEN ela conta sem que a anterior
+precise sair. WHEN uma cópia igual é posta por cima sem a moldura ficar vazia, THEN ela não conta sozinha.
+O sistema SHALL oferecer somar mais uma cópia da última carta com um toque.
 
 - **ID:** REQ-SCA-01
-- **Rastreabilidade:** HU-SCA-01 · RN-SCA-01 · CA-SCA-01 · decisão do dono do projeto em 26/12/2026
+- **Rastreabilidade:** HU-SCA-01 · RN-SCA-01 · CA-SCA-01 · decisões do dono do projeto em 26 e 27/12/2026
 
 #### Scenario: Pilha de cartas em sequência
 
@@ -33,6 +34,12 @@ somar mais uma cópia da última carta com um toque.
 - **Dado** um usuário com 2 cópias iguais de uma carta
 - **Quando** ele mostra a primeira, a retira e mostra a segunda
 - **Então** 2 cópias são adicionadas
+
+#### Scenario: Cópia igual posta por cima
+
+- **Dada** uma carta já identificada, que continua na moldura
+- **Quando** o usuário põe outra cópia igual por cima e toca em "+1"
+- **Então** 2 cópias são adicionadas, a segunda pelo toque
 
 ### Requirement: Foto da câmera processada só em memória e descartada [MVP]
 
@@ -157,7 +164,8 @@ O sistema SHALL identificar a carta pelo texto impresso, lido no próprio aparel
 qual é a carta, e o rodapé, quando legível, a edição e o idioma. O texto SHALL ser comparado com a base
 do Scryfall, tolerando pequenos erros de leitura. WHEN o texto não corresponde com segurança a nenhuma
 carta, THEN nada é adicionado. Cartas em japonês, coreano, russo e chinês ficam fora do scan e entram pela
-busca. As regras REQ-SCA-01..09 valem com qualquer tecnologia, e a troca dela é registrada em design.
+busca. As regras REQ-SCA-01..09, 11 e 12 valem com qualquer tecnologia, e a troca dela é registrada
+em design.
 
 - **ID:** REQ-SCA-10
 - **Rastreabilidade:** RN-SCA-10 · decisão do dono do projeto em 26/12/2026
@@ -173,3 +181,65 @@ busca. As regras REQ-SCA-01..09 valem com qualquer tecnologia, e a troca dela é
 - **Dada** uma sessão de scan aberta
 - **Quando** a câmera mostra um texto que não é o nome de nenhuma carta
 - **Então** nada é adicionado
+
+## ADDED Requirements
+
+### Requirement: Carta reconhecida mesmo fora da posição ideal [MVP]
+
+O sistema SHALL reconhecer a carta que aparece inteira na câmera mesmo inclinada, mais perto ou mais longe que a moldura, sem exigir
+que a pessoa a alinhe. WHEN as bordas da carta não puderem ser encontradas, THEN o sistema SHALL continuar tentando pela posição da
+moldura. A regra vale para a carta com o nome para cima: deitada ou de cabeça para baixo, ela não precisa ser reconhecida.
+
+- **ID:** REQ-SCA-11
+- **Rastreabilidade:** HU-SCA-01 · RN-SCA-01 · RN-SCA-02 · CA-SCA-01 · decisão do dono do projeto em 27/12/2026
+
+#### Scenario: Carta inclinada
+
+- **Dada** uma sessão de scan aberta
+- **Quando** o usuário mostra uma carta inteira, girada ou inclinada em relação à moldura
+- **Então** a carta é identificada sem que ele precise alinhá-la
+
+#### Scenario: Carta maior ou menor que a moldura
+
+- **Dada** uma sessão de scan aberta
+- **Quando** o usuário mostra uma carta inteira que passa da moldura ou não a preenche
+- **Então** a carta é identificada, e a edição também, se o rodapé estiver legível
+
+#### Scenario: Bordas que se confundem com o fundo
+
+- **Dada** uma carta de borda preta sobre uma mesa preta, alinhada à moldura
+- **Quando** o app não encontra as bordas da carta
+- **Então** ele ainda lê o nome e o rodapé pela posição da moldura
+
+#### Scenario: Carta ao lado da moldura
+
+- **Dadas** uma carta na moldura e outra ao lado, na mesa
+- **Quando** o app procura a carta
+- **Então** só a da moldura é considerada
+
+### Requirement: Falha de leitura não conta a carta de novo [MVP]
+
+O sistema SHALL tratar uma leitura que falhou como falta de informação, e não como a saída da carta. WHEN a internet cai ou a carta fica
+ilegível por um momento, e ela continua na moldura, THEN nenhuma cópia a mais é contada quando a leitura volta. A carta que sai da moldura e
+volta continua contando de novo (REQ-SCA-01).
+
+- **ID:** REQ-SCA-12
+- **Rastreabilidade:** HU-SCA-01 · RN-SCA-01 · REQ-SCA-01 · decisão do dono do projeto em 27/12/2026
+
+#### Scenario: Internet que cai e volta
+
+- **Dada** uma carta já identificada, que continua na moldura
+- **Quando** o servidor deixa de responder por alguns segundos e depois volta
+- **Então** a carta continua contada uma só vez
+
+#### Scenario: Reflexo que passa pela carta
+
+- **Dada** uma carta já identificada, que continua na moldura
+- **Quando** um reflexo impede a leitura do nome por alguns quadros
+- **Então** a carta continua contada uma só vez
+
+#### Scenario: Carta retirada e mostrada de novo
+
+- **Dada** uma carta já identificada
+- **Quando** o usuário a retira da moldura e mostra outra cópia igual
+- **Então** a segunda cópia também conta
