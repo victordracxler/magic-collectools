@@ -2,6 +2,9 @@
 
 > **Status: aprovado pelo dono do projeto em 26/12/2026,** com a opção A em P1 a P6, inglês como idioma na dúvida (P4) e os pontos
 > conferidos na aprovação (ver [Decisões do dono do projeto](#decisões-do-dono-do-projeto)).
+>
+> **Acréscimo de 27/12/2026, aguardando aprovação:** a seção 12, com P7 e P8. O dono do projeto já decidiu o caminho e a ordem das etapas;
+> falta aprovar o desenho. Até lá, as tarefas 2.5 a 2.8 e a parte de REQ-SCA-12 na 4.1 e na 4.2 não começam.
 
 ## Context
 
@@ -83,7 +86,8 @@ quanto o maior e lê as linhas em cerca de um terço do tempo.
 **Alternativas:**
 - *Tesseract:* menor e mais conhecido, mas perdeu mais cartas, sobretudo as antigas.
 - *Comparar a imagem com as oficiais:* não depende de texto legível, mas exige calcular e guardar uma assinatura de cada
-  imagem da base, e a mesma arte se repete em várias edições. Fica como reforço, se o teste real mostrar que o texto não basta.
+  imagem da base, e a mesma arte se repete em várias edições. Fica como reforço, se o teste real mostrar que o texto não basta
+  (seção 12).
 - *`TextDetector`, do próprio navegador:* a documentação do Chrome o coloca atrás de uma opção experimental.
 - *Reconhecer no servidor:* ver P1.
 
@@ -106,13 +110,15 @@ pasta.
 |---|---|
 | `camera.ts` | Pede a câmera traseira, liga e desliga, lanterna se houver e os motivos de falha |
 | `reader.worker.ts` | Leitor, em um Web Worker, para a tela não travar |
+| `corners.ts` | Acha os quatro cantos da carta; função pura (seção 12) |
 | `text.ts` | Localiza as linhas e transforma o resultado do modelo em texto |
 | `session.ts` | Decide quando uma carta foi confirmada e quando esperar a próxima; função pura, testável sem câmera |
 | `sound.ts` | Som e vibração |
 
 ### 4. O ciclo de cada carta
 
-A tela mostra a câmera com uma moldura do tamanho da carta. O app lê só as faixas do nome e do rodapé dentro dela.
+A tela mostra a câmera com uma moldura do tamanho da carta. O app acha os cantos da carta e lê só as faixas do nome e do rodapé dela;
+sem os cantos, usa as da moldura (seção 12).
 
 1. **Procurando:** lê o nome quando a cena muda (seção 11). Texto que não se parece com carta nenhuma é ignorado.
 2. **Confirmando:** dois quadros seguidos com a mesma carta a confirmam. O rodapé é lido até trazer a edição, em no máximo três
@@ -209,10 +215,91 @@ Em 26/12/2026, na leitura (tarefas 2.1 a 2.4):
   levar cerca de 70% mais tempo, só enquanto a carta é confirmada.
 - **Fichas, cartas de arte, promocionais e The List** só são escolhidas se nenhuma impressão comum tiver tantas pistas quanto elas.
 
+### 12. Achar a carta fora da posição ideal
+
+Acréscimo de 27/12/2026 (REQ-SCA-11 e 12).
+
+**O problema.** `BANDS`, em `reader.worker.ts`, supõe que a carta está no lugar da moldura. Fora dele, o nome e o rodapé saem das faixas. A faixa
+maior do rodapé (seção 11) cobriu parte dos casos e custou cerca de 70% mais tempo de leitura.
+
+**De onde vêm os números.** Uma análise do scan do ManaBox e uma comparação de métodos foram feitas fora do repositório, em 27/12/2026. Os
+documentos estão na pasta vizinha `rea-manabox/saida/`: `contexto-openspec-scanner.md`, com a decisão, a comparação e um detector de referência
+em Python, e `relatorio-scanner.md`, com o funcionamento do ManaBox. São apoio: o necessário para implementar está aqui. Do ManaBox entram só
+ideias, sem código, modelo nem dados.
+
+Foram 120 cartas em inglês, em 480 fotos **simuladas**, com um só quadro cada:
+
+| | Carta certa | Edição certa |
+|---|---|---|
+| Leitor de hoje, pela moldura | 77% | 53% |
+| Leitor de hoje, com os cantos achados | 94% | 68% |
+| Só a arte, com cantos | 99% | 48% |
+| Arte e rodapé, com cantos | 99% | 76% |
+
+O leitor de hoje foi de 95% (alinhada) a 62% (perto ou longe) e 57% (inclinada); com os cantos, ficou entre 92% e 95% em todas as posições.
+**Não substitui cartas reais:** faltaram foil, protetor, mão, foco e cartas em português.
+
+**Etapas.** Decididas pelo dono do projeto em 27/12/2026. Cada uma só começa se a anterior não bastar:
+
+| Etapa | O que é | Tarefa |
+|---|---|---|
+| 1. Referência | Cartas físicas no scan atual | 2.4 |
+| 2. Cantos | Achar os cantos e repetir com as mesmas cartas | 2.5 a 2.7 |
+| 3. Arte | Provar o reconhecimento pela arte fora do app | 2.8 |
+| 4. APK | O mesmo app em Capacitor, com o scan nativo, se a arte valer a pena e for lenta demais no navegador | `android-apk`, depois do MVP |
+
+Foram recusados: refazer o scan do zero, porque leitor, ritmo e busca funcionam; refazer o app com outra base, porque o scan já está isolado em
+`src/scan`; um APK separado só para o scan, que seriam dois apps para manter; e trocar o texto pela imagem, que erra mais a edição.
+
+**Achar os cantos.** `corners.ts` recebe a imagem em tons de cinza e a posição da moldura e devolve quatro cantos ou nada. Roda no worker do leitor.
+
+1. Reduz o quadro para 600 pontos de largura.
+2. Separa a carta do fundo de mais de um modo, por bordas e por contraste local. Nenhum serve sozinho para mesa clara, escura e estampada.
+3. Pega os contornos maiores, ignora os que encostam na borda da imagem e aproxima cada um de quatro lados.
+4. Ajusta uma reta ao meio de cada lado e cruza as retas: os cantos da carta são arredondados, e o vértice fica fora dela.
+5. Aceita só o que tem forma de carta: convexo, com lados opostos na razão de 0,6 ou mais; proporção, **já descontada a perspectiva**, de 0,671 a
+   0,781 (a carta tem 0,716); e cantos a menos de 45% da largura da moldura dos cantos dela, o que descarta a carta ao lado.
+
+Os números são os da medição e servem de ponto de partida.
+
+**Ler com a perspectiva corrigida.**
+
+- `grabCard()` corta a carta que está perto demais. A câmera passa a entregar a área visível do vídeo, com a posição da moldura, ainda só em
+  memória (REQ-SCA-03).
+- O `drawImage` do canvas gira e aumenta, mas não corrige perspectiva. Com os cantos, cada faixa e cada linha é montada ponto a ponto a partir
+  dos pixels do quadro.
+- A faixa do rodapé fica justa, de 90% a 101% da altura da carta. Achar as linhas dela caiu de 136 para 43 ms em um PC.
+- **Sem os cantos, tudo segue como hoje,** com as faixas largas. É o que garante não piorar.
+
+**O que conta como "a carta saiu".** Hoje, `identify()`, em `watch-cards.ts`, devolve `null` tanto para "não é carta" quanto para falha de rede, e
+duas seguidas apagam a última carta contada. Em `session.ts`, a leitura terá quatro resultados:
+
+| Resultado | Quando | Efeito na contagem |
+|---|---|---|
+| Carta | o servidor achou | o da seção 4 |
+| Sem resposta | falha de rede ou do servidor | nenhum |
+| Ilegível | há cantos ou texto, mas nenhuma carta | nenhum sobre a carta já contada; não confirma uma nova |
+| Vazio | nem cantos nem texto | após dois quadros, a carta saiu |
+
+Em um fundo estampado, o app pode demorar a esquecer a última carta e não contar uma cópia igual mostrada em seguida. A pessoa percebe e usa o "+1".
+O erro oposto, contar a mais, passaria despercebido.
+
+**A prova da arte** só acontece se a etapa 2 não atingir a meta da P7. É feita fora do app e do repositório, com um índice de todas as artes, cerca de 56
+mil (a medição usou 3.200), e umas 100 fotos reais, incluindo cartas de outros jogos. O app continua sem salvar fotos: elas vêm da câmera do
+celular. O ponto de partida é o DINOv2-small em int8, de 24,5 MB e licença Apache-2.0. O tempo é o maior risco: 274 ms por imagem em um PC, ou de 1,1
+a 1,6 s no celular, pela estimativa do teste de viabilidade. Vira change própria se trouxer ao menos 5 pontos a mais em carta ou edição, com no
+máximo 1% de carta errada; se só o tempo não couber, o dono do projeto decide entre esperar o APK e aceitar a demora. Essa change terá de mudar
+REQ-SCA-03 e REQ-SCA-10, porque um resumo da imagem iria ao servidor.
+
 ## Risks / Trade-offs
 
 - **[A simulação pode ser otimista]** → O primeiro teste com cartas reais vem antes do banco e da tela final. Se menos de 8 em 10
-  cartas forem reconhecidas ou se o tempo passar de 3 s, a implementação para e o design é revisto.
+  cartas forem reconhecidas ou se o tempo passar de 3 s, o lote e a tela esperam os cantos (seção 12). Se nem com eles passar, a implementação
+  para e o design é revisto.
+- **[Cantos errados pioram uma leitura que daria certo]** → Na simulação, 14% das fotos tiveram cantos errados, e o nome saiu certo em 88% delas.
+  Se o nome não for achado com os cantos, o quadro seguinte é lido pela moldura.
+- **[O detector de cantos pesa no celular]** → O tempo no navegador não foi medido; em Python com OpenCV foram cerca de 65 ms. A tarefa 2.5 mede
+  antes de ligá-lo ao leitor.
 - **[Foil e protetor plástico refletem]** → Vários quadros, lanterna opcional e a dica na tela. É o que o primeiro teste mais observa.
 - **[Edição errada passa despercebida]** → Só vai como segura a que tem prova no rodapé; as outras ficam marcadas. The List é a exceção
   conhecida e se corrige à mão.
@@ -230,7 +317,8 @@ Em 26/12/2026, na leitura (tarefas 2.1 a 2.4):
 
 ## Decisões do dono do projeto
 
-Todas em 26/12/2026.
+P1 a P6 são de 26/12/2026. Em 27/12/2026, o dono do projeto decidiu as etapas da seção 12 e que elas ficam nesta change. **P7 e P8 estão
+pendentes.**
 
 ### P1. Onde a carta é lida
 
@@ -276,6 +364,20 @@ Por exemplo, a pessoa escaneia, muda o local de uma carta no dia seguinte e ent�
 
 - **A. A cópia sai mesmo editada (escolhida).** É o que "remove todos os itens daquela sessão" (REQ-SCA-08) diz.
 - B. A editada fica, e o app avisa quantas ficaram.
+
+### P7. Quando os cantos bastam (pendente)
+
+O piso (8 em 10 cartas e 3 s) e a meta de tempo (1,5 s) não dizem quando parar de melhorar.
+
+- **A. Ao menos 18 de 20 cartas, nenhuma errada e tempo mediano de até 2 s (recomendada).** Cobra mais que o piso sem exigir a perfeição; no
+  ensaio com o monitor, a mediana foi de 2,1 s.
+- B. O piso. Termina antes, mas duas cartas perdidas em dez incomodam em uma pilha.
+- C. As 20 cartas. Quase certamente leva à prova da arte.
+
+### P8. Como achar os cantos (pendente)
+
+- **A. Código próprio, em TypeScript (recomendada).** Sem download novo, e `text.ts` já agrupa pontos e ajusta retas. Exige mais testes.
+- B. OpenCV.js. As funções vêm prontas, mas é outro arquivo WASM para baixar, de tamanho e tempo ainda não medidos.
 
 ### Pontos conferidos na aprovação
 

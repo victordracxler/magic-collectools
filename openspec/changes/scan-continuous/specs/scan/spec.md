@@ -173,3 +173,65 @@ busca. As regras REQ-SCA-01..09 valem com qualquer tecnologia, e a troca dela é
 - **Dada** uma sessão de scan aberta
 - **Quando** a câmera mostra um texto que não é o nome de nenhuma carta
 - **Então** nada é adicionado
+
+## ADDED Requirements
+
+### Requirement: Carta reconhecida mesmo fora da posição ideal [MVP]
+
+O sistema SHALL reconhecer a carta que aparece inteira na câmera mesmo inclinada, mais perto ou mais longe que a moldura, sem exigir
+que a pessoa a alinhe. WHEN as bordas da carta não puderem ser encontradas, THEN o sistema SHALL continuar tentando pela posição da
+moldura.
+
+- **ID:** REQ-SCA-11
+- **Rastreabilidade:** HU-SCA-01 · RN-SCA-01 · RN-SCA-02 · CA-SCA-01 · decisão do dono do projeto em 27/12/2026
+
+#### Scenario: Carta inclinada
+
+- **Dada** uma sessão de scan aberta
+- **Quando** o usuário mostra uma carta inteira, girada ou inclinada em relação à moldura
+- **Então** a carta é identificada sem que ele precise alinhá-la
+
+#### Scenario: Carta maior ou menor que a moldura
+
+- **Dada** uma sessão de scan aberta
+- **Quando** o usuário mostra uma carta inteira que passa da moldura ou não a preenche
+- **Então** a carta é identificada, e a edição também, se o rodapé estiver legível
+
+#### Scenario: Bordas que se confundem com o fundo
+
+- **Dada** uma carta de borda preta sobre uma mesa preta, alinhada à moldura
+- **Quando** o app não encontra as bordas da carta
+- **Então** ele ainda lê o nome e o rodapé pela posição da moldura
+
+#### Scenario: Carta ao lado da moldura
+
+- **Dadas** uma carta na moldura e outra ao lado, na mesa
+- **Quando** o app procura a carta
+- **Então** só a da moldura é considerada
+
+### Requirement: Falha de leitura não conta a carta de novo [MVP]
+
+O sistema SHALL tratar uma leitura que falhou como falta de informação, e não como a saída da carta. WHEN a internet cai ou a carta fica
+ilegível por um momento, e ela continua na moldura, THEN nenhuma cópia a mais é contada quando a leitura volta. A carta que sai da moldura e
+volta continua contando de novo (REQ-SCA-01).
+
+- **ID:** REQ-SCA-12
+- **Rastreabilidade:** HU-SCA-01 · RN-SCA-01 · REQ-SCA-01 · decisão do dono do projeto em 27/12/2026
+
+#### Scenario: Internet que cai e volta
+
+- **Dada** uma carta já identificada, que continua na moldura
+- **Quando** o servidor deixa de responder por alguns segundos e depois volta
+- **Então** a carta continua contada uma só vez
+
+#### Scenario: Reflexo que passa pela carta
+
+- **Dada** uma carta já identificada, que continua na moldura
+- **Quando** um reflexo impede a leitura do nome por alguns quadros
+- **Então** a carta continua contada uma só vez
+
+#### Scenario: Carta retirada e mostrada de novo
+
+- **Dada** uma carta já identificada
+- **Quando** o usuário a retira da moldura e mostra outra cópia igual
+- **Então** a segunda cópia também conta

@@ -3,12 +3,16 @@
 > Segue o design aprovado em 26/12/2026. As marcas [P1] a [P6] remetem às decisões em `design.md`.
 >
 > Cada tarefa: escrever o teste citado, vê-lo falhar, implementar o mínimo e vê-lo passar. Textos visíveis ficam em
-> `src/messages/pt-BR.json`. **A ordem importa:** a 2.4 decide, com cartas reais, se o resto segue como está.
+> `src/messages/pt-BR.json`. **A ordem importa:** a 2.4 dá a referência com cartas reais, e a 2.7 diz se os cantos
+> bastam.
+>
+> **As tarefas 2.5 a 2.8 e a parte de REQ-SCA-12 na 4.1 e na 4.2 aguardam a 1.3.**
 
 ## 1. Design e plano
 
 - [x] 1.1 **Aprovação do design pelo dono do projeto**, com P1 a P6 respondidas. Verificado: aprovação e data no topo de `design.md`.
 - [x] 1.2 Ajustar a proposta, o delta e estas tarefas às escolhas. Verificado: `openspec validate --all` sem erros.
+- [ ] 1.3 **Aprovação do acréscimo de 27/12/2026 pelo dono do projeto** (seção 12 do design), com P7 e P8 respondidas. Verificar: aprovação e data no topo de `design.md`.
 
 ## 2. Leitura no celular
 
@@ -30,7 +34,22 @@
   - Arquivos: criar `src/scan/camera.ts`, `src/lib/scan-client.ts`, `src/components/scan/` e a página `src/app/(app)/scan/page.tsx`, que por enquanto só mostra o que reconheceu, sem gravar e sem link na navegação.
   - Verificar: pelo `./scripts/celular.sh`, no app instalado, o dono do projeto mostra ao menos 20 cartas: em português e inglês, novas e antigas, com e sem protetor, foil e dupla face. Anotar aqui, por grupo, quantas foram reconhecidas, quantas edições vieram certas e o tempo.
   - Ensaio em 27/12/2026, com imagens de cartas em um monitor, que não conta para a meta: 20 cartas reconhecidas e ao menos uma não, em 2,1 s na mediana, com duas acima de 3 s. Nenhuma edição veio do rodapé, o que levou à faixa maior (seção 11 do design). O leitor ficou ativo 26% do tempo. Faltam as cartas físicas.
-  - **Parar e rever o design** se menos de 8 em 10 forem reconhecidas ou se o tempo comum passar de 3 s. Registrar também se o PWA basta ou se o APK precisará de recursos nativos (REQ-PLA-09).
+  - Para servir de referência à 2.7, anotar também o aparelho, a luz, o fundo e a lista das cartas, por edição e número.
+  - **Se menos de 8 em 10 forem reconhecidas ou se o tempo comum passar de 3 s,** os grupos 3 e 4 esperam a 2.7; senão, o grupo 3 pode andar junto com a 2.5 e a 2.6, e o 4 vem depois da 2.7. Registrar também se o PWA basta ou se o APK precisará de recursos nativos (REQ-PLA-09).
+- [ ] 2.5 **Achar os cantos em uma imagem (REQ-SCA-11) [P8].**
+  - Arquivos: criar `src/scan/corners.ts` e `src/scan/corners.test.ts`.
+  - Teste que falha primeiro: uma carta desenhada em perspectiva pelo próprio teste, em fundo claro, escuro e estampado, tem os quatro cantos com erro menor que 3% da largura; um retângulo de 9 por 16, uma carta deitada e uma carta ao lado da moldura não são aceitos; uma imagem lisa não devolve nada.
+  - Verificar: `npm test`; medir o tempo em Chromium, sem e com o processador 4 e 6 vezes mais lento, e anotar aqui. **Se passar de 300 ms a 4 vezes, parar e rever a P8.**
+- [ ] 2.6 **Ler a carta já corrigida (REQ-SCA-03 e 11).**
+  - Arquivos: `src/scan/camera.ts`, `src/scan/camera.test.ts`, `src/scan/reader-messages.ts`, `src/scan/reader.ts`, `src/scan/reader.test.ts`, `src/scan/reader.worker.ts`, `src/components/scan/watch-cards.ts`, `tests/support/scan-video.ts` e `tests/e2e/scan.spec.ts`.
+  - Teste que falha primeiro: uma carta girada 12° e outra com 75% da moldura são lidas com edição e idioma; uma carta da cor do fundo, alinhada, continua sendo lida; os testes atuais do scan passam sem mudança; nenhum pedido de rede leva imagem.
+  - Verificar: `npm test` e `npm run build && npm run test:e2e`.
+- [ ] 2.7 **Repetir o teste com as mesmas cartas (REQ-SCA-11, REQ-PLA-10) [P7].**
+  - Verificar: pelo `./scripts/celular.sh`, com as cartas, o aparelho, a luz e o fundo da 2.4, primeiro alinhadas e depois inclinadas e fora de distância; resultados anotados aqui ao lado dos anteriores. Nenhum grupo pode piorar. A decisão do dono do projeto e a data ficam em `design.md`.
+  - **Parar e rever o design** se nem com os cantos 8 em 10 forem reconhecidas ou se o tempo comum passar de 3 s.
+- [ ] 2.8 **Provar o reconhecimento pela arte, fora do repositório, só se a 2.7 não atingir a P7.** Se atingir, marcar como dispensada, com o motivo.
+  - Arquivos: nenhum do app. Script, índice e fotos ficam fora do repositório, que é público.
+  - Verificar: anotados em `design.md`, para as mesmas fotos, carta certa, edição certa, carta errada, cartas de outros jogos aceitas, tempo no celular e tamanho do download, ao lado dos números do texto com cantos; e a escolha do dono do projeto, com a data: parar, propor uma change para a arte ou levar os números à `android-apk`.
 
 ## 3. O lote
 
@@ -54,13 +73,13 @@
 
 ## 4. A tela
 
-- [ ] 4.1 **Decidir quando uma carta conta (REQ-SCA-01 e 02) [P3].**
+- [ ] 4.1 **Decidir quando uma carta conta (REQ-SCA-01, 02 e 12) [P3].**
   - Arquivos: criar `src/scan/session.ts` e `src/scan/session.test.ts`.
-  - Teste que falha primeiro: um só quadro não confirma; dois iguais confirmam; a carta parada na moldura conta uma vez; ao sair e voltar, conta de novo; outra carta por cima conta sem intervalo; uma leitura falha no meio não conta em dobro; 2 s sem reconhecer geram a dica.
+  - Teste que falha primeiro: um só quadro não confirma; dois iguais confirmam; a carta parada na moldura conta uma vez; ao sair e voltar, conta de novo; outra carta por cima conta sem intervalo; uma leitura falha no meio não conta em dobro; várias falhas de rede seguidas, ou várias leituras ilegíveis com a carta na moldura, também não; 2 s sem reconhecer geram a dica.
   - Verificar: `npm test`.
-- [ ] 4.2 **Escanear em sequência (REQ-SCA-01, 04 e 05, REQ-NF-02 e 09).**
+- [ ] 4.2 **Escanear em sequência (REQ-SCA-01, 04, 05 e 12, REQ-NF-02 e 09).**
   - Arquivos: `src/app/(app)/scan/page.tsx`, `src/components/scan/`, no lugar da tela de teste, e `src/lib/scan-client.ts`; criar `src/scan/sound.ts`; alterar `src/messages/pt-BR.json` e `tests/e2e/scan.spec.ts`.
-  - Teste que falha primeiro: com o vídeo de 10 cartas, as 10 entram sem toque, cada uma com som e confirmação visual; a imagem da lista é a oficial; mudar o local no meio vale só para as seguintes; uma gravação que falha fica na lista e entra ao tentar de novo; o aviso de falta de cópias nomeia o outro deck; em 360 px nada rola para o lado.
+  - Teste que falha primeiro: com o vídeo de 10 cartas, as 10 entram sem toque, cada uma com som e confirmação visual; a imagem da lista é a oficial; mudar o local no meio vale só para as seguintes; uma gravação que falha fica na lista e entra ao tentar de novo; com a carta já contada na moldura, a identificação falha por alguns segundos e volta, e a carta segue contada uma vez; o aviso de falta de cópias nomeia o outro deck; em 360 px nada rola para o lado.
   - Verificar: `npm run build && npm run test:e2e`, com capturas nos dois temas.
 - [ ] 4.3 **Corrigir, conferir e desfazer na tela (REQ-SCA-07, 08 e 09) [P2].**
   - Arquivos: `src/components/scan/` e `tests/e2e/scan.spec.ts`, reaproveitando `item-fields.tsx` e `printing-picker.tsx`.
