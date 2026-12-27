@@ -1,34 +1,33 @@
-import type { ReaderReply, ReaderRequest } from "./reader-messages";
-import type { CardText } from "./text";
+import type { Frame, ReaderReply, ReaderRequest, Reading, ReadOptions } from "./reader-messages";
 
 export type Reader = {
   /** Lê o nome e, se pedido, o rodapé. A imagem é descartada em seguida. */
-  read: (card: ImageBitmap, options: { footer: boolean }) => Promise<CardText>;
+  read: (frame: Frame, options: ReadOptions) => Promise<Reading>;
   close: () => void;
 };
 
-const NOTHING: CardText = { title: [], footer: [] };
+const NOTHING: Reading = { text: { title: [], footer: [] }, corners: false };
 
 /** Abre o leitor em outra thread, para a tela não travar. `onProgress` vai de 0 a 1. */
 export function openReader(onProgress: (done: number) => void): Promise<Reader> {
   const worker = new Worker(new URL("./reader.worker.ts", import.meta.url), { type: "module" });
-  const waiting = new Map<number, (text: CardText) => void>();
+  const waiting = new Map<number, (reading: Reading) => void>();
   let lastId = 0;
   let closed = false;
   const send = (request: ReaderRequest, transfer: Transferable[] = []) =>
     worker.postMessage(request, transfer);
 
   const reader: Reader = {
-    read: (card, { footer }) =>
+    read: (frame, options) =>
       new Promise((resolve) => {
         // A câmera pode entregar um quadro logo depois de a pessoa parar.
         if (closed) {
-          card.close();
+          frame.image.close();
           return resolve(NOTHING);
         }
         const id = ++lastId;
         waiting.set(id, resolve);
-        send({ type: "read", id, card, footer }, [card]);
+        send({ type: "read", id, ...frame, ...options }, [frame.image]);
       }),
     close() {
       closed = true;
@@ -49,7 +48,7 @@ export function openReader(onProgress: (done: number) => void): Promise<Reader> 
       else if (data.type === "ready") resolve(reader);
       else if (data.type === "failed") fail();
       else {
-        waiting.get(data.id)?.(data.type === "text" ? data.text : NOTHING);
+        waiting.get(data.id)?.(data.type === "text" ? data.reading : NOTHING);
         waiting.delete(data.id);
       }
     });

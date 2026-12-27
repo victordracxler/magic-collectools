@@ -78,6 +78,22 @@ test("lê a edição de uma carta que passa da moldura", async ({ page }) => {
   await expect(seen(page).getByText(Scan.trial.unsure)).toHaveCount(0);
 });
 
+test("lê a edição de cartas giradas, longe da câmera e sem borda à vista", async ({ page }) => {
+  await startScan(page);
+  await show(page, { ...BOLT, tilt: 12, scale: 0.9 });
+  await expect(seen(page)).toHaveCount(1, READING);
+  await expect(seen(page).first()).toContainText("2X2 117 · EN");
+
+  await show(page, { ...RING, tilt: 0, scale: 0.75 });
+  await expect(seen(page)).toHaveCount(2, READING);
+  await expect(seen(page).first()).toContainText("C21 263 · PT");
+
+  await show(page, { ...BOLT, tilt: 0, hidden: true });
+  await expect(seen(page)).toHaveCount(3, READING);
+  await expect(seen(page).first()).toContainText("2X2 117 · EN");
+  await expect(seen(page).getByText(Scan.trial.unsure)).toHaveCount(0);
+});
+
 test("sem rodapé legível, marca a edição a conferir; sem carta, não reconhece nada", async ({
   page,
 }) => {

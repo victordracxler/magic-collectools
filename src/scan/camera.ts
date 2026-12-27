@@ -1,4 +1,5 @@
-import { FRAME_MARGIN } from "./reader-messages";
+import type { Area } from "./corners";
+import type { Frame } from "./reader-messages";
 
 // Todo o acesso à câmera fica aqui (REQ-PLA-10).
 
@@ -46,32 +47,33 @@ export async function openCamera(video: HTMLVideoElement): Promise<() => void> {
 }
 
 type Size = { width: number; height: number };
-type Margin = { x: number; y: number };
 
 /**
- * A parte do vídeo que está dentro da moldura, com folga. O vídeo cobre a área da tela, cortado no
- * que sobra, e a moldura fica no centro dela.
+ * A parte do vídeo que está dentro da moldura. O vídeo cobre a área da tela, cortado no que sobra, e a
+ * moldura fica no centro dela.
  */
-export function cardArea(video: Size, view: Size, guide: Size, margin: Margin) {
+export function guideArea(video: Size, view: Size, guide: Size): Area {
   const scale = Math.max(view.width / video.width, view.height / video.height);
-  const width = (guide.width * (1 + 2 * margin.x)) / scale;
-  const height = (guide.height * (1 + 2 * margin.y)) / scale;
+  const width = guide.width / scale;
+  const height = guide.height / scale;
   return { x: (video.width - width) / 2, y: (video.height - height) / 2, width, height };
 }
 
-const areaOf = (video: HTMLVideoElement, guide: HTMLElement, margin: Margin) =>
-  cardArea(
+const areaOf = (video: HTMLVideoElement, guide: HTMLElement) =>
+  guideArea(
     { width: video.videoWidth, height: video.videoHeight },
     { width: video.clientWidth, height: video.clientHeight },
     { width: guide.offsetWidth, height: guide.offsetHeight },
-    margin,
   );
 
-/** O quadro atual, só na área da moldura e só em memória (REQ-SCA-03). */
-export function grabCard(video: HTMLVideoElement, guide: HTMLElement): Promise<ImageBitmap> {
-  const { x, y, width, height } = areaOf(video, guide, FRAME_MARGIN);
-  return createImageBitmap(video, x, y, width, height);
-}
+/**
+ * O quadro atual, só em memória (REQ-SCA-03). Vai inteiro, até o que a tela não mostra: uma carta perto
+ * demais tem o rodapé ali.
+ */
+export const grabFrame = async (video: HTMLVideoElement, guide: HTMLElement): Promise<Frame> => ({
+  guide: areaOf(video, guide),
+  image: await createImageBitmap(video),
+});
 
 const VIEW = { width: 24, height: 32 };
 
@@ -81,7 +83,7 @@ export function createViewer(video: HTMLVideoElement, guide: HTMLElement): () =>
   Object.assign(canvas, VIEW);
   const context = canvas.getContext("2d", { willReadFrequently: true })!;
   return () => {
-    const { x, y, width, height } = areaOf(video, guide, { x: 0, y: 0 });
+    const { x, y, width, height } = areaOf(video, guide);
     context.drawImage(video, x, y, width, height, 0, 0, VIEW.width, VIEW.height);
     const { data } = context.getImageData(0, 0, VIEW.width, VIEW.height);
     return Uint8Array.from(

@@ -248,19 +248,25 @@ O leitor de hoje foi de 95% (alinhada) a 62% (perto ou longe) e 57% (inclinada);
 | 3. Arte | Provar o reconhecimento pela arte fora do app | 2.8 |
 | 4. APK | O mesmo app em Capacitor, com o scan nativo, se a arte valer a pena e for lenta demais no navegador | `android-apk`, depois do MVP |
 
+Ainda em 27/12/2026, o dono do projeto adiantou os cantos: a 2.5 e a 2.6 podem ser feitas antes da 2.4, porque as cartas físicas ainda não
+estavam à mão. A referência não se perde: no dia do teste, a versão sem cantos (commit `337448c`) é aberta antes da nova, com as mesmas
+cartas.
+
 Foram recusados: refazer o scan do zero, porque leitor, ritmo e busca funcionam; refazer o app com outra base, porque o scan já está isolado em
 `src/scan`; um APK separado só para o scan, que seriam dois apps para manter; e trocar o texto pela imagem, que erra mais a edição.
 
 **Achar os cantos.** `corners.ts` recebe a imagem em tons de cinza e a posição da moldura e devolve quatro cantos ou nada. Roda no worker do leitor.
 
-1. Reduz o quadro para 600 pontos de largura.
+1. Reduz o quadro para 400 pontos de largura.
 2. Separa a carta do fundo de mais de um modo, por bordas e por contraste local. Nenhum serve sozinho para mesa clara, escura e estampada.
 3. Pega os contornos maiores, ignora os que encostam na borda da imagem e aproxima cada um de quatro lados.
 4. Ajusta uma reta ao meio de cada lado e cruza as retas: os cantos da carta são arredondados, e o vértice fica fora dela.
 5. Aceita só o que tem forma de carta: convexo, com lados opostos na razão de 0,6 ou mais; proporção, **já descontada a perspectiva**, de 0,671 a
    0,781 (a carta tem 0,716); e cantos a menos de 45% da largura da moldura dos cantos dela, o que descarta a carta ao lado.
 
-Os números são os da medição e servem de ponto de partida.
+6. Aceita só o que tem uma borda de verdade sob os quatro lados. O contraste local cria um halo em volta da carta, e ele passava por ela.
+
+Os limites de forma são os da medição externa. A largura de 400 pontos e a etapa 6 saíram da implementação.
 
 **Ler com a perspectiva corrigida.**
 
@@ -268,8 +274,25 @@ Os números são os da medição e servem de ponto de partida.
   memória (REQ-SCA-03). A parte que a tela mostra não basta: a faixa larga do rodapé (seção 11) passa dela.
 - O `drawImage` do canvas gira e aumenta, mas não corrige perspectiva. Com os cantos, cada faixa e cada linha é montada ponto a ponto a partir
   dos pixels do quadro.
-- A faixa do rodapé fica justa, de 90% a 101% da altura da carta. Achar as linhas dela caiu de 136 para 43 ms em um PC.
+- A faixa do rodapé fica mais justa que a da moldura: de 89% a 106% da altura da carta, contra 85% a 121%. A folga cobre o erro mais comum
+  dos cantos, que é pegar a linha de dentro da borda preta em uma mesa escura.
 - **Sem os cantos, tudo segue como hoje,** com as faixas largas. É o que garante não piorar.
+
+**Medido na implementação, em 27/12/2026.** O leitor sem cantos (commit `337448c`) e o novo leram as mesmas 100 cenas simuladas no
+Chromium, com um só quadro cada: cartas em português e inglês em cinco mesas (clara, preta, madeira, estampada e entre outras cartas). **Não
+substitui cartas reais.**
+
+| | Carta certa, antes | Com cantos | Edição certa, antes | Com cantos |
+|---|---|---|---|---|
+| Alinhada | 96% | 96% | 80% | 84% |
+| Longe | 0% | 88% | 0% | 76% |
+| Perto | 88% | 92% | 76% | 80% |
+| Inclinada | 16% | 88% | 8% | 76% |
+| **Total** | **50%** | **91%** | **41%** | **79%** |
+
+- A leitura completa, com nome e rodapé, levou 658 ms, contra 611 ms, com vários navegadores ao mesmo tempo.
+- O pior fundo é o de outras cartas encostadas: 75% de cartas certas, contra 35% antes. Quando os cantos não são achados ali, a leitura
+  pela moldura pode pegar o nome da vizinha, como já acontecia.
 
 **O que conta como "a carta saiu".** Hoje, `identify()`, em `watch-cards.ts`, devolve `null` tanto para "não é carta" quanto para falha de rede, e
 duas seguidas apagam a última carta contada. Em `session.ts`, a leitura terá quatro resultados:
@@ -300,8 +323,8 @@ REQ-SCA-03 e REQ-SCA-10, porque um resumo da imagem iria ao servidor.
   para e o design é revisto.
 - **[Cantos errados pioram uma leitura que daria certo]** → Na simulação, 14% das fotos tiveram cantos errados, e o nome saiu certo em 88% delas.
   Se o nome não for achado com os cantos, o quadro seguinte é lido pela moldura.
-- **[O detector de cantos pesa no celular]** → O tempo no navegador não foi medido; em Python com OpenCV foram cerca de 65 ms. A tarefa 2.5 mede
-  antes de ligá-lo ao leitor.
+- **[O detector de cantos pesa no celular]** → No Chromium, 49 ms em um PC e 185 ms com o processador 4 vezes mais lento (tarefa 2.5). Só roda
+  quando há leitura. Falta medir no celular.
 - **[Foil e protetor plástico refletem]** → Vários quadros, lanterna opcional e a dica na tela. É o que o primeiro teste mais observa.
 - **[Edição errada passa despercebida]** → Só vai como segura a que tem prova no rodapé; as outras ficam marcadas. The List é a exceção
   conhecida e se corrige à mão.

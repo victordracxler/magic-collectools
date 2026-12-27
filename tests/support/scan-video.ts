@@ -9,6 +9,8 @@ export type DrawnCard = {
   scale?: number;
   /** Quanto está abaixo do centro, em proporção da altura. */
   drop?: number;
+  /** Da cor da mesa, sem borda à vista. */
+  hidden?: boolean;
 };
 
 declare global {
@@ -35,16 +37,16 @@ export const fakeCamera = (page: Page) =>
     Object.assign(canvas, { width, height });
     const context = canvas.getContext("2d")!;
     const draw = () => {
-      context.fillStyle = "#6b5a4c";
+      context.fillStyle = shown?.hidden ? "#d9d2c0" : "#6b5a4c";
       context.fillRect(0, 0, width, height);
       if (shown) {
-        const { title, footer = [], tilt = 0, scale = 1, drop = 0 } = shown;
+        const { title, footer = [], tilt = 0, scale = 1, drop = 0, hidden } = shown;
         context.save();
         context.translate(width / 2, height / 2 + drop * card.height);
         context.rotate((tilt * Math.PI) / 180);
         context.scale(scale, scale);
         context.translate(-card.width / 2, -card.height / 2);
-        context.fillStyle = "#15130f";
+        context.fillStyle = hidden ? "#d9d2c0" : "#15130f";
         context.fillRect(0, 0, card.width, card.height);
         context.fillStyle = "#d9d2c0";
         context.fillRect(40, 40, card.width - 80, 1050);
@@ -53,7 +55,7 @@ export const fakeCamera = (page: Page) =>
         context.fillStyle = "#15130f";
         context.font = "600 46px serif";
         context.fillText(title, 65, 100);
-        context.fillStyle = "#ffffff";
+        context.fillStyle = hidden ? "#15130f" : "#ffffff";
         context.font = "500 24px sans-serif";
         footer.forEach((line, index) => context.fillText(line, 50, 1122 + index * 30));
         context.restore();

@@ -1,5 +1,5 @@
 import { identifyCard } from "@/lib/scan-client";
-import { createViewer, grabCard } from "@/scan/camera";
+import { createViewer, grabFrame } from "@/scan/camera";
 import { createPace, type Outcome } from "@/scan/pace";
 import type { Reader } from "@/scan/reader";
 import type { CardText } from "@/scan/text";
@@ -51,6 +51,7 @@ export async function watchCards({
   let candidate = null as { oracleId: string; since: number; footers: number } | null;
   let counted = null as string | null;
   let away = 0;
+  let useCorners = true;
   const look = createViewer(video, guide);
   const pace = createPace();
 
@@ -82,14 +83,21 @@ export async function watchCards({
       await new Promise((resolve) => setTimeout(resolve, LOOK_MS));
       continue;
     }
-    const text = await reader.read(await grabCard(video, guide), { footer: candidate !== null });
+    const { text, corners } = await reader.read(await grabFrame(video, guide), {
+      footer: candidate !== null,
+      corners: useCorners,
+    });
     if (signal.aborted) return;
     const cost = performance.now() - start;
 
     const card = text.title.length > 0 ? await identify(text, onConnection) : null;
     if (signal.aborted) return;
+    // Cantos errados podem estragar uma leitura que daria certo: o quadro seguinte vai pela moldura.
+    const misled = corners && card === null;
+    useCorners = !misled;
     onRead({ text, cost, known: card !== null });
-    pace.finish(decide(card, text, start), performance.now(), cost);
+    const outcome = decide(card, text, start);
+    pace.finish(misled ? "confirming" : outcome, performance.now(), cost);
   }
 }
 

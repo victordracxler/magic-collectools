@@ -27,30 +27,32 @@ class FakeWorker extends EventTarget {
 vi.stubGlobal("Worker", FakeWorker);
 afterEach(() => void (FakeWorker.opens = true));
 
-const card = () => ({ close: vi.fn() }) as unknown as ImageBitmap;
-const nothing = { title: [], footer: [] };
+const frame = () => ({
+  image: { close: vi.fn() } as unknown as ImageBitmap,
+  guide: { x: 0, y: 0, width: 63, height: 88 },
+});
+const options = { footer: false, corners: true };
+const nothing = { text: { title: [], footer: [] }, corners: false };
 
 describe("openReader", () => {
   it("entrega cada texto a quem o pediu", async () => {
     const reader = await openReader(() => {});
-    const [first, second] = [
-      reader.read(card(), { footer: false }),
-      reader.read(card(), { footer: false }),
-    ];
-    FakeWorker.last.reply({ type: "text", id: 2, text: { title: ["Raio"], footer: [] } });
+    const bolt = { text: { title: ["Raio"], footer: [] }, corners: true };
+    const [first, second] = [reader.read(frame(), options), reader.read(frame(), options)];
+    FakeWorker.last.reply({ type: "text", id: 2, reading: bolt });
     FakeWorker.last.reply({ type: "unreadable", id: 1 });
-    expect(await second).toEqual({ title: ["Raio"], footer: [] });
+    expect(await second).toEqual(bolt);
     expect(await first).toEqual(nothing);
   });
 
   it("ao fechar, termina a leitura em andamento e a que vier depois, sem guardar a imagem", async () => {
     const reader = await openReader(() => {});
-    const running = reader.read(card(), { footer: false });
+    const running = reader.read(frame(), options);
     reader.close();
     expect(await running).toEqual(nothing);
-    const late = card();
-    expect(await reader.read(late, { footer: false })).toEqual(nothing);
-    expect(late.close).toHaveBeenCalled();
+    const late = frame();
+    expect(await reader.read(late, options)).toEqual(nothing);
+    expect(late.image.close).toHaveBeenCalled();
     expect(FakeWorker.last.terminated).toBe(true);
   });
 
