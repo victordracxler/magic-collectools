@@ -12,21 +12,24 @@
 
 ## 2. Leitura no celular
 
-- [ ] 2.1 **Trazer o leitor para o app (REQ-SCA-10) [P1].**
-  - Arquivos: `package.json`, com `onnxruntime-web` na versão exata; modelos, dicionário e licença em `public/ocr/`; o passo do build que copia o WASM; `src/app/serwist/[path]/route.ts`; criar `src/scan/assets.ts` e `src/scan/assets.test.ts`.
+- [x] 2.1 **Trazer o leitor para o app (REQ-SCA-10) [P1].**
+  - Arquivos: `package.json`, com `onnxruntime-web` na versão exata; modelos, dicionário e licença em `src/scan/models/`; `src/app/serwist/[path]/route.ts`; criar `src/scan/assets.ts` e `src/scan/assets.test.ts`.
   - Teste que falha primeiro: o SHA-256 de cada modelo é o registrado; a lista do service worker não traz nenhum arquivo do leitor; o segundo uso não baixa de novo.
   - Verificar: `npm test`, `npm run build` e `./scripts/testar-compose.sh`; anotar aqui quanto o celular baixa e se o WASM vai comprimido.
-- [ ] 2.2 **Ler nome e rodapé de um quadro (REQ-SCA-02, 03 e 10) [P1].**
-  - Arquivos: criar `src/scan/text.ts`, `src/scan/text.test.ts`, `src/scan/reader.worker.ts` e `tests/e2e/scan.spec.ts`, com cartas desenhadas pelo próprio teste em `tests/support/scan-video.ts`.
+  - Medido em 26/12/2026: 10,1 MB na primeira vez e nada nas seguintes. O WASM vai comprimido (14,8 MB viram 3,8 MB); os modelos, não.
+- [x] 2.2 **Ler nome e rodapé de um quadro (REQ-SCA-02, 03 e 10) [P1].**
+  - Arquivos: criar `src/scan/text.ts`, `src/scan/text.test.ts`, `src/scan/reader.ts`, `src/scan/reader-messages.ts`, `src/scan/reader.worker.ts` e `tests/e2e/scan.spec.ts`, com cartas desenhadas pelo próprio teste em `tests/support/scan-video.ts`.
   - Teste que falha primeiro: o dicionário fica alinhado, com "Áugure de Crânios" lido com os acentos; uma carta inclinada 3° é lida; um quadro sem carta não devolve nome; nenhum pedido de rede leva imagem.
   - Verificar: `npm test` e `npm run build && npm run test:e2e`.
-- [ ] 2.3 **Achar a carta e a edição pelo texto (REQ-SCA-01 e 10) [P2, P4].**
-  - Arquivos: criar `src/server/cards/identify.ts`, `src/app/api/scan/identificar/route.ts` e `tests/integration/scan.test.ts`; alterar `tests/support/scryfall-cards.json`.
+- [x] 2.3 **Achar a carta e a edição pelo texto (REQ-SCA-01 e 10) [P2, P4].**
+  - Arquivos: criar `src/server/cards/identify.ts`, `src/app/api/scan/identificar/route.ts` e `tests/integration/scan.test.ts`.
   - Teste que falha primeiro: um nome com uma letra errada é achado; "Snap" não vira "Aether Snap"; texto qualquer não acha nada; nome em português e em inglês dão a mesma carta, com o idioma de cada um; a frente de uma dupla face basta; edição, número e idioma do rodapé levam à impressão exata; sem rodapé, a edição vem como incerta, a não ser que seja a única; sem idioma no rodapé e com um nome igual ao inglês, vem inglês, e com um igual só em português e espanhol, português; a comum vence a promocional de mesmo número; a rota exige sessão.
   - Verificar: `npm run test:integration`; na base real, tempo abaixo de 300 ms, anotado aqui.
+  - Medido em 26/12/2026, na base real, com os 330 textos lidos no teste de viabilidade: mediana de 10 ms e máximo de 145 ms. Dos 110 de cada nível, achou 108 no fácil, 107 no médio e 91 no difícil. Houve uma carta errada, no médio: de "Phyrexian Altar", em duas linhas, só a primeira foi lida, e existe uma ficha "Phyrexian". O idioma veio certo em todas as cartas certas.
 - [ ] 2.4 **Primeiro teste com cartas reais (REQ-PLA-10).**
-  - Arquivos: criar `src/scan/camera.ts` e a página `src/app/(app)/scan/page.tsx`, que por enquanto só mostra o que reconheceu, sem gravar e sem link na navegação.
+  - Arquivos: criar `src/scan/camera.ts`, `src/lib/scan-client.ts`, `src/components/scan/` e a página `src/app/(app)/scan/page.tsx`, que por enquanto só mostra o que reconheceu, sem gravar e sem link na navegação.
   - Verificar: pelo `./scripts/celular.sh`, no app instalado, o dono do projeto mostra ao menos 20 cartas: em português e inglês, novas e antigas, com e sem protetor, foil e dupla face. Anotar aqui, por grupo, quantas foram reconhecidas, quantas edições vieram certas e o tempo.
+  - Ensaio em 27/12/2026, com imagens de cartas em um monitor, que não conta para a meta: 20 cartas reconhecidas e ao menos uma não, em 2,1 s na mediana, com duas acima de 3 s. Nenhuma edição veio do rodapé, o que levou à faixa maior (seção 11 do design). O leitor ficou ativo 26% do tempo. Faltam as cartas físicas.
   - **Parar e rever o design** se menos de 8 em 10 forem reconhecidas ou se o tempo comum passar de 3 s. Registrar também se o PWA basta ou se o APK precisará de recursos nativos (REQ-PLA-09).
 
 ## 3. O lote
@@ -56,7 +59,7 @@
   - Teste que falha primeiro: um só quadro não confirma; dois iguais confirmam; a carta parada na moldura conta uma vez; ao sair e voltar, conta de novo; outra carta por cima conta sem intervalo; uma leitura falha no meio não conta em dobro; 2 s sem reconhecer geram a dica.
   - Verificar: `npm test`.
 - [ ] 4.2 **Escanear em sequência (REQ-SCA-01, 04 e 05, REQ-NF-02 e 09).**
-  - Arquivos: `src/app/(app)/scan/page.tsx`, criar `src/components/scan/`, `src/scan/sound.ts` e `src/lib/scan-client.ts`; alterar `src/messages/pt-BR.json` e `tests/e2e/scan.spec.ts`.
+  - Arquivos: `src/app/(app)/scan/page.tsx`, `src/components/scan/`, no lugar da tela de teste, e `src/lib/scan-client.ts`; criar `src/scan/sound.ts`; alterar `src/messages/pt-BR.json` e `tests/e2e/scan.spec.ts`.
   - Teste que falha primeiro: com o vídeo de 10 cartas, as 10 entram sem toque, cada uma com som e confirmação visual; a imagem da lista é a oficial; mudar o local no meio vale só para as seguintes; uma gravação que falha fica na lista e entra ao tentar de novo; o aviso de falta de cópias nomeia o outro deck; em 360 px nada rola para o lado.
   - Verificar: `npm run build && npm run test:e2e`, com capturas nos dois temas.
 - [ ] 4.3 **Corrigir, conferir e desfazer na tela (REQ-SCA-07, 08 e 09) [P2].**

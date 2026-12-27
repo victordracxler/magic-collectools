@@ -92,9 +92,9 @@ quanto o maior e lê as linhas em cerca de um terço do tempo.
 - O pacote `onnxruntime-web` entra na versão exata, usando só a variante WASM.
 - Os dois modelos e o dicionário ficam no repositório, com a licença e o SHA-256 de cada um conferido em teste. São 6,2 MB. O build
   não depende de baixar nada de terceiros.
-- O arquivo WASM, de 14,8 MB (3,8 MB comprimido), é copiado do pacote no build.
-- **O download só acontece ao abrir o scan pela primeira vez,** com o progresso na tela, e fica guardado no aparelho. A lista de
-  arquivos que o service worker guarda na instalação inclui hoje `public/**/*`; ela passa a excluir os do leitor.
+- O arquivo WASM, de 14,8 MB (3,8 MB comprimido), sai do pacote no build.
+- **O download só acontece ao abrir o scan pela primeira vez,** com o progresso na tela, e fica guardado no aparelho. Os
+  arquivos do leitor não entram na lista que o service worker guarda na instalação.
 - Uma só thread. Usar várias exige cabeçalhos de isolamento que afetam as imagens do Scryfall, e o ganho medido foi de cerca de 25%.
 
 ### 3. Uma camada só para câmera e leitura
@@ -114,7 +114,7 @@ pasta.
 
 A tela mostra a câmera com uma moldura do tamanho da carta. O app lê só as faixas do nome e do rodapé dentro dela.
 
-1. **Procurando:** lê o nome em cada quadro. Texto que não se parece com carta nenhuma é ignorado.
+1. **Procurando:** lê o nome quando a cena muda (seção 11). Texto que não se parece com carta nenhuma é ignorado.
 2. **Confirmando:** dois quadros seguidos com a mesma carta a confirmam. O rodapé é lido até trazer a edição, em no máximo três
    quadros.
 3. **Registrada:** som, vibração, moldura verde e a carta oficial no alto da lista. Edição incerta tem outro som e a marca da P2.
@@ -185,9 +185,29 @@ em "Começar" também libera o som, que o navegador bloqueia sem um toque.
 - **Unidade:** `session.ts`, com sequências de leituras; `text.ts`; SHA-256 dos modelos.
 - **Integração:** textos com erros reais do teste de viabilidade contra a base de teste; lote, repetição de envio, correção, desfazer
   e isolamento entre contas.
-- **Ponta a ponta:** o Chromium aceita um vídeo no lugar da câmera. O vídeo é gerado no teste, com cartas desenhadas por ele, sem
-  imagem oficial no repositório.
+- **Ponta a ponta:** um vídeo gerado na página, com cartas desenhadas pelo teste, entra no lugar da câmera. O repositório não leva
+  imagem oficial.
 - **Cartas reais:** no Android do dono do projeto, em dois momentos: logo após o leitor, antes de criar o lote, e no aceite.
+
+### 11. Detalhes decididos na implementação
+
+Em 26/12/2026, na leitura (tarefas 2.1 a 2.4):
+
+- **Os modelos ficam em `src/scan/models`,** e não em `public/ocr`. O empacotador do Next os publica, junto com o WASM, com o conteúdo
+  no nome do arquivo. Isso dispensa um passo de cópia no build, e uma versão nova nunca usa um arquivo velho.
+- **O script que abre o leitor fica fora da lista do service worker.** Ele recebe os parâmetros depois do `#` do endereço, e uma
+  resposta guardada os perde: o leitor não abria no app instalado.
+- **`reader-messages.ts` separa o que os dois lados do leitor compartilham.** Se o worker importa o arquivo que o abre, o build não
+  termina.
+- **O código da edição só vale ao lado do idioma,** como em "NCC • PT". Sozinho, ONE ou WAR pode ser uma palavra do texto da carta.
+- **O leitor só trabalha quando há algo novo para ler** (`src/scan/pace.ts`). No primeiro uso no celular, em 26/12/2026, o
+  celular esquentou bastante: as leituras seguiam sem pausa, até com a carta já reconhecida. Agora, uma miniatura do quadro diz se a
+  cena mudou. Com a carta reconhecida e parada, não há leitura; com a moldura vazia, há no máximo uma por segundo.
+- **O rodapé é procurado até 21% abaixo da moldura.** No ensaio com imagens de cartas em um monitor, em 27/12/2026, o nome foi lido em 20 cartas e
+  o código da edição em nenhuma. Em 24 imagens simuladas, com a carta 18% maior que a moldura, o nome saiu em 22 e o rodapé em
+  nenhuma. Com a faixa maior, em 20 imagens, a edição sai igual com a carta de 90% a 125% da moldura. A leitura do rodapé passa a
+  levar cerca de 70% mais tempo, só enquanto a carta é confirmada.
+- **Fichas, cartas de arte, promocionais e The List** só são escolhidas se nenhuma impressão comum tiver tantas pistas quanto elas.
 
 ## Risks / Trade-offs
 

@@ -11,6 +11,9 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
       ".next/static/**/*.{js,css,html,ico,apng,png,avif,jpg,jpeg,jfif,pjpeg,pjp,gif,svg,webp,json,webmanifest,woff2}",
       "public/**/*",
     ],
+    // O script que abre o leitor do scan recebe os parâmetros depois do "#" do endereço, e uma
+    // resposta guardada os perde. Os arquivos do leitor já ficam fora: não estão na lista acima.
+    globIgnores: ["**/node_modules/**/*", ".next/static/chunks/turbopack-worker-*.js"],
     useNativeEsbuild: true,
     // Script clássico: nem todo navegador aceita service worker em módulo.
     esbuildOptions: { format: "iife" },

@@ -304,6 +304,32 @@
     "none": "Nada com esse nome na lista.",
     "count": "{count, plural, =0 {Nenhuma sugestão} one {# sugestão} other {# sugestões}}"
   },
+  "Scan": {
+    "title": "Scan",
+    "camera": "Imagem da câmera",
+    "start": "Começar",
+    "stop": "Parar",
+    "loading": "Preparando o leitor: {percent}%. Na primeira vez, ele baixa cerca de 10 MB.",
+    "noAnswer": "Não foi possível consultar as cartas. Verifique sua conexão.",
+    "problems": {
+      "denied": "O app não tem permissão para usar a câmera. Libere-a nas configurações do navegador e tente de novo.",
+      "missing": "Não foi encontrada uma câmera neste aparelho.",
+      "busy": "Não foi possível abrir a câmera. Feche outros apps que a estejam usando e tente de novo.",
+      "reader": "Não foi possível preparar o leitor. Verifique sua conexão e tente de novo."
+    },
+    "trial": {
+      "intro": "Tela de teste: mostra as cartas que o app reconhece, sem guardar nada na coleção. Encaixe uma carta por vez na moldura. Ao parar, copie o resultado.",
+      "reading": "Lendo: {text}",
+      "nothing": "Nenhum nome na moldura.",
+      "seen": "{count, plural, one {# carta reconhecida} other {# cartas reconhecidas}}",
+      "detail": "{set} {number} · {language} · {seconds} s",
+      "unsure": "Conferir edição",
+      "copy": "Copiar o resultado",
+      "copied": "Resultado copiado",
+      "unknown": "Não reconhecido: {text}",
+      "effort": "Câmera {size} · {reads} leituras · média de {average} s · leitor ativo {busy} s de {total} s"
+    }
+  },
   "Decks": {
     "title": "Seus decks",
     "empty": "Você ainda não tem decks.",
