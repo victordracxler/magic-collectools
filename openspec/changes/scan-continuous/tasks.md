@@ -73,11 +73,11 @@
 
 - [ ] 4.1 **Decidir quando uma carta conta (REQ-SCA-01, 02 e 12) [P3].**
   - Arquivos: criar `src/scan/session.ts` e `src/scan/session.test.ts`.
-  - Teste que falha primeiro: um só quadro não confirma; dois iguais confirmam; a carta parada na moldura conta uma vez; ao sair e voltar, conta de novo; outra carta por cima conta sem intervalo; uma leitura falha no meio não conta em dobro; várias falhas de rede seguidas, ou várias leituras ilegíveis com a carta na moldura, também não; 2 s sem reconhecer geram a dica.
+  - Teste que falha primeiro: um só quadro não confirma; dois iguais confirmam; a carta parada na moldura conta uma vez; ao sair e voltar, conta de novo; outra carta por cima conta sem intervalo; uma cópia igual por cima, sem a moldura ficar vazia, não conta sozinha; uma leitura falha no meio não conta em dobro; várias falhas de rede seguidas, ou várias leituras ilegíveis com a carta na moldura, também não; 2 s sem reconhecer geram a dica.
   - Verificar: `npm test`.
 - [ ] 4.2 **Escanear em sequência (REQ-SCA-01, 04, 05 e 12, REQ-NF-02 e 09).**
   - Arquivos: `src/app/(app)/scan/page.tsx`, `src/components/scan/`, no lugar da tela de teste, e `src/lib/scan-client.ts`; criar `src/scan/sound.ts`; alterar `src/messages/pt-BR.json` e `tests/e2e/scan.spec.ts`.
-  - Teste que falha primeiro: com o vídeo de 10 cartas, as 10 entram sem toque, cada uma com som e confirmação visual; a imagem da lista é a oficial; mudar o local no meio vale só para as seguintes; uma gravação que falha fica na lista e entra ao tentar de novo; com a carta já contada na moldura, a identificação falha por alguns segundos e volta, e a carta segue contada uma vez; o aviso de falta de cópias nomeia o outro deck; em 360 px nada rola para o lado.
+  - Teste que falha primeiro: com o vídeo de 10 cartas, as 10 entram sem toque, cada uma com som e confirmação visual; o "+1" soma uma cópia da última carta; a imagem da lista é a oficial; mudar o local no meio vale só para as seguintes; uma gravação que falha fica na lista e entra ao tentar de novo; com a carta já contada na moldura, a identificação falha por alguns segundos e volta, e a carta segue contada uma vez; o aviso de falta de cópias nomeia o outro deck; em 360 px nada rola para o lado.
   - Verificar: `npm run build && npm run test:e2e`, com capturas nos dois temas.
 - [ ] 4.3 **Corrigir, conferir e desfazer na tela (REQ-SCA-07, 08 e 09) [P2].**
   - Arquivos: `src/components/scan/` e `tests/e2e/scan.spec.ts`, reaproveitando `item-fields.tsx` e `printing-picker.tsx`.

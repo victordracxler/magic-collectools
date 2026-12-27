@@ -10,11 +10,12 @@ carta. WHEN o usuário mostra uma carta à câmera, THEN o ciclo é: identifica�
 SHALL adicionar 1 cópia.
 
 WHEN a mesma carta continua diante da câmera, THEN ela conta uma só vez. WHEN ela sai da moldura e
-volta, ou outra carta igual é posta por cima, THEN conta de novo. O sistema SHALL oferecer também
-somar mais uma cópia da última carta com um toque.
+volta, THEN conta de novo. WHEN uma carta diferente é posta por cima, THEN ela conta sem que a anterior
+precise sair. WHEN uma cópia igual é posta por cima sem a moldura ficar vazia, THEN ela não conta sozinha.
+O sistema SHALL oferecer somar mais uma cópia da última carta com um toque.
 
 - **ID:** REQ-SCA-01
-- **Rastreabilidade:** HU-SCA-01 · RN-SCA-01 · CA-SCA-01 · decisão do dono do projeto em 26/12/2026
+- **Rastreabilidade:** HU-SCA-01 · RN-SCA-01 · CA-SCA-01 · decisões do dono do projeto em 26 e 27/12/2026
 
 #### Scenario: Pilha de cartas em sequência
 
@@ -33,6 +34,12 @@ somar mais uma cópia da última carta com um toque.
 - **Dado** um usuário com 2 cópias iguais de uma carta
 - **Quando** ele mostra a primeira, a retira e mostra a segunda
 - **Então** 2 cópias são adicionadas
+
+#### Scenario: Cópia igual posta por cima
+
+- **Dada** uma carta já identificada, que continua na moldura
+- **Quando** o usuário põe outra cópia igual por cima e toca em "+1"
+- **Então** 2 cópias são adicionadas, a segunda pelo toque
 
 ### Requirement: Foto da câmera processada só em memória e descartada [MVP]
 
@@ -157,7 +164,8 @@ O sistema SHALL identificar a carta pelo texto impresso, lido no próprio aparel
 qual é a carta, e o rodapé, quando legível, a edição e o idioma. O texto SHALL ser comparado com a base
 do Scryfall, tolerando pequenos erros de leitura. WHEN o texto não corresponde com segurança a nenhuma
 carta, THEN nada é adicionado. Cartas em japonês, coreano, russo e chinês ficam fora do scan e entram pela
-busca. As regras REQ-SCA-01..09 valem com qualquer tecnologia, e a troca dela é registrada em design.
+busca. As regras REQ-SCA-01..09, 11 e 12 valem com qualquer tecnologia, e a troca dela é registrada
+em design.
 
 - **ID:** REQ-SCA-10
 - **Rastreabilidade:** RN-SCA-10 · decisão do dono do projeto em 26/12/2026
@@ -180,7 +188,7 @@ busca. As regras REQ-SCA-01..09 valem com qualquer tecnologia, e a troca dela é
 
 O sistema SHALL reconhecer a carta que aparece inteira na câmera mesmo inclinada, mais perto ou mais longe que a moldura, sem exigir
 que a pessoa a alinhe. WHEN as bordas da carta não puderem ser encontradas, THEN o sistema SHALL continuar tentando pela posição da
-moldura.
+moldura. A regra vale para a carta com o nome para cima: deitada ou de cabeça para baixo, ela não precisa ser reconhecida.
 
 - **ID:** REQ-SCA-11
 - **Rastreabilidade:** HU-SCA-01 · RN-SCA-01 · RN-SCA-02 · CA-SCA-01 · decisão do dono do projeto em 27/12/2026

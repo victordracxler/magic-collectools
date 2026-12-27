@@ -187,12 +187,13 @@ em "Começar" também libera o som, que o navegador bloqueia sem um toque.
 
 ### 10. Testes
 
-- **Unidade:** `session.ts`, com sequências de leituras; `text.ts`; SHA-256 dos modelos.
+- **Unidade:** `session.ts`, com sequências de leituras; `corners.ts`, com cartas desenhadas em perspectiva; `text.ts`; SHA-256 dos
+  modelos.
 - **Integração:** textos com erros reais do teste de viabilidade contra a base de teste; lote, repetição de envio, correção, desfazer
   e isolamento entre contas.
 - **Ponta a ponta:** um vídeo gerado na página, com cartas desenhadas pelo teste, entra no lugar da câmera. O repositório não leva
   imagem oficial.
-- **Cartas reais:** no Android do dono do projeto, em dois momentos: logo após o leitor, antes de criar o lote, e no aceite.
+- **Cartas reais:** no Android do dono do projeto, em três momentos: logo após o leitor (2.4), com os cantos (2.7) e no aceite (5.1).
 
 ### 11. Detalhes decididos na implementação
 
@@ -263,8 +264,8 @@ Os números são os da medição e servem de ponto de partida.
 
 **Ler com a perspectiva corrigida.**
 
-- `grabCard()` corta a carta que está perto demais. A câmera passa a entregar a área visível do vídeo, com a posição da moldura, ainda só em
-  memória (REQ-SCA-03).
+- `grabCard()` corta a carta que está perto demais. A câmera passa a entregar o quadro inteiro do vídeo, com a posição da moldura, ainda só em
+  memória (REQ-SCA-03). A parte que a tela mostra não basta: a faixa larga do rodapé (seção 11) passa dela.
 - O `drawImage` do canvas gira e aumenta, mas não corrige perspectiva. Com os cantos, cada faixa e cada linha é montada ponto a ponto a partir
   dos pixels do quadro.
 - A faixa do rodapé fica justa, de 90% a 101% da altura da carta. Achar as linhas dela caiu de 136 para 43 ms em um PC.
@@ -279,6 +280,8 @@ duas seguidas apagam a última carta contada. Em `session.ts`, a leitura terá q
 | Sem resposta | falha de rede ou do servidor | nenhum |
 | Ilegível | há cantos ou texto, mas nenhuma carta | nenhum sobre a carta já contada; não confirma uma nova |
 | Vazio | nem cantos nem texto | após dois quadros, a carta saiu |
+
+Uma cópia igual posta por cima não conta sozinha, porque a moldura não fica vazia: ela entra pelo "+1" (P3).
 
 Em um fundo estampado, o app pode demorar a esquecer a última carta e não contar uma cópia igual mostrada em seguida. A pessoa percebe e usa o "+1".
 O erro oposto, contar a mais, passaria despercebido.
@@ -316,8 +319,8 @@ REQ-SCA-03 e REQ-SCA-10, porque um resumo da imagem iria ao servidor.
 
 ## Decisões do dono do projeto
 
-P1 a P6 são de 26/12/2026. Em 27/12/2026, o dono do projeto decidiu as etapas da seção 12, que elas ficam nesta change e P7 e
-P8.
+P1 a P6 são de 26/12/2026. Em 27/12/2026, o dono do projeto decidiu as etapas da seção 12, que elas ficam nesta change, P7, P8 e o
+ajuste da P3.
 
 ### P1. Onde a carta é lida
 
@@ -340,7 +343,8 @@ No nível médio do teste, isso aconteceu com 33 das 106 cartas reconhecidas.
 Quem tem 4 cópias iguais vai mostrá-las em sequência.
 
 - **A. Conta de novo quando a carta sai da moldura ou outra é posta por cima, e a última carta tem um botão "+1"
-  (escolhida).**
+  (escolhida).** Ajustada pelo dono do projeto em 27/12/2026: uma cópia **igual** posta por cima, sem a moldura ficar vazia, só conta
+  pelo "+1". Distingui-la da mesma carta parada dependeria de adivinhar pelo movimento, com risco de contar em dobro.
 - B. Nunca conta sozinha; só pelo "+1". Não há risco de contar em dobro, mas exige tocar na tela.
 
 ### P4. O idioma da cópia
